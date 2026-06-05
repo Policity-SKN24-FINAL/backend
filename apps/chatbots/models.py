@@ -1,6 +1,6 @@
 from django.db import models
-from apps.users.models import User
-from apps.cards.models import InfoCard
+from users.models import User
+from cards.models import InfoCard
 
 
 class ChatSession(models.Model):
