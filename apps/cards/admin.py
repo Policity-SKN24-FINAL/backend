@@ -1,3 +1,5 @@
 from django.contrib import admin
+from .models import InfoCard, Bookmark
 
-# Register your models here.
+admin.site.register(InfoCard)
+admin.site.register(Bookmark)
