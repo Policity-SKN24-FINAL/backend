@@ -76,7 +76,7 @@ class DebateStartView(View):
 
         try:
             card = InfoCard.objects.only(
-                "card_id", "card_title", "summary", "core_content", "debate_topic"
+                "card_id", "card_title", "summary", "core_content"
             ).get(card_id=vd["card_id"])
         except InfoCard.DoesNotExist:
             return JsonResponse({"error": "카드를 찾을 수 없습니다."}, status=404)
@@ -96,7 +96,6 @@ class DebateStartView(View):
             "title":          card.card_title,
             "summary_points": [card.summary],
             "background":     card.core_content,
-            "debate_topic":   card.debate_topic or card.card_title,
         }
 
         payload = {
