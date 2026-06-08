@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import User, Category
+from apps.users.models import User, Category
 
 
 class DataKeyword(models.Model):

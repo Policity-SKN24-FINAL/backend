@@ -12,8 +12,8 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 
-from cards.models import InfoCard
-from users.models import User
+from apps.cards.models import InfoCard
+from apps.users.models import User
 
 from .models import DebateMessage, DebateSession
 from .serializers import (

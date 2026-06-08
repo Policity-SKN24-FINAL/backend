@@ -1,7 +1,7 @@
 from django.db import models
 
-from cards.models import InfoCard
-from users.models import User
+from apps.cards.models import InfoCard
+from apps.users.models import User
 
 
 class DebateSession(models.Model):
