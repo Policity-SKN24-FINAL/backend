@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정책시티</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+  :root {
+    --bg:       #f2ede4;
+    --panel:    #faf7f2;
+    --border:   #ddd5c4;
+    --green:    #2d7a5e;
+    --green-lt: #e8f3ee;
+    --text:     #1a1a1a;
+    --sub:      #666;
+    --news-c:   #3a6fa8;
+    --policy-c: #2d7a5e;
+    --card-h:   #fff;
+    --radius:   10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .logo { font-size: 20px; font-weight: 700; }
+  .logo span { color: var(--green); }
+  nav { display: flex; gap: 28px; }
+  nav a {
+    text-decoration: none;
+    color: var(--sub);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  nav a.active { color: var(--green); font-weight: 500; }
+
+  /* ── 메인 ── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  /* ── 지도 영역 ── */
+  .map-wrap {
+    flex: 1;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .map-container {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    border: 2px solid var(--border);
+    background: #c8dba8;
+  }
+
+  /* 픽셀아트 지도 배경 SVG */
+  .map-bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 카테고리 버튼 오버레이 */
+  .map-overlay {
+    position: absolute;
+    inset: 0;
+  }
+
+  .cat-btn {
+    position: absolute;
+    border: none;
+    border-radius: 20px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25);
+    letter-spacing: -.3px;
+  }
+  .cat-btn:hover  { transform: scale(1.07); box-shadow: 0 5px 16px rgba(0,0,0,.3); }
+  .cat-btn.active { outline: 3px solid #fff; outline-offset: 2px; }
+
+  .cat-btn[data-cat="1"]  { background:#4a7fa5; color:#fff; top:38%; left:15%; }
+  .cat-btn[data-cat="2"]  { background:#5a8a3e; color:#fff; top:38%; left:42%; }
+  .cat-btn[data-cat="3"]  { background:#a04040; color:#fff; top:38%; left:67%; }
+  .cat-btn[data-cat="4"]  { background:#7a5aab; color:#fff; top:70%; left:12%; }
+  .cat-btn[data-cat="5"]  { background:#b8860b; color:#fff; top:70%; left:38%; }
+  .cat-btn[data-cat="99"] { background:#3a7a70; color:#fff; top:70%; left:62%; font-size:12px; }
+
+  /* ── 우측 패널 ── */
+  .side-panel {
+    width: 360px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  /* 패널 헤더 */
+  .panel-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-count { font-size: 12px; color: var(--green); font-weight: 500; margin-top: 2px; }
+
+  /* 탭 */
+  .tab-row {
+    display: flex;
+    gap: 6px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--sub);
+  }
+  .tab.active { background: var(--green); border-color: var(--green); color: #fff; font-weight: 500; }
+
+  /* 카드 리스트 */
+  .card-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-list::-webkit-scrollbar { width: 4px; }
+  .card-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .card-item {
+    background: var(--card-h);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: pointer;
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .card-item:hover { box-shadow: 0 3px 12px rgba(0,0,0,.1); border-color: #bbb; }
+
+  .card-item-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .card-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: var(--green-lt);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .card-info { flex: 1; }
+  .card-title-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .card-title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+  .type-badge {
+    font-size: 10px; font-weight: 600; padding: 2px 7px;
+    border-radius: 10px; flex-shrink: 0;
+  }
+  .type-badge.news   { background: #e8f0fb; color: var(--news-c); }
+  .type-badge.policy { background: var(--green-lt); color: var(--green); }
+  .card-intro { font-size: 12px; color: var(--sub); line-height: 1.5; }
+
+  .card-item-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .detail-btn {
+    font-size: 12px; color: var(--green); font-weight: 500;
+    background: none; border: 1px solid var(--green);
+    border-radius: 6px; padding: 4px 10px;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+    transition: all .15s;
+  }
+  .detail-btn:hover { background: var(--green); color: #fff; }
+
+  /* ── 카드 상세 패널 ── */
+  .detail-panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .detail-panel.show { display: flex; }
+
+  .detail-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 18px; color: var(--sub);
+    padding: 2px 6px; border-radius: 4px;
+    transition: background .15s;
+  }
+  .back-btn:hover { background: var(--border); }
+  .detail-header-title { font-size: 14px; font-weight: 700; flex: 1; }
+  .detail-header-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 10px; }
+
+  .detail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+  .detail-body::-webkit-scrollbar { width: 4px; }
+  .detail-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .detail-section { margin-bottom: 18px; }
+  .detail-section-title {
+    font-size: 12px; font-weight: 700; color: var(--sub);
+    text-transform: uppercase; letter-spacing: .05em;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .detail-section-body { font-size: 13px; line-height: 1.7; color: var(--text); }
+
+  .source-link {
+    display: block;
+    font-size: 12px;
+    color: var(--news-c);
+    text-decoration: none;
+    padding: 6px 10px;
+    background: #f0f5fb;
+    border-radius: 6px;
+    margin-bottom: 5px;
+    transition: background .15s;
+  }
+  .source-link:hover { background: #dce8f7; }
+
+  .date-row { display: flex; gap: 16px; font-size: 12px; color: var(--sub); }
+
+  /* 빈 상태 */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--sub);
+    font-size: 13px;
+  }
+
+  /* 로딩 */
+  .loading { text-align: center; padding: 30px; color: var(--sub); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">정책<span>시티</span></div>
+  <nav>
+    <a href="#" class="active">🗺 시티 투어</a>
+    <a href="#">📋 정책 카드</a>
+    <a href="#">💬 토론 광장</a>
+    <a href="#">👤 마이 페이지</a>
+  </nav>
+</header>
+
+<div class="main">
+
+  <!-- 지도 -->
+  <div class="map-wrap">
+    <div class="map-container">
+      <!-- 픽셀아트 지도 SVG 배경 (실제 이미지로 교체 가능) -->
+      <svg class="map-bg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+        <!-- 배경 -->
+        <rect width="800" height="600" fill="#8fbb6e"/>
+        <!-- 도로 -->
+        <rect x="340" y="0" width="60" height="600" fill="#b0a898"/>
+        <rect x="0" y="260" width="800" height="60" fill="#b0a898"/>
+        <!-- 중앙 광장 -->
+        <circle cx="370" cy="290" r="40" fill="#7aaa50"/>
+        <circle cx="370" cy="290" r="20" fill="#5d8f3a"/>
+        <!-- 건물들 (간략한 픽셀 표현) -->
+        <rect x="60" y="60" width="120" height="90" fill="#6a9fd8" rx="4"/>
+        <rect x="80" y="40" width="80" height="25" fill="#5580b0" rx="2"/>
+        <rect x="430" y="60" width="100" height="80" fill="#7aba5e" rx="4"/>
+        <rect x="620" y="60" width="110" height="90" fill="#c05050" rx="4"/>
+        <rect x="60" y="370" width="100" height="80" fill="#9b6dc0" rx="4"/>
+        <rect x="310" y="370" width="110" height="80" fill="#c8960a" rx="4"/>
+        <rect x="520" y="370" width="120" height="80" fill="#3aaa90" rx="4"/>
+        <!-- 나무들 -->
+        <circle cx="200" cy="200" r="15" fill="#4a8a2a"/>
+        <circle cx="250" cy="180" r="12" fill="#5a9a3a"/>
+        <circle cx="550" cy="200" r="15" fill="#4a8a2a"/>
+        <circle cx="600" cy="180" r="12" fill="#5a9a3a"/>
+        <circle cx="200" cy="450" r="14" fill="#4a8a2a"/>
+        <circle cx="480" cy="450" r="13" fill="#5a9a3a"/>
+      </svg>
+
+      <div class="map-overlay">
+        <button class="cat-btn" data-cat="1" data-name="주거">🏠 주거</button>
+        <button class="cat-btn" data-cat="2" data-name="일자리">💼 일자리</button>
+        <button class="cat-btn" data-cat="3" data-name="복지">❤️ 복지</button>
+        <button class="cat-btn" data-cat="4" data-name="교육 및 문화">📚 교육 및 문화</button>
+        <button class="cat-btn" data-cat="5" data-name="금융">🏦 금융</button>
+        <button class="cat-btn" data-cat="99" data-name="폴리 안내소">🐻 폴리 안내소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측 패널 -->
+  <div class="side-panel">
+
+    <!-- 리스트 영역 -->
+    <div id="listArea" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <div class="panel-header">
+        <div class="panel-title" id="panelTitle">🏠 전체 정책 목록</div>
+        <div class="panel-count" id="panelCount"></div>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab active" data-type="">전체</button>
+        <button class="tab" data-type="news">뉴스 카드</button>
+        <button class="tab" data-type="policy">정책 카드</button>
+      </div>
+
+      <div class="card-list" id="cardList">
+        <div class="empty">지도에서 카테고리를 선택하거나<br>카드를 불러오는 중이에요.</div>
+      </div>
+    </div>
+
+    <!-- 상세 영역 -->
+    <div class="detail-panel" id="detailArea">
+      <div class="detail-header">
+        <button class="back-btn" id="backBtn" title="목록으로">←</button>
+        <div class="detail-header-title" id="detailTitle">카드 상세</div>
+        <span class="detail-header-badge" id="detailBadge"></span>
+      </div>
+      <div class="detail-body" id="detailBody">
+        <div class="loading">불러오는 중...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API = '/cards/api';   // Django API base
+  let currentCat  = null;
+  let currentType = '';
+  let allCards    = [];
+
+  // ── 카테고리 버튼 ──────────────────────────────────────────────────────────
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCat = btn.dataset.cat;
+      const name = btn.dataset.name;
+      document.getElementById('panelTitle').textContent = `${btn.textContent} 정책 목록`;
+      showList();
+      fetchCards();
+    });
+  });
+
+  // ── 탭 ────────────────────────────────────────────────────────────────────
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentType = tab.dataset.type;
+      renderCards(filterCards());
+    });
+  });
+
+  // ── 뒤로가기 ──────────────────────────────────────────────────────────────
+  document.getElementById('backBtn').addEventListener('click', showList);
+
+  // ── 카드 목록 fetch ────────────────────────────────────────────────────────
+  async function fetchCards() {
+    document.getElementById('cardList').innerHTML = '<div class="loading">불러오는 중...</div>';
+
+    const params = new URLSearchParams();
+    if (currentCat) params.set('category_id', currentCat);
+
+    try {
+      const res  = await fetch(`${API}/?${params}`);
+      allCards   = await res.json();
+      renderCards(filterCards());
+    } catch (e) {
+      document.getElementById('cardList').innerHTML =
+        '<div class="empty">카드를 불러오지 못했어요.</div>';
+    }
+  }
+
+  function filterCards() {
+    if (!currentType) return allCards;
+    return allCards.filter(c => c.type === currentType);
+  }
+
+  // ── 카드 렌더링 ───────────────────────────────────────────────────────────
+  function renderCards(cards) {
+    const list = document.getElementById('cardList');
+    document.getElementById('panelCount').textContent =
+      cards.length > 0 ? `활성 카드 ${cards.length}개` : '';
+
+    if (!cards.length) {
+      list.innerHTML = '<div class="empty">해당하는 카드가 없어요.</div>';
+      return;
+    }
+
+    list.innerHTML = cards.map(c => `
+      <div class="card-item" data-id="${c.card_id}">
+        <div class="card-item-top">
+          <div class="card-icon">${c.type === 'news' ? '📰' : '📋'}</div>
+          <div class="card-info">
+            <div class="card-title-row">
+              <span class="card-title">${c.card_title}</span>
+              <span class="type-badge ${c.type}">${c.type === 'news' ? '뉴스' : '정책'}</span>
+            </div>
+            <div class="card-intro">${c.intro}</div>
+          </div>
+        </div>
+        <div class="card-item-footer">
+          <button class="detail-btn" data-id="${c.card_id}">자세히 보기 &rsaquo;</button>
+        </div>
+      </div>
+    `).join('');
+
+    // 자세히 보기 버튼 이벤트
+    list.querySelectorAll('.detail-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        fetchDetail(btn.dataset.id);
+      });
+    });
+  }
+
+  // ── 카드 상세 fetch ────────────────────────────────────────────────────────
+  async function fetchDetail(cardId) {
+    showDetail();
+    document.getElementById('detailBody').innerHTML = '<div class="loading">불러오는 중...</div>';
+
+    try {
+      const res  = await fetch(`${API}/${cardId}/`);
+      const card = await res.json();
+      renderDetail(card);
+    } catch (e) {
+      document.getElementById('detailBody').innerHTML =
+        '<div class="empty">상세 정보를 불러오지 못했어요.</div>';
+    }
+  }
+
+  function renderDetail(c) {
+    document.getElementById('detailTitle').textContent = c.card_title;
+    const badge = document.getElementById('detailBadge');
+    badge.textContent  = c.type === 'news' ? '뉴스' : '정책';
+    badge.className    = `detail-header-badge type-badge ${c.type}`;
+
+    const sources = (c.sources || []).map(s =>
+      `<a class="source-link" href="${s.source_url}" target="_blank">🔗 ${s.data_title || s.source_url}</a>`
+    ).join('') || '<div style="font-size:12px;color:#aaa;">원문 링크 없음</div>';
+
+    document.getElementById('detailBody').innerHTML = `
+      <div class="detail-section">
+        <div class="detail-section-title">📌 요약</div>
+        <div class="detail-section-body">${c.summary || '—'}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">📖 핵심 내용</div>
+        <div class="detail-section-body">${c.core_content || '—'}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">💬 다양한 입장</div>
+        <div class="detail-section-body">${c.perspectives || '—'}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">🔗 원문 링크</div>
+        ${sources}
+      </div>
+      <div class="detail-section">
+        <div class="date-row">
+          <span>발행 ${formatDate(c.created_at)}</span>
+          <span>갱신 ${formatDate(c.updated_at)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── 패널 전환 ─────────────────────────────────────────────────────────────
+  function showList() {
+    document.getElementById('listArea').style.display   = 'flex';
+    document.getElementById('detailArea').classList.remove('show');
+  }
+
+  function showDetail() {
+    document.getElementById('listArea').style.display   = 'none';
+    document.getElementById('detailArea').classList.add('show');
+  }
+
+  function formatDate(dt) {
+    if (!dt) return '—';
+    return new Date(dt).toLocaleDateString('ko-KR', { year:'numeric', month:'2-digit', day:'2-digit' });
+  }
+
+  // 초기 로드
+  fetchCards();
+</script>
+</body>
+</html>
