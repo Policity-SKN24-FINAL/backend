@@ -1,0 +1,398 @@
+"""
+apps/chatbots/views.py
+======================
+Django-side HTTP clients for the two FastAPI LLM endpoints.
+
+Flow
+----
+POST /api/chatbots/recommendations/
+    1. Resolve user_interests → category names (MySQL)
+    2. POST  →  FastAPI /recommendations  (Qdrant vector search)
+    3. Fetch InfoCard rows by returned card_ids (MySQL)
+    4. Persist ChatSession + ChatMessage + ChatMsgCard
+    5. Return card list to frontend
+
+POST /api/chatbots/chat/
+    1. Load active ChatSession + last ChatSummary + recent ChatMessages
+    2. POST  →  FastAPI /chat  (intent routing, RAG, bias check)
+    3. Persist ChatMessage + ChatMsgCard + ChatSummary if compressed
+    4. Return routing result + answer/recommendations to frontend
+"""
+
+import logging
+from typing import Any
+
+import httpx
+from django.conf import settings
+from django.db import transaction
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.cards.models import InfoCard
+from apps.users.models import User as ServiceUser, UserInterest
+
+from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+
+logger = logging.getLogger(__name__)
+
+
+def _resolve_service_user(auth_user) -> ServiceUser:
+    """Map Django auth.User → custom apps.users.User via email."""
+    try:
+        return ServiceUser.objects.get(email=auth_user.email)
+    except ServiceUser.DoesNotExist:
+        raise ValueError(f"No service user found for email {auth_user.email}")
+
+# ── FastAPI base URL (set in settings.py / .env) ─────────────────────────────
+# e.g. LLM_SERVER_URL = "http://llm-server:8001"
+LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
+LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Helper: call FastAPI
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _post_llm(path: str, payload: dict) -> dict[str, Any]:
+    """
+    POST to the FastAPI LLM server and return the parsed JSON body.
+    Raises httpx.HTTPStatusError on 4xx/5xx.
+    """
+    url = f"{LLM_SERVER_URL}{path}"
+    with httpx.Client(timeout=LLM_TIMEOUT) as client:
+        resp = client.post(url, json=payload)
+    resp.raise_for_status()
+    return resp.json()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  POST /api/chatbots/recommendations/
+# ─────────────────────────────────────────────────────────────────────────────
+
+class RecommendationsView(APIView):
+    """
+    First-chat card recommendations.
+
+    Called when the user opens a brand-new chat session with no history.
+    Django resolves the user's interest categories from MySQL, then asks
+    the FastAPI server to vector-search the Qdrant cards collection.
+
+    Request body
+    ------------
+    {
+        "last_20_msgs": "<optional serialised recent chat text>"
+    }
+
+    Response
+    --------
+    {
+        "chat_session_id": 42,
+        "cards": [
+            { "card_id": 7, "title": "청년 주거급여", ... },
+            ...
+        ]
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        # ── 1. Resolve category names from UserInterest ───────────────────────
+        # Adjust the field/related-name path to match your UserInterest model.
+        category_names: list[str] = list(
+            UserInterest.objects.filter(user=user)
+            .values_list("category__category_name", flat=True)
+        )
+        if not category_names:
+            return Response(
+                {"detail": "No interests found for this user."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        last_20_msgs: str | None = request.data.get("last_20_msgs")
+
+        # ── 2. Call FastAPI /recommendations ──────────────────────────────────
+        try:
+            llm_resp = _post_llm(
+                "/recommendations",
+                {
+                    "user_id": user.pk,
+                    "target_categories": category_names,
+                    "last_20_msgs": last_20_msgs,
+                },
+            )
+        except httpx.HTTPStatusError as exc:
+            logger.error("FastAPI /recommendations error: %s", exc.response.text)
+            return Response(
+                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except httpx.RequestError as exc:
+            logger.error("FastAPI /recommendations unreachable: %s", exc)
+            return Response(
+                {"detail": "LLM server unreachable."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
+        # The Qdrant point payload should contain a "card_id" field that matches
+        # the primary key in the InfoCard MySQL table.
+        card_ids: list[int] = []
+        qdrant_hits = llm_resp.get("results", [])
+        for hit in qdrant_hits:
+            payload = hit.get("payload") or {}
+            raw_card_id = payload.get("card_id")
+            if raw_card_id is not None:
+                try:
+                    card_ids.append(int(raw_card_id))
+                except (TypeError, ValueError):
+                    logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
+
+        # ── 3. Fetch InfoCard rows from MySQL ────────────────────────────────
+        cards_qs = InfoCard.objects.filter(pk__in=card_ids)
+        card_map = {c.pk: c for c in cards_qs}
+        # Preserve Qdrant ranking order
+        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
+
+        # ── 4. Persist ChatSession + ChatMessage + ChatMsgCard ───────────────
+        with transaction.atomic():
+            session = ChatSession.objects.create(
+                user=user,
+                session_title=f"추천 카드 ({', '.join(category_names[:2])})",
+            )
+            msg = ChatMessage.objects.create(
+                chat_session=session,
+                input="",                        # system-initiated; no user text
+                output=", ".join(str(c.pk) for c in ordered_cards),
+                is_memory=0,
+            )
+            ChatMsgCard.objects.bulk_create([
+                ChatMsgCard(chat_msg=msg, card=card, is_selected=0)
+                for card in ordered_cards
+            ])
+
+        # ── 5. Return to frontend ────────────────────────────────────────────
+        return Response(
+            {
+                "chat_session_id": session.chat_session_id,
+                "cards": [
+                    {
+                        "card_id": card.pk,
+                        "title":   getattr(card, "title", str(card)),
+                        # add more card fields here as needed
+                    }
+                    for card in ordered_cards
+                ],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  POST /api/chatbots/chat/
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ChatView(APIView):
+    """
+    Main chatbot turn.
+
+    Django loads session state from MySQL, calls FastAPI /chat, then
+    persists whatever the LLM server returns.
+
+    Request body
+    ------------
+    {
+        "chat_session_id": 42,
+        "card_id": "7",          // optional — the card currently open
+        "user_query": "이 카드 신청 조건이 뭐야?"
+    }
+
+    Response
+    --------
+    {
+        "routing": "card_inquiry",          // "daily_life" | "card_inquiry" | "recommend"
+        "answer": "...",                    // present when routing == card_inquiry | daily_life
+        "recommendations": [7, 12, 3],     // present when routing == recommend
+        "chat_session_id": 42,
+        "chat_msg_id": 88
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        data        = request.data
+        user_query: str       = data.get("user_query", "").strip()
+        card_id: str | None   = data.get("card_id")
+        session_id: int | None = data.get("chat_session_id")
+
+        if not user_query:
+            return Response(
+                {"detail": "user_query is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # ── 1. Load or create ChatSession ────────────────────────────────────
+        if session_id:
+            try:
+                session = ChatSession.objects.get(
+                    chat_session_id=session_id, user=user, is_delete=0
+                )
+            except ChatSession.DoesNotExist:
+                return Response(
+                    {"detail": "Chat session not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+        else:
+            session = ChatSession.objects.create(
+                user=user,
+                session_title=user_query[:50],
+            )
+
+        # ── 2. Load chat history from ChatMessages ───────────────────────────
+        recent_msgs = (
+            ChatMessage.objects.filter(chat_session=session)
+            .order_by("-created_at")[:20]
+        )
+        chat_history: list[dict] = []
+        for msg in reversed(recent_msgs):           # oldest → newest
+            if msg.input:
+                chat_history.append({"role": "user",      "content": msg.input})
+            if msg.output:
+                chat_history.append({"role": "assistant", "content": msg.output})
+
+        # ── 3. Load latest ChatSummary ────────────────────────────────────────
+        latest_summary_obj = (
+            ChatSummary.objects.filter(chat_session=session)
+            .order_by("-created_at")
+            .first()
+        )
+        chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
+
+        # ── 4. Derive daily_life_conversation_count ───────────────────────────
+        # Count non-memory (daily-life) messages in this session.
+        daily_life_count: int = ChatMessage.objects.filter(
+            chat_session=session, is_memory=0
+        ).count()
+
+        # ── 5. Call FastAPI /chat ─────────────────────────────────────────────
+        llm_payload = {
+            "user_id":                        str(user.pk),
+            "user_query":                     user_query,
+            "card_id":                        card_id,
+            "chat_session_id":                str(session.chat_session_id),
+            "chat_history":                   chat_history,
+            "chat_summary":                   chat_summary,
+            "daily_life_conversation_count":  daily_life_count,
+        }
+
+        try:
+            llm_resp = _post_llm("/chat", llm_payload)
+        except httpx.HTTPStatusError as exc:
+            logger.error("FastAPI /chat error: %s", exc.response.text)
+            return Response(
+                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except httpx.RequestError as exc:
+            logger.error("FastAPI /chat unreachable: %s", exc)
+            return Response(
+                {"detail": "LLM server unreachable."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        # Profanity gate — FastAPI returns this instead of a normal response
+        if llm_resp.get("error") == "profanity_detected":
+            return Response(
+                {
+                    "error":    "profanity_detected",
+                    "reason":   llm_resp.get("reason"),
+                    "censored": llm_resp.get("censored"),
+                },
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+
+        routing:         str       = llm_resp.get("routing", "card_inquiry")
+        answer:          str       = llm_resp.get("answer") or ""
+        recommendations: list[str] = llm_resp.get("recommendations") or []
+        was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
+        new_summary:     str       = llm_resp.get("chat_summary", "")
+        updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
+
+        # ── 6. Persist results ────────────────────────────────────────────────
+        with transaction.atomic():
+
+            # is_memory=1  → card_inquiry (kept in long-term context)
+            # is_memory=0  → daily_life / recommend (ephemeral)
+            is_memory = 1 if routing == "card_inquiry" else 0
+
+            msg = ChatMessage.objects.create(
+                chat_session=session,
+                input=user_query,
+                output=answer,
+                is_memory=is_memory,
+            )
+
+            # Save recommended card links if routing == "recommend"
+            if recommendations:
+                card_ids_int = []
+                for raw in recommendations:
+                    try:
+                        card_ids_int.append(int(raw))
+                    except (TypeError, ValueError):
+                        pass
+
+                cards_qs = InfoCard.objects.filter(pk__in=card_ids_int)
+                card_map = {c.pk: c for c in cards_qs}
+                ChatMsgCard.objects.bulk_create([
+                    ChatMsgCard(chat_msg=msg, card=card_map[cid], is_selected=0)
+                    for cid in card_ids_int
+                    if cid in card_map
+                ])
+
+            # Persist new summary only when the LLM server compressed history
+            if was_compressed and new_summary:
+                ChatSummary.objects.create(
+                    chat_session=session,
+                    chat_summary=new_summary,
+                    state=1,            # 1 = active
+                )
+                # Optionally deactivate the previous summary
+                if latest_summary_obj:
+                    latest_summary_obj.state = 0
+                    latest_summary_obj.save(update_fields=["state"])
+
+            # Keep session updated_at fresh
+            session.save(update_fields=["updated_at"])
+
+        # ── 7. Return to frontend ─────────────────────────────────────────────
+        response_body: dict[str, Any] = {
+            "chat_session_id": session.chat_session_id,
+            "chat_msg_id":     msg.chat_msg_id,
+            "routing":         routing,
+        }
+
+        if routing in ("daily_life", "card_inquiry"):
+            response_body["answer"] = answer
+
+        if routing == "recommend" and recommendations:
+            response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
+
+        return Response(response_body, status=status.HTTP_200_OK)
