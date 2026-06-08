@@ -33,13 +33,12 @@ urlpatterns = [
 
     path('cards/', include('cards.urls')),
 
+    path("api/debates/", include("debates.urls")),
+
     # Test UI
     path("test/chatbot/",           chatbot_test, name="chatbot-test"),
 
-    # Auth — POST {"username":..,"password":..} → {"token": "..."}
-    # path("api/users/token/",        obtain_auth_token, name="api-token-auth"),
-    # path('api/token/',         TokenObtainPairView.as_view(),  name='token_obtain_pair'),
-    # path('api/token/refresh/', TokenRefreshView.as_view(),     name='token_refresh'),
+
     path('api/token/',         TokenObtainPairView.as_view(), name='token_obtain'),
     path('api/token/refresh/', TokenRefreshView.as_view(),    name='token_refresh'),
 
