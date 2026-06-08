@@ -4,10 +4,10 @@ import multiprocessing
 bind        = "0.0.0.0:8000"
 
 # 워커 수 — CPU 코어 * 2 + 1 (컨테이너 환경에서 2~4가 적당)
-workers     = min(multiprocessing.cpu_count() * 2 + 1, 4)
-worker_class = "sync"        # Django는 sync 워커
-threads     = 2              # 워커당 스레드
-timeout     = 120            # AI 에이전트 응답 대기를 고려해 넉넉하게
+workers      = min(multiprocessing.cpu_count() * 2 + 1, 4)
+worker_class = "uvicorn.workers.UvicornWorker"  # SSE async 지원
+threads      = 1              # UvicornWorker는 이벤트루프 기반, threads=1
+timeout      = 300            # SSE 장기연결 + AI 응답 대기
 graceful_timeout = 30
 keepalive   = 5
 
