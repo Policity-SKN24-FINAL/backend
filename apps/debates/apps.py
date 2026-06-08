@@ -2,4 +2,4 @@ from django.apps import AppConfig
 
 
 class DebatesConfig(AppConfig):
-    name = 'debates'
+    name = 'apps.debates'

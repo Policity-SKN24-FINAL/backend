@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chatbot API — test harness</title>
+    {% comment %} Django injects the CSRF token via the template tag below {% endcomment %}
+    {% load static %}
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #ffffff;
+        --bg-2: #f5f5f3;
+        --bg-3: #efefec;
+        --text: #1a1a18;
+        --text-2: #6b6b68;
+        --text-3: #9b9b97;
+        --border: rgba(0, 0, 0, 0.12);
+        --border-2: rgba(0, 0, 0, 0.22);
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --font: system-ui, -apple-system, sans-serif;
+        --mono: ui-monospace, 'Cascadia Code', monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e1e1c;
+          --bg-2: #2a2a28;
+          --bg-3: #333330;
+          --text: #e8e8e4;
+          --text-2: #a0a09c;
+          --text-3: #6b6b68;
+          --border: rgba(255, 255, 255, 0.12);
+          --border-2: rgba(255, 255, 255, 0.22);
+        }
+      }
+
+      body {
+        font-family: var(--font);
+        color: var(--text);
+        background: var(--bg-3);
+        min-height: 100vh;
+        padding: 2rem 1rem;
+      }
+
+      .page {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        font-size: 20px;
+        font-weight: 500;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .tabs {
+        display: flex;
+        border-bottom: 0.5px solid var(--border);
+        margin-bottom: 1.5rem;
+      }
+
+      .tab {
+        padding: 8px 20px;
+        font-size: 14px;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        border-bottom: 2px solid transparent;
+        margin-bottom: -0.5px;
+      }
+
+      .tab.active {
+        color: var(--text);
+        border-bottom-color: var(--text);
+        font-weight: 500;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.active {
+        display: block;
+      }
+
+      .card {
+        background: var(--bg);
+        border: 0.5px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .field {
+        margin-bottom: 1rem;
+      }
+
+      .field label {
+        display: block;
+        font-size: 13px;
+        color: var(--text-2);
+        margin-bottom: 6px;
+      }
+
+      input[type=text],
+      input[type=number],
+      textarea,
+      select {
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 14px;
+        font-family: var(--font);
+        background: var(--bg-2);
+        color: var(--text);
+        border: 0.5px solid var(--border);
+        border-radius: var(--radius-md);
+        outline: none;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--border-2);
+      }
+
+      textarea {
+        min-height: 72px;
+        resize: vertical;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 1.25rem;
+      }
+
+      .btn-primary {
+        background: var(--text);
+        color: var(--bg);
+        border: none;
+        padding: 8px 20px;
+        border-radius: var(--radius-md);
+        font-size: 14px;
+        cursor: pointer;
+        font-weight: 500;
+      }
+
+      .btn-primary:hover {
+        opacity: 0.82;
+      }
+
+      .btn-sec {
+        background: transparent;
+        color: var(--text-2);
+        border: 0.5px solid var(--border);
+        padding: 7px 14px;
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .section-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--text-3);
+        margin-bottom: 10px;
+      }
+
+      .endpoint-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-family: var(--mono);
+        color: var(--text-2);
+        margin-bottom: 1rem;
+      }
+
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+
+      .badge-post {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+
+      .response-box {
+        background: var(--bg-2);
+        border: 0.5px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 1rem;
+        font-family: var(--mono);
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        min-height: 80px;
+        color: var(--text);
+      }
+
+      .status-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--border-2);
+        flex-shrink: 0;
+      }
+
+      .dot.ok {
+        background: #16a34a;
+      }
+
+      .dot.err {
+        background: #dc2626;
+      }
+
+      .dot.pending {
+        background: #d97706;
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--text-3);
+        margin-top: 5px;
+      }
+
+      .divider {
+        border: none;
+        border-top: 0.5px solid var(--border);
+        margin: 1.25rem 0;
+      }
+
+      .session-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        background: var(--bg-2);
+        border: 0.5px solid var(--border);
+        border-radius: 999px;
+        padding: 3px 10px;
+        color: var(--text-2);
+      }
+
+      .history-bubble {
+        display: flex;
+      }
+
+      .bubble-inner {
+        max-width: 80%;
+        background: var(--bg-2);
+        border: 0.5px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+
+      .history-bubble.user {
+        justify-content: flex-end;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="page">
+
+      <h1>
+        &#x1F9EA; Chatbot API — test harness
+        <span id="session-badge" style="display:none" class="session-pill">
+          session <strong id="badge-id">—</strong>
+        </span>
+      </h1>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('rec')">Recommendations</button>
+        <button class="tab" onclick="switchTab('chat')">Chat</button>
+        <button class="tab" onclick="switchTab('env')">Config</button>
+      </div>
+
+      <!-- ── RECOMMENDATIONS ───────────────────────────────────── -->
+      <div id="panel-rec" class="panel active">
+        <div class="card">
+          <div class="endpoint-row">
+            <span class="badge badge-post">POST</span>
+            <span id="rec-url-display">/api/chatbots/recommendations/</span>
+          </div>
+          <p class="section-label">Request body</p>
+          <div class="field">
+            <label>last_20_msgs <em>(optional)</em></label>
+            <textarea id="rec-last-msgs" placeholder="Paste recent chat text, or leave blank"></textarea>
+            <p class="hint">Leave blank to simulate a first-ever session.</p>
+          </div>
+          <div class="divider"></div>
+          <p class="section-label">Auth</p>
+          <div class="field">
+            <label>Bearer token</label>
+            <input type="text" id="rec-token" placeholder="eyJ…" />
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="sendRec()">&#9654; Send</button>
+            <button class="btn-sec" onclick="clearResp('rec')">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="status-line">
+            <div class="dot" id="rec-dot"></div>
+            <span id="rec-status" style="color:var(--text-2)">No request sent yet</span>
+            <button class="btn-sec" style="margin-left:auto; padding:3px 10px;" onclick="copyResp('rec')">Copy</button>
+          </div>
+          <div class="response-box" id="rec-resp">—</div>
+        </div>
+      </div>
+
+      <!-- ── CHAT ──────────────────────────────────────────────── -->
+      <div id="panel-chat" class="panel">
+        <div class="card">
+          <div class="endpoint-row">
+            <span class="badge badge-post">POST</span>
+            <span id="chat-url-display">/api/chatbots/chat/</span>
+          </div>
+          <p class="section-label">Request body</p>
+          <div class="row">
+            <div class="field">
+              <label>chat_session_id</label>
+              <input type="number" id="chat-session-id" placeholder="auto-filled from recommendations" />
+            </div>
+            <div class="field">
+              <label>card_id <em>(optional)</em></label>
+              <input type="text" id="chat-card-id" placeholder="e.g. 7" />
+            </div>
+          </div>
+          <div class="field">
+            <label>user_query</label>
+            <textarea id="chat-query" placeholder="이 카드 신청 조건이 뭐야?" style="min-height:56px;"></textarea>
+          </div>
+          <div class="divider"></div>
+          <p class="section-label">Auth</p>
+          <div class="field">
+            <label>Bearer token</label>
+            <input type="text" id="chat-token" placeholder="eyJ…" />
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="sendChat()">&#9654; Send</button>
+            <button class="btn-sec" onclick="clearResp('chat')">Clear</button>
+          </div>
+        </div>
+
+        <div class="card" id="chat-history-card" style="display:none;">
+          <p class="section-label">Conversation log</p>
+          <div id="chat-history"
+            style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card">
+          <div class="status-line">
+            <div class="dot" id="chat-dot"></div>
+            <span id="chat-status" style="color:var(--text-2)">No request sent yet</span>
+            <button class="btn-sec" style="margin-left:auto; padding:3px 10px;" onclick="copyResp('chat')">Copy</button>
+          </div>
+          <div class="response-box" id="chat-resp">—</div>
+        </div>
+      </div>
+
+      <!-- ── CONFIG ─────────────────────────────────────────────── -->
+      <div id="panel-env" class="panel">
+        <div class="card">
+          <p class="section-label">Server</p>
+          <div class="field">
+            <label>Base URL</label>
+            <input type="text" id="cfg-base" />
+            <p class="hint">Django dev server. No trailing slash.</p>
+          </div>
+          <div class="divider"></div>
+          <p class="section-label">Auth</p>
+          <div class="field">
+            <label>Bearer token (shared across both views)</label>
+            <input type="text" id="cfg-token" value="{{ jwt_access }}" />
+          </div>
+          <div class="divider"></div>
+          <p class="section-label">CSRF</p>
+          <div class="field">
+            <label>csrftoken <em>(needed if CSRF middleware is active)</em></label>
+            {# Pre-fill from Django's template tag so the tester works out of the box: #}
+            <input type="text" id="cfg-csrf" value="{{ csrf_token }}" />
+            <p class="hint">Auto-populated via Django's <code>&#123;% csrf_token %&#125;</code>.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="saveConfig()">Save</button>
+            <span id="cfg-saved" style="font-size:12px; color:#16a34a; display:none;">&#10003; Saved</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page -->
+
+    <script>
+      /* ── state ─────────────────────────────────────────── */
+      document.getElementById('cfg-base').value = window.location.origin;
+      var cfg = {
+        base: window.location.origin,
+        token: '{{ jwt_access }}',
+        csrf: document.getElementById('cfg-csrf').value
+      };
+      var chatHistory = [];
+
+      /* ── tabs ──────────────────────────────────────────── */
+      function switchTab(t) {
+        var names = ['rec', 'chat', 'env'];
+        document.querySelectorAll('.tab').forEach(function (b, i) {
+          b.classList.toggle('active', names[i] === t);
+        });
+        document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+        document.getElementById('panel-' + t).classList.add('active');
+        var tok = document.getElementById('cfg-token').value.trim();
+        if (t === 'rec') document.getElementById('rec-token').value = tok;
+        if (t === 'chat') document.getElementById('chat-token').value = tok;
+      }
+
+      /* ── config ────────────────────────────────────────── */
+      function saveConfig() {
+        cfg.base = document.getElementById('cfg-base').value.trim().replace(/\/$/, '');
+        cfg.token = document.getElementById('cfg-token').value.trim();
+        cfg.csrf = document.getElementById('cfg-csrf').value.trim();
+        document.getElementById('rec-url-display').textContent = cfg.base + '/api/chatbots/recommendations/';
+        document.getElementById('chat-url-display').textContent = cfg.base + '/api/chatbots/chat/';
+        var s = document.getElementById('cfg-saved');
+        s.style.display = 'inline';
+        setTimeout(function () { s.style.display = 'none'; }, 2000);
+      }
+
+      function buildHeaders(token) {
+        var h = { 'Content-Type': 'application/json' };
+        var tok = token || cfg.token;
+        if (tok) h['Authorization'] = 'Bearer ' + tok;
+        if (cfg.csrf) h['X-CSRFToken'] = cfg.csrf;
+        return h;
+      }
+
+      /* ── status ────────────────────────────────────────── */
+      function setStatus(id, ok, text) {
+        var dot = document.getElementById(id + '-dot');
+        var lbl = document.getElementById(id + '-status');
+        dot.className = 'dot ' + (ok === null ? 'pending' : ok ? 'ok' : 'err');
+        lbl.textContent = text;
+      }
+
+      /* ── recommendations ───────────────────────────────── */
+      async function sendRec() {
+        var token = document.getElementById('rec-token').value.trim();
+        var lastMsgs = document.getElementById('rec-last-msgs').value.trim();
+        var body = {};
+        if (lastMsgs) body.last_20_msgs = lastMsgs;
+        setStatus('rec', null, 'Sending…');
+        document.getElementById('rec-resp').textContent = '…';
+        try {
+          var r = await fetch(cfg.base + '/api/chatbots/recommendations/', {
+            method: 'POST', headers: buildHeaders(token), body: JSON.stringify(body)
+          });
+          var data = await r.json();
+          document.getElementById('rec-resp').textContent = JSON.stringify(data, null, 2);
+          setStatus('rec', r.ok, r.status + ' ' + r.statusText);
+          if (r.ok && data.chat_session_id) {
+            document.getElementById('chat-session-id').value = data.chat_session_id;
+            document.getElementById('badge-id').textContent = data.chat_session_id;
+            document.getElementById('session-badge').style.display = 'inline-flex';
+          }
+        } catch (e) {
+          document.getElementById('rec-resp').textContent = 'Network error: ' + e.message;
+          setStatus('rec', false, 'Network error');
+        }
+      }
+
+      /* ── chat ──────────────────────────────────────────── */
+      async function sendChat() {
+        var token = document.getElementById('chat-token').value.trim();
+        var sessionId = document.getElementById('chat-session-id').value.trim();
+        var cardId = document.getElementById('chat-card-id').value.trim();
+        var query = document.getElementById('chat-query').value.trim();
+        if (!query) { alert('user_query is required.'); return; }
+        var body = { user_query: query };
+        if (sessionId) body.chat_session_id = parseInt(sessionId, 10);
+        if (cardId) body.card_id = cardId;
+        setStatus('chat', null, 'Sending…');
+        document.getElementById('chat-resp').textContent = '…';
+        try {
+          var r = await fetch(cfg.base + '/api/chatbots/chat/', {
+            method: 'POST', headers: buildHeaders(token), body: JSON.stringify(body)
+          });
+          var data = await r.json();
+          document.getElementById('chat-resp').textContent = JSON.stringify(data, null, 2);
+          setStatus('chat', r.ok, r.status + ' ' + r.statusText);
+          if (r.ok) {
+            if (data.chat_session_id) {
+              document.getElementById('chat-session-id').value = data.chat_session_id;
+              document.getElementById('badge-id').textContent = data.chat_session_id;
+              document.getElementById('session-badge').style.display = 'inline-flex';
+            }
+            chatHistory.push({ role: 'user', text: query });
+            if (data.answer) chatHistory.push({ role: 'ai', text: data.answer });
+            renderHistory();
+            document.getElementById('chat-query').value = '';
+          }
+        } catch (e) {
+          document.getElementById('chat-resp').textContent = 'Network error: ' + e.message;
+          setStatus('chat', false, 'Network error');
+        }
+      }
+
+      function renderHistory() {
+        var el = document.getElementById('chat-history');
+        document.getElementById('chat-history-card').style.display = chatHistory.length ? 'block' : 'none';
+        el.innerHTML = chatHistory.map(function (m) {
+          var isUser = m.role === 'user';
+          return '<div class="history-bubble ' + m.role + '">'
+            + '<div class="bubble-inner">' + escHtml(m.text) + '</div></div>';
+        }).join('');
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function escHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      /* ── helpers ───────────────────────────────────────── */
+      function clearResp(id) {
+        document.getElementById(id + '-resp').textContent = '—';
+        document.getElementById(id + '-dot').className = 'dot';
+        document.getElementById(id + '-status').textContent = 'No request sent yet';
+        if (id === 'chat') { chatHistory = []; renderHistory(); }
+      }
+
+      function copyResp(id) {
+        navigator.clipboard.writeText(document.getElementById(id + '-resp').textContent).catch(function () { });
+      }
+    </script>
+  </body>
+
+</html>
