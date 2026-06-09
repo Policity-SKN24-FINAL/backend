@@ -20,11 +20,13 @@ POST /api/chatbots/chat/
 """
 
 import logging
+import os
 from typing import Any
 
 import httpx
 from django.conf import settings
 from django.db import transaction
+from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -35,36 +37,14 @@ from apps.cards.models import InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
 
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
-from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
-
 logger = logging.getLogger(__name__)
-# apps/users/views.py  (add this view)
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from apps.users.serializers import CustomTokenObtainSerializer
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
-def _resolve_service_user(request) -> ServiceUser:
-    token_payload = request.auth  # already validated by JWTAuthentication
-    try:
-        return ServiceUser.objects.get(pk=token_payload['user_id'])
-    except ServiceUser.DoesNotExist:
-        raise ValueError(f"No service user for user_id {token_payload['user_id']}")
-        
-class CustomTokenView(APIView):
-    permission_classes = []   # public endpoint
-
-    def post(self, request):
-        s = CustomTokenObtainSerializer(data=request.data)
-        s.is_valid(raise_exception=True)
-        return Response(s.validated_data)
 
 def _resolve_service_user(auth_user) -> ServiceUser:
-    """Map Django auth.User → custom apps.users.User via email."""
+    """Django auth.User → custom apps.users.User (email 기준)."""
     try:
         return ServiceUser.objects.get(email=auth_user.email)
     except ServiceUser.DoesNotExist:
@@ -347,7 +327,6 @@ class ChatView(APIView):
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
-        print("llm_resp", llm_resp)
         routing:         str       = llm_resp.get("routing", "card_inquiry")
         answer:          str       = llm_resp.get("answer") or ""
         recommendations: list[str] = llm_resp.get("recommendations") or []
@@ -391,12 +370,12 @@ class ChatView(APIView):
                 ChatSummary.objects.create(
                     chat_session=session,
                     chat_summary=new_summary,
-                    state=1,            # 1 = active
+                    is_memory=0,        # 0 = 사용 중
                 )
-                # Optionally deactivate the previous summary
+                # 이전 요약 비활성화
                 if latest_summary_obj:
-                    latest_summary_obj.state = 0
-                    latest_summary_obj.save(update_fields=["state"])
+                    latest_summary_obj.is_memory = 1
+                    latest_summary_obj.save(update_fields=["is_memory"])
 
             # Keep session updated_at fresh
             session.save(update_fields=["updated_at"])

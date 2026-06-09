@@ -5,19 +5,15 @@ from .views import (
     InfoCardBulkListView,
     BookmarkListCreateView,
     BookmarkDeleteView,
-    card_map_page
 )
 
 urlpatterns = [
-    # 템플릿 페이지
-    path("", card_map_page),
-
-    # API
-    path("api/", InfoCardListView.as_view()),
-    path("api/<int:card_id>/", InfoCardDetailView.as_view()),
-    path("api/bulk/", InfoCardBulkListView.as_view()),
+    # 카드
+    path("",                          InfoCardListView.as_view(),      name="card-list"),
+    path("<int:card_id>/",            InfoCardDetailView.as_view(),    name="card-detail"),
+    path("bulk/",                     InfoCardBulkListView.as_view(),  name="card-bulk"),
 
     # 북마크
-    path("bookmarks/user/<int:user_id>/", BookmarkListCreateView.as_view()),
-    path("bookmarks/user/<int:user_id>/card/<int:card_id>/", BookmarkDeleteView.as_view()),
+    path("bookmarks/<int:user_id>/",                       BookmarkListCreateView.as_view(), name="bookmark-list"),
+    path("bookmarks/<int:user_id>/cards/<int:card_id>/",   BookmarkDeleteView.as_view(),     name="bookmark-delete"),
 ]
