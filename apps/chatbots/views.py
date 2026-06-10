@@ -42,6 +42,23 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
+from django.views.generic import TemplateView
+from rest_framework_simplejwt.tokens import AccessToken
+
+class ChatbotTestHarnessView(TemplateView):
+    template_name = "chatbot_test.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Pre-fill a JWT for the logged-in user (dev only)
+        user = self.request.user
+        if user.is_authenticated:
+            ctx["jwt_access"] = str(AccessToken.for_user(user))
+        else:
+            ctx["jwt_access"] = ""
+        return ctx
+
+        
 
 def _resolve_service_user(auth_user) -> ServiceUser:
     """Django auth.User → custom apps.users.User (email 기준)."""
