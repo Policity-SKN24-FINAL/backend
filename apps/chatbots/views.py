@@ -5,14 +5,14 @@ Django-side HTTP clients for the two FastAPI LLM endpoints.
 
 Flow
 ----
-POST /api/chatbots/recommendations/
+POST /chat/recommendations
     1. Resolve user_interests → category names (MySQL)
     2. POST  →  FastAPI /recommendations  (Qdrant vector search)
     3. Fetch InfoCard rows by returned card_ids (MySQL)
     4. Persist ChatSession + ChatMessage + ChatMsgCard
     5. Return card list to frontend
 
-POST /api/chatbots/chat/
+POST /chat/message
     1. Load active ChatSession + last ChatSummary + recent ChatMessages
     2. POST  →  FastAPI /chat  (intent routing, RAG, bias check)
     3. Persist ChatMessage + ChatMsgCard + ChatSummary if compressed
@@ -20,11 +20,13 @@ POST /api/chatbots/chat/
 """
 
 import logging
+import os
 from typing import Any
 
 import httpx
 from django.conf import settings
 from django.db import transaction
+from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -33,38 +35,39 @@ from rest_framework.views import APIView
 
 from apps.cards.models import InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
-
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
-from dotenv import load_dotenv
-import os
+
+from django.views.generic import TemplateView
+from rest_framework_simplejwt.tokens import AccessToken
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
 
 load_dotenv()
 
-
 logger = logging.getLogger(__name__)
-# apps/users/views.py  (add this view)
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from apps.users.serializers import CustomTokenObtainSerializer
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
-def _resolve_service_user(request) -> ServiceUser:
-    token_payload = request.auth  # already validated by JWTAuthentication
-    try:
-        return ServiceUser.objects.get(pk=token_payload['user_id'])
-    except ServiceUser.DoesNotExist:
-        raise ValueError(f"No service user for user_id {token_payload['user_id']}")
+
+
+@login_required
+def chatbot_test(request):
+    # 1. Get the logged-in user
+    user = request.user
+    
+    # 2. Generate the JWT access token
+    jwt_access_token = str(AccessToken.for_user(user))
+    
+    # 3. Pass it to the template context
+    context = {
+        "jwt_access": jwt_access_token
+    }
+    
+    # 4. Render the MVT template
+    return render(request, "chatbot_test.html", context)
+
         
-class CustomTokenView(APIView):
-    permission_classes = []   # public endpoint
-
-    def post(self, request):
-        s = CustomTokenObtainSerializer(data=request.data)
-        s.is_valid(raise_exception=True)
-        return Response(s.validated_data)
 
 def _resolve_service_user(auth_user) -> ServiceUser:
-    """Map Django auth.User → custom apps.users.User via email."""
+    """Django auth.User → custom apps.users.User (email 기준)."""
     try:
         return ServiceUser.objects.get(email=auth_user.email)
     except ServiceUser.DoesNotExist:
@@ -93,7 +96,7 @@ def _post_llm(path: str, payload: dict) -> dict[str, Any]:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  POST /api/chatbots/recommendations/
+#  POST /chat/recommendations
 # ─────────────────────────────────────────────────────────────────────────────
 
 class RecommendationsView(APIView):
@@ -143,10 +146,10 @@ class RecommendationsView(APIView):
 
         last_20_msgs: str | None = request.data.get("last_20_msgs")
 
-        # ── 2. Call FastAPI /recommendations ──────────────────────────────────
+        # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
             llm_resp = _post_llm(
-                "/recommendations",
+                "/chat/recommendations",
                 {
                     "user_id": user.pk,
                     "target_categories": category_names,
@@ -221,7 +224,7 @@ class RecommendationsView(APIView):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  POST /api/chatbots/chat/
+#  POST /chat/message
 # ─────────────────────────────────────────────────────────────────────────────
 
 class ChatView(APIView):
@@ -311,7 +314,7 @@ class ChatView(APIView):
             chat_session=session, is_memory=0
         ).count()
 
-        # ── 5. Call FastAPI /chat ─────────────────────────────────────────────
+        # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
             "user_id":                        str(user.pk),
             "user_query":                     user_query,
@@ -323,7 +326,7 @@ class ChatView(APIView):
         }
 
         try:
-            llm_resp = _post_llm("/chat", llm_payload)
+            llm_resp = _post_llm("/chat/message", llm_payload)
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /chat error: %s", exc.response.text)
             return Response(
@@ -347,7 +350,6 @@ class ChatView(APIView):
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
-        print("llm_resp", llm_resp)
         routing:         str       = llm_resp.get("routing", "card_inquiry")
         answer:          str       = llm_resp.get("answer") or ""
         recommendations: list[str] = llm_resp.get("recommendations") or []
@@ -391,12 +393,12 @@ class ChatView(APIView):
                 ChatSummary.objects.create(
                     chat_session=session,
                     chat_summary=new_summary,
-                    state=1,            # 1 = active
+                    is_memory=0,        # 0 = 사용 중
                 )
-                # Optionally deactivate the previous summary
+                # 이전 요약 비활성화
                 if latest_summary_obj:
-                    latest_summary_obj.state = 0
-                    latest_summary_obj.save(update_fields=["state"])
+                    latest_summary_obj.is_memory = 1
+                    latest_summary_obj.save(update_fields=["is_memory"])
 
             # Keep session updated_at fresh
             session.save(update_fields=["updated_at"])

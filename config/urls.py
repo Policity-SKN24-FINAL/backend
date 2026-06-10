@@ -21,11 +21,6 @@ from django.contrib.auth.decorators import login_required
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-@login_required
-def chatbot_test(request):
-    token = RefreshToken.for_user(request.user)
-    return render(request, "chatbot_test.html", {"jwt_access": str(token.access_token)})
-
 
 urlpatterns = [
     path("admin/",                  admin.site.urls),
@@ -35,7 +30,7 @@ urlpatterns = [
     path("api/debates/", include("apps.debates.urls")),
 
     # Test UI
-    path("test/chatbot/",           chatbot_test, name="chatbot-test"),
+    # path("test/chatbot/",           chatbot_test, name="chatbot-test"),
 
 
     path('api/token/',         TokenObtainPairView.as_view(), name='token_obtain'),
@@ -45,6 +40,7 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
 
     # App APIs
-    path("api/users/",              include("apps.users.urls")),
-    path("api/chatbots/",           include("apps.chatbots.urls")),
+    path("member/",              include("apps.users.urls")),
+    path("api/chatbots/",   include("apps.chatbots.urls")),
+
 ]
