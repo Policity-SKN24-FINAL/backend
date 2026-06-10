@@ -5,14 +5,14 @@ Django-side HTTP clients for the two FastAPI LLM endpoints.
 
 Flow
 ----
-POST /api/chatbots/recommendations/
+POST /chat/recommendations
     1. Resolve user_interests → category names (MySQL)
     2. POST  →  FastAPI /recommendations  (Qdrant vector search)
     3. Fetch InfoCard rows by returned card_ids (MySQL)
     4. Persist ChatSession + ChatMessage + ChatMsgCard
     5. Return card list to frontend
 
-POST /api/chatbots/chat/
+POST /chat/message
     1. Load active ChatSession + last ChatSummary + recent ChatMessages
     2. POST  →  FastAPI /chat  (intent routing, RAG, bias check)
     3. Persist ChatMessage + ChatMsgCard + ChatSummary if compressed
@@ -35,28 +35,34 @@ from rest_framework.views import APIView
 
 from apps.cards.models import InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
-
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
+
+from django.views.generic import TemplateView
+from rest_framework_simplejwt.tokens import AccessToken
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
 
 load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-from django.views.generic import TemplateView
-from rest_framework_simplejwt.tokens import AccessToken
 
-class ChatbotTestHarnessView(TemplateView):
-    template_name = "chatbot_test.html"
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        # Pre-fill a JWT for the logged-in user (dev only)
-        user = self.request.user
-        if user.is_authenticated:
-            ctx["jwt_access"] = str(AccessToken.for_user(user))
-        else:
-            ctx["jwt_access"] = ""
-        return ctx
+@login_required
+def chatbot_test(request):
+    # 1. Get the logged-in user
+    user = request.user
+    
+    # 2. Generate the JWT access token
+    jwt_access_token = str(AccessToken.for_user(user))
+    
+    # 3. Pass it to the template context
+    context = {
+        "jwt_access": jwt_access_token
+    }
+    
+    # 4. Render the MVT template
+    return render(request, "chatbot_test.html", context)
 
         
 
@@ -90,7 +96,7 @@ def _post_llm(path: str, payload: dict) -> dict[str, Any]:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  POST /api/chatbots/recommendations/
+#  POST /chat/recommendations
 # ─────────────────────────────────────────────────────────────────────────────
 
 class RecommendationsView(APIView):
@@ -140,10 +146,10 @@ class RecommendationsView(APIView):
 
         last_20_msgs: str | None = request.data.get("last_20_msgs")
 
-        # ── 2. Call FastAPI /recommendations ──────────────────────────────────
+        # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
             llm_resp = _post_llm(
-                "/recommendations",
+                "/chat/recommendations",
                 {
                     "user_id": user.pk,
                     "target_categories": category_names,
@@ -218,7 +224,7 @@ class RecommendationsView(APIView):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  POST /api/chatbots/chat/
+#  POST /chat/message
 # ─────────────────────────────────────────────────────────────────────────────
 
 class ChatView(APIView):
@@ -308,7 +314,7 @@ class ChatView(APIView):
             chat_session=session, is_memory=0
         ).count()
 
-        # ── 5. Call FastAPI /chat ─────────────────────────────────────────────
+        # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
             "user_id":                        str(user.pk),
             "user_query":                     user_query,
@@ -320,7 +326,7 @@ class ChatView(APIView):
         }
 
         try:
-            llm_resp = _post_llm("/chat", llm_payload)
+            llm_resp = _post_llm("/chat/message", llm_payload)
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /chat error: %s", exc.response.text)
             return Response(
