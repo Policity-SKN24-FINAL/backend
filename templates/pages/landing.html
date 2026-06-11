@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PoliCity — 정치를 쉽게, 함께 더 나은 미래로!{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/landing/landing.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+
+  <main class="page-main" style="padding-top:0;">
+
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-bg-shape hero-bg-shape-1"></div>
+      <div class="hero-bg-shape hero-bg-shape-2"></div>
+
+      <div class="hero-inner">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span>✨</span>
+            정치를 쉽게, 함께 더 나은 미래로!
+          </div>
+          <h1 class="hero-title" id="hero-heading">
+            폴리시티에 오신 것을<br>
+            <span class="highlight">환영해요!</span>
+          </h1>
+          <p class="hero-description">
+            PoliCity는 정책, 뉴스를 쉽게 이해하고,<br>
+            대화와 토론을 통해 생각을 넓혀가는 공간입니다.
+          </p>
+          <div class="hero-actions">
+            <a href="{{ URLS_busStop }}" id="heroCtaLink" class="hero-cta">
+              폴리시티 시작하기
+              <span class="hero-cta-arrow">▶</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-mascots" aria-hidden="true">
+          <div class="mascot-group">
+            <div class="mascot-item">
+              <div class="mascot-speech-bubble">
+                <div class="mascot-name">폴리</div>
+                안녕! 난 폴리야.<br>정책과 뉴스를 쉽고 재미있게 알려줄게!
+              </div>
+              <div class="mascot-img-wrapper">
+                <img src="{% static 'assets/images/mascot-poli.png' %}" alt="폴리" class="mascot-img"
+                     onerror="this.parentElement.innerHTML='<div class=\'mascot-placeholder-fig mascot-poli\'>🐻‍❄️</div>'">
+              </div>
+            </div>
+            <div class="mascot-item" style="margin-bottom:20px;">
+              <div class="mascot-speech-bubble">
+                <div class="mascot-name">찬이</div>
+                안녕! 난 찬이야.<br>다양한 의견 중 찬성 목소리를 대변해!
+              </div>
+              <div class="mascot-img-wrapper">
+                <img src="{% static 'assets/images/mascot-chani.png' %}" alt="찬이" class="mascot-img"
+                     onerror="this.parentElement.innerHTML='<div class=\'mascot-placeholder-fig mascot-chani\'>🐶</div>'">
+              </div>
+            </div>
+            <div class="mascot-item">
+              <div class="mascot-speech-bubble">
+                <div class="mascot-name">반이</div>
+                안녕! 난 반이야.<br>다른 시각과 반대 의도도 쉽게 이해할 수 있게 도와줄게!
+              </div>
+              <div class="mascot-img-wrapper">
+                <img src="{% static 'assets/images/mascot-bani.png' %}" alt="반이" class="mascot-img"
+                     onerror="this.parentElement.innerHTML='<div class=\'mascot-placeholder-fig mascot-bani\'>🐰</div>'">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" aria-labelledby="features-heading">
+      <div class="container">
+        <h2 class="features-title" id="features-heading">폴리시티에서 무엇을 할 수 있나요?</h2>
+        <div class="features-grid">
+          <a id="featurePolicyCard" class="feature-card">
+            <span class="feature-card-number">01</span>
+            <span class="feature-card-icon">📋</span>
+            <div class="feature-card-title">정책 카드</div>
+            <p class="feature-card-desc">정책을 쉽게 이해하기</p>
+          </a>
+          <a id="featureNewsCard" class="feature-card">
+            <span class="feature-card-number">02</span>
+            <span class="feature-card-icon">📰</span>
+            <div class="feature-card-title">뉴스 카드</div>
+            <p class="feature-card-desc">이슈를 쉽게 읽기</p>
+          </a>
+          <a href="#" class="feature-card">
+            <span class="feature-card-number">03</span>
+            <span class="feature-card-icon">🤖</span>
+            <div class="feature-card-title">대형화 추천 챗봇</div>
+            <p class="feature-card-desc">궁금한 것 바로 질문</p>
+          </a>
+          <a href="#" class="feature-card">
+            <span class="feature-card-number">04</span>
+            <span class="feature-card-icon">💬</span>
+            <div class="feature-card-title">토론 광장</div>
+            <p class="feature-card-desc">뉴스 카드를 읽고 생각 나눠보기</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: '' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  document.getElementById('heroCtaLink').href          = window.URLS.busStop;
+  document.getElementById('featurePolicyCard').href    = window.URLS.policyCard;
+  document.getElementById('featureNewsCard').href      = window.URLS.newsCard;
+</script>
+{% endblock %}

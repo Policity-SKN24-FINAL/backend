@@ -1,0 +1,170 @@
+/* ===== Policy Card Page ===== */
+.policy-card-page { padding: var(--space-6) 0 var(--space-16); }
+
+.policy-card-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr 340px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* ---- Left Sidebar (same pattern as news) ---- */
+.policy-cat-sidebar {
+  background: var(--bg-card); border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card); overflow: hidden;
+}
+.policy-cat-header {
+  background: var(--color-primary); color: white;
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.policy-cat-list { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
+.policy-cat-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 9px var(--space-3); border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-md); color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition-fast);
+  border: none; background: none; width: 100%; text-align: left;
+}
+.policy-cat-item:hover  { background: var(--bg-sidebar); color: var(--color-primary); }
+.policy-cat-item.active { background: var(--bg-sidebar-active); color: var(--color-primary); font-weight: var(--font-weight-semibold); }
+
+/* Chatbot panel (same base styles) */
+.chatbot-panel {
+  background: var(--bg-card); border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card); overflow: hidden;
+}
+.chatbot-header {
+  background: var(--color-primary); color: white;
+  padding: var(--space-4) var(--space-5);
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.chatbot-header-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.chatbot-header-name  { font-weight: var(--font-weight-bold); font-size: var(--font-size-md); }
+.chatbot-header-desc  { font-size: var(--font-size-xs); color: rgba(255,255,255,0.7); }
+
+.chatbot-messages {
+  padding: var(--space-5); display: flex; flex-direction: column;
+  gap: var(--space-4); max-height: 300px; overflow-y: auto;
+}
+.chatbot-msg { display: flex; gap: var(--space-3); align-items: flex-end; }
+.chatbot-msg.user { flex-direction: row-reverse; }
+.chatbot-msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bg-tag); display: flex; align-items: center;
+  justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.chatbot-msg.user .chatbot-msg-avatar { background: var(--color-primary); color: white; font-size: 13px; }
+.chatbot-bubble {
+  max-width: 75%; padding: var(--space-3) var(--space-4);
+  border-radius: var(--border-radius-lg);
+  font-size: var(--font-size-md); line-height: var(--line-height-relaxed);
+}
+.chatbot-msg:not(.user) .chatbot-bubble {
+  background: var(--bg-sidebar); border: 1px solid var(--border-color);
+  border-bottom-left-radius: 4px; color: var(--text-primary);
+}
+.chatbot-msg.user .chatbot-bubble {
+  background: var(--color-primary); color: white; border-bottom-right-radius: 4px;
+}
+.chatbot-input-area {
+  display: flex; gap: var(--space-2);
+  padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-color);
+}
+.chatbot-input {
+  flex: 1; padding: 10px var(--space-4);
+  border: 1.5px solid var(--border-color); border-radius: var(--border-radius-full);
+  font-size: var(--font-size-md); background: var(--bg-input);
+}
+.chatbot-input:focus { border-color: var(--color-primary); outline: none; }
+.chatbot-send-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--color-primary); color: white; border: none;
+  font-size: 16px; cursor: pointer; transition: all var(--transition-fast);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.chatbot-send-btn:hover { background: var(--color-primary-hover); transform: scale(1.05); }
+
+/* Recommended policy cards */
+.policy-reco-panel {
+  background: var(--bg-card); border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card); overflow: hidden;
+}
+.policy-reco-header {
+  background: var(--color-primary); color: white;
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.policy-reco-list { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+
+.policy-reco-item {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-4); background: var(--bg-input);
+  border-radius: var(--border-radius-md); border: 1px solid var(--border-color);
+  cursor: pointer; transition: all var(--transition-base); text-decoration: none;
+}
+.policy-reco-item:hover { border-color: var(--color-primary); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.policy-reco-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--color-primary); color: white;
+  font-size: var(--font-size-sm); font-weight: var(--font-weight-bold);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.policy-reco-content { flex: 1; }
+.policy-reco-title  { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); color: var(--text-primary); margin-bottom: 3px; }
+.policy-reco-desc   { font-size: var(--font-size-sm); color: var(--text-secondary); line-height: var(--line-height-relaxed); }
+
+/* ---- Right: Policy detail card ---- */
+.policy-detail-panel {
+  background: var(--bg-card); border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card); overflow: hidden;
+  position: sticky; top: calc(var(--header-height) + 16px);
+}
+.policy-detail-header {
+  background: linear-gradient(135deg, #1e5c32, #2d8a52);
+  color: white; padding: var(--space-5) var(--space-5);
+}
+.policy-detail-header-top {
+  display: flex; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3);
+}
+.policy-detail-close {
+  margin-left: auto; background: rgba(255,255,255,0.2); border: none;
+  color: white; width: 28px; height: 28px; border-radius: 50%;
+  cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+.policy-detail-badge {
+  background: rgba(255,255,255,0.2); color: white;
+  padding: 3px 10px; border-radius: var(--border-radius-full);
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-bold);
+}
+.policy-detail-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-extrabold); }
+.policy-detail-subtitle { font-size: var(--font-size-sm); color: rgba(255,255,255,0.8); margin-top: 4px; }
+
+.policy-detail-body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+
+.policy-detail-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.policy-detail-field-label {
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-bold);
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+}
+.policy-detail-field-val { font-size: var(--font-size-md); color: var(--text-primary); line-height: var(--line-height-relaxed); }
+
+.policy-detail-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.policy-apply-btn {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  width: 100%; padding: 12px; background: var(--color-primary); color: white;
+  border: none; border-radius: var(--border-radius-md);
+  font-size: var(--font-size-lg); font-weight: var(--font-weight-bold);
+  cursor: pointer; transition: all var(--transition-base); text-decoration: none;
+}
+.policy-apply-btn:hover { background: var(--color-primary-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+
+@media (max-width: 1100px) { .policy-card-layout { grid-template-columns: var(--sidebar-width) 1fr; } .policy-detail-panel { display: none; } }
+@media (max-width: 768px)  { .policy-card-layout { grid-template-columns: 1fr; } .policy-cat-sidebar { display: none; } }

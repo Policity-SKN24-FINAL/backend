@@ -16,31 +16,41 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
+from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from rest_framework_simplejwt.tokens import RefreshToken
 
+
+# ── Page views ────────────────────────────────────────────────────────────────
+page = lambda t, **kw: TemplateView.as_view(template_name=t, **kw)
 
 urlpatterns = [
-    path("admin/",                  admin.site.urls),
+    path("admin/", admin.site.urls),
 
-    path('cards/', include('apps.cards.urls')),
+    # Pages — defined before API includes to avoid prefix conflicts
+    path("",                    page("pages/landing.html"),          name="landing"),
+    path("login/",              page("pages/login.html"),            name="page-login"),
+    path("signup/",             page("pages/signup.html"),           name="page-signup"),
+    path("terms/",              page("pages/terms.html"),            name="page-terms"),
+    path("cards/news/",         page("pages/news_card.html"),        name="page-news-card"),
+    path("cards/policy/",       page("pages/policy_card.html"),      name="page-policy-card"),
+    path("bus/stop/",           page("pages/bus_stop.html"),         name="page-bus-stop"),
+    path("bus/route/",          page("pages/bus_route.html"),        name="page-bus-route"),
+    path("bus/detail/",         page("pages/bus_detail.html"),       name="page-bus-detail"),
+    path("bus/riding/",         page("pages/bus_riding.html"),       name="page-bus-riding"),
+    path("history/",            page("pages/history.html"),          name="page-history"),
+    path("mypage/profile/",     page("pages/mypage_profile.html"),   name="page-mypage-profile"),
+    path("mypage/bookmark/",    page("pages/mypage_bookmark.html"),  name="page-mypage-bookmark"),
+    path("mypage/withdraw/",    page("pages/mypage_withdraw.html"),  name="page-mypage-withdraw"),
 
-    path("api/debates/", include("apps.debates.urls")),
-
-    # Test UI
-    # path("test/chatbot/",           chatbot_test, name="chatbot-test"),
-
-
-    path('api/token/',         TokenObtainPairView.as_view(), name='token_obtain'),
-    path('api/token/refresh/', TokenRefreshView.as_view(),    name='token_refresh'),
-
-    # Auth views (login/logout)
-    path("accounts/", include("django.contrib.auth.urls")),
-
-    # App APIs
-    path("member/",              include("apps.users.urls")),
+    # ── API routes ────────────────────────────────────────────────────────────
+    path("cards/",          include("apps.cards.urls")),
+    path("api/debates/",    include("apps.debates.urls")),
+    path("member/",         include("apps.users.urls")),
     path("api/chatbots/",   include("apps.chatbots.urls")),
 
+    path("api/token/",        TokenObtainPairView.as_view(), name="token_obtain"),
+    path("api/token/refresh/", TokenRefreshView.as_view(),   name="token_refresh"),
+
+    # Django built-in auth (admin login, password reset, etc.)
+    path("accounts/", include("django.contrib.auth.urls")),
 ]

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}로그인 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/login/login.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="login-page" id="app">
+
+  <div class="login-bg" aria-hidden="true">
+    <div class="login-bg-city"></div>
+  </div>
+
+  <div class="login-mascots" aria-hidden="true">
+    <div class="login-mascot-placeholder">🐻‍❄️</div>
+    <div class="login-mascot-placeholder" style="display:flex;gap:10px;">
+      <span style="font-size:70px;">🐶</span>
+      <span style="font-size:70px;">🐰</span>
+    </div>
+  </div>
+
+  <div class="login-center">
+
+    <div class="login-logo">
+      <a id="logoLink" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;">
+        <div class="login-logo-icon">
+          P
+          <span class="login-logo-flag"></span>
+        </div>
+        <div class="login-logo-title">Poli<span>City</span></div>
+      </a>
+      <div class="login-tagline">정치를 쉽게, 함께 더 나은 미래로!</div>
+    </div>
+
+    <div class="login-card">
+      <h1 class="login-card-title">로그인</h1>
+
+      <form class="login-form" id="loginForm" novalidate>
+        <div class="login-form-group">
+          <span class="input-icon-left" aria-hidden="true">✉️</span>
+          <input type="email" id="loginEmail" name="email" class="form-input"
+                 placeholder="이메일" autocomplete="email" required>
+        </div>
+        <div class="login-form-group">
+          <span class="input-icon-left" aria-hidden="true">🔒</span>
+          <input type="password" id="loginPassword" name="password" class="form-input"
+                 placeholder="비밀번호" autocomplete="current-password" required>
+          <button type="button" class="input-icon-right" id="togglePw" aria-label="비밀번호 보기/숨기기">👁</button>
+        </div>
+        <button type="submit" class="login-btn">로그인</button>
+      </form>
+
+      <div style="margin-top:var(--space-3);">
+        <a id="signupLink" class="login-signup-btn">회원가입</a>
+      </div>
+
+      <div class="login-find">
+        <a href="#">아이디/비밀번호 찾기 <span>›</span></a>
+      </div>
+    </div>
+
+    <div class="login-footer">
+      <div class="login-footer-links">
+        <a href="#">서비스 소개</a>
+        <span>|</span>
+        <a id="termsLink">이용약관</a>
+        <span>|</span>
+        <a href="#">개인정보처리방침</a>
+      </div>
+      <p class="login-footer-copy">© 2025 PoliCity. All rights reserved.</p>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+  import { showToast, validateEmail } from '{% static "js/utils.js" %}';
+
+  document.getElementById('logoLink').href  = window.URLS.landing;
+  document.getElementById('signupLink').href = window.URLS.signup;
+  document.getElementById('termsLink').href  = window.URLS.terms;
+
+  const form     = document.getElementById('loginForm');
+  const emailEl  = document.getElementById('loginEmail');
+  const pwEl     = document.getElementById('loginPassword');
+  const togglePw = document.getElementById('togglePw');
+
+  togglePw.addEventListener('click', () => {
+    const isText = pwEl.type === 'text';
+    pwEl.type = isText ? 'password' : 'text';
+    togglePw.textContent = isText ? '👁' : '🙈';
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = emailEl.value.trim();
+    const pw    = pwEl.value;
+
+    if (!validateEmail(email)) {
+      showToast('올바른 이메일 주소를 입력해주세요.', 'error');
+      emailEl.focus();
+      return;
+    }
+    if (pw.length < 1) {
+      showToast('비밀번호를 입력해주세요.', 'error');
+      pwEl.focus();
+      return;
+    }
+
+    showToast('로그인 처리 중...', 'info');
+    setTimeout(() => {
+      window.location.href = window.URLS.landing;
+    }, 800);
+  });
+</script>
+{% endblock %}

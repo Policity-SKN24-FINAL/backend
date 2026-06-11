@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}정책 카드 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/policy-card/policy-card.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="policy-card-page">
+        <div class="policy-card-layout">
+
+          <aside class="policy-cat-sidebar">
+            <div class="policy-cat-header">📋 카테고리</div>
+            <div class="policy-cat-list" id="policyCatList"></div>
+            <div style="padding:var(--space-4);border-top:1px solid var(--border-color);text-align:center;">
+              <div style="font-size:56px;margin-bottom:8px;">🐻‍❄️</div>
+              <p style="font-size:var(--font-size-xs);color:var(--text-secondary);background:var(--bg-sidebar);border-radius:var(--border-radius-md);padding:var(--space-3);border:1px solid var(--border-color);line-height:var(--line-height-relaxed);">
+                관심 있는 카테고리를 골라보세요!
+              </p>
+            </div>
+          </aside>
+
+          <div style="display:flex;flex-direction:column;gap:var(--space-5);">
+            <div class="chatbot-panel">
+              <div class="chatbot-header">
+                <div class="chatbot-header-avatar">🤖</div>
+                <div>
+                  <div class="chatbot-header-name">폴리(Poli)와 정책 이야기 시작하기</div>
+                  <div class="chatbot-header-desc">정책 카드를 선택하면 바로 질문할 수 있어요</div>
+                </div>
+              </div>
+              <div class="chatbot-messages scrollbar-thin" id="chatMessages">
+                <div class="chatbot-msg">
+                  <div class="chatbot-msg-avatar">🤖</div>
+                  <div>
+                    <div class="chatbot-bubble">
+                      안녕하세요! 정책에 대해 궁금한 점이 있으면 무엇이든 물어봐요! 😊
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="chatbot-input-area">
+                <input type="text" id="chatInput" class="chatbot-input"
+                       placeholder="정책에 대해 궁금한 점을 물어보세요..." autocomplete="off">
+                <button class="chatbot-send-btn" id="chatSend" aria-label="전송">➤</button>
+              </div>
+            </div>
+
+            <div class="policy-reco-panel">
+              <div class="policy-reco-header">🏆 폴리(Poli)의 정책 추천이에요!</div>
+              <div class="policy-reco-list" id="policyRecoList"></div>
+            </div>
+          </div>
+
+          <aside class="policy-detail-panel" id="policyDetailPanel"></aside>
+
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'policy-card' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const CATS = [
+    { id: 'all', label: '전체', icon: '🏠' },
+    { id: 'work', label: '일자리', icon: '💼' },
+    { id: 'housing', label: '주거', icon: '🏘️' },
+    { id: 'edu', label: '교육', icon: '📚' },
+    { id: 'culture', label: '문화', icon: '🎨' },
+    { id: 'welfare', label: '생활복지', icon: '❤️' },
+    { id: 'finance', label: '금융', icon: '💰' },
+  ];
+
+  const ALL_POLICIES = {
+    housing: [
+      { num: 1, title: '청년 월세 지원', desc: '월 최대 20만원, 12개월 청년 단독세대 주거비 지원', tags: ['주거', '청년', '월세'], target: '만 19~34세 청년 단독세대', amount: '월 최대 20만원 (12개월)', emoji: '🏠' },
+      { num: 2, title: '전세자금 대출 이자 지원', desc: '전세 대출 이자 차액 지원으로 주거비 부담 완화', tags: ['주거', '전세', '금융'], target: '청년 및 신혼부부', amount: '연 최대 100만원', emoji: '🏦' },
+      { num: 3, title: '행복주택 공급 확대', desc: '시세 70% 이하 청년 임대주택 우선 공급', tags: ['주거', '임대'], target: '청년·신혼부부·고령자', amount: '시세 60~80%', emoji: '🏢' },
+    ],
+    work: [
+      { num: 1, title: '청년 취업 지원금', desc: '중소기업 취업 청년에게 월 최대 30만원 지원', tags: ['일자리', '청년', '취업'], target: '만 15~34세 청년', amount: '월 최대 30만원 (3년)', emoji: '💼' },
+      { num: 2, title: '직업 훈련 바우처', desc: '희망하는 직업훈련 과정 교육비 전액 지원', tags: ['교육', '훈련'], target: '구직자 및 재직자', amount: '최대 500만원', emoji: '🎓' },
+    ],
+    edu: [{ num: 1, title: '국가 장학금', desc: '소득 8분위 이하 대학생 최대 등록금 전액 지원', tags: ['교육', '장학금'], target: '대학생 (소득 8분위 이하)', amount: '연 최대 700만원', emoji: '📚' }],
+    culture: [{ num: 1, title: '문화 누리 카드', desc: '기초생활수급자 대상 연 13만원 문화생활 지원', tags: ['문화', '복지'], target: '기초생활수급자, 차상위계층', amount: '연 13만원', emoji: '🎨' }],
+    welfare: [{ num: 1, title: '청년 마음 건강 바우처', desc: '청년 심리상담 10회 무료 지원', tags: ['복지', '정신건강'], target: '만 19~34세 청년', amount: '10회 무료', emoji: '💚' }],
+    finance: [{ num: 1, title: '청년 내일 저축계좌', desc: '매월 10만원 저축 시 정부 10~30만원 매칭', tags: ['금융', '저축'], target: '근로 청년 (소득 기준)', amount: '최대 3년간 매칭', emoji: '💰' }],
+  };
+
+  let activeCat = 'housing';
+  const catList = document.getElementById('policyCatList');
+  const renderCats = () => {
+    catList.innerHTML = CATS.map(c => `
+      <button class="policy-cat-item ${activeCat === c.id ? 'active' : ''}" data-id="${c.id}">
+        <span style="font-size:16px;width:20px;text-align:center;">${c.icon}</span>${c.label}
+      </button>`).join('');
+  };
+  renderCats();
+  catList.addEventListener('click', e => {
+    const btn = e.target.closest('.policy-cat-item');
+    if (!btn) return;
+    activeCat = btn.dataset.id;
+    renderCats();
+    renderPolicies();
+  });
+
+  const recoList = document.getElementById('policyRecoList');
+  const renderPolicies = () => {
+    const policies = activeCat === 'all' ? Object.values(ALL_POLICIES).flat() : (ALL_POLICIES[activeCat] || []);
+    recoList.innerHTML = policies.map((p, i) => `
+      <div class="policy-reco-item" data-idx="${i}" role="button" tabindex="0">
+        <div class="policy-reco-num">${String(i + 1).padStart(2, '0')}</div>
+        <div class="policy-reco-content">
+          <div class="policy-reco-title">${p.emoji} ${p.title}</div>
+          <p class="policy-reco-desc">${p.desc}</p>
+        </div>
+      </div>`).join('');
+  };
+  renderPolicies();
+
+  recoList.addEventListener('click', e => {
+    const item = e.target.closest('.policy-reco-item');
+    if (!item) return;
+    const idx = parseInt(item.dataset.idx);
+    const policies = activeCat === 'all' ? Object.values(ALL_POLICIES).flat() : (ALL_POLICIES[activeCat] || []);
+    const p = policies[idx];
+    if (!p) return;
+    document.getElementById('policyDetailPanel').innerHTML = `
+      <div class="policy-detail-header">
+        <div class="policy-detail-header-top">
+          <span class="policy-detail-badge">${p.tags[0]}</span>
+          <button class="policy-detail-close" onclick="document.getElementById('policyDetailPanel').innerHTML=''">✕</button>
+        </div>
+        <div class="policy-detail-title">${p.emoji} ${p.title}</div>
+        <div class="policy-detail-subtitle">${p.desc}</div>
+      </div>
+      <div class="policy-detail-body">
+        <div class="policy-detail-field"><span class="policy-detail-field-label">지원 대상</span><span class="policy-detail-field-val">${p.target}</span></div>
+        <div class="policy-detail-field"><span class="policy-detail-field-label">지원 금액</span><span class="policy-detail-field-val">${p.amount}</span></div>
+        <div class="policy-detail-field">
+          <span class="policy-detail-field-label">태그</span>
+          <div class="policy-detail-tags">${p.tags.map(t => `<span class="badge badge-primary">${t}</span>`).join('')}</div>
+        </div>
+        <a href="${window.URLS.busDetail}?cat=${activeCat}&policy=01" class="policy-apply-btn">관심 정책 담기 →</a>
+      </div>`;
+  });
+
+  function addMsg(text, isUser = false) {
+    const msgs = document.getElementById('chatMessages');
+    msgs.innerHTML += `<div class="chatbot-msg ${isUser ? 'user' : ''}"><div class="chatbot-msg-avatar">${isUser ? '나' : '🤖'}</div><div><div class="chatbot-bubble">${text}</div></div></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function sendMsg(text) {
+    if (!text.trim()) return;
+    addMsg(text, true);
+    document.getElementById('chatInput').value = '';
+    setTimeout(() => addMsg('해당 정책에 대해 상세 카드를 확인해 보세요! 좌측 목록에서 선택하시면 오른쪽에 상세 정보가 표시돼요. 😊'), 600);
+  }
+  document.getElementById('chatSend').addEventListener('click', () => sendMsg(document.getElementById('chatInput').value));
+  document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(e.target.value); });
+</script>
+{% endblock %}

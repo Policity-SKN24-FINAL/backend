@@ -1,0 +1,168 @@
+/* ===== Shared Sidebar Styles ===== */
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* --- MyPage Sidebar --- */
+.mypage-sidebar {
+  background: var(--bg-card);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mypage-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: var(--space-3);
+}
+
+.mypage-sidebar-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: white;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mypage-sidebar-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.mypage-sidebar-email {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mypage-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px var(--space-3);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+.mypage-nav-item:hover {
+  background: var(--bg-sidebar);
+  color: var(--color-primary);
+}
+.mypage-nav-item.active {
+  background: var(--bg-sidebar-active);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mypage-nav-item .nav-item-icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+}
+
+/* --- Content Sidebar (News/Policy chatbot) --- */
+.content-sidebar {
+  background: var(--bg-card);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-sidebar-header {
+  background: var(--color-primary);
+  color: white;
+  padding: var(--space-4) var(--space-5);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sidebar-category-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+}
+
+.sidebar-category-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px var(--space-3);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+.sidebar-category-item:hover { background: var(--bg-sidebar); color: var(--color-primary); }
+.sidebar-category-item.active {
+  background: var(--bg-sidebar-active);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar-category-icon {
+  font-size: 16px;
+  width: 22px;
+  text-align: center;
+}
+
+/* --- Mascot in Sidebar --- */
+.sidebar-mascot-area {
+  padding: var(--space-4);
+  border-top: 1px solid var(--border-color);
+  text-align: center;
+}
+.sidebar-mascot-img {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto var(--space-2);
+  object-fit: contain;
+}
+.sidebar-mascot-speech {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  line-height: var(--line-height-relaxed);
+  background: var(--bg-sidebar);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-3);
+  border: 1px solid var(--border-color);
+}
+
+@media (max-width: 1024px) {
+  .sidebar { display: none; }
+}

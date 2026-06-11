@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}버스 탑승 중 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/bus-riding/bus-riding.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="bus-riding-page" id="ridingPage"></div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'bus-stop' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const STOPS = [
+    { no: '1호차', id: 'work',    label: '일자리',   icon: '💼', color: '#e57373' },
+    { no: '2호차', id: 'housing', label: '주거',     icon: '🏘️', color: '#64b5f6' },
+    { no: '3호차', id: 'edu',     label: '교육',     icon: '📚', color: '#81c784' },
+    { no: '4호차', id: 'culture', label: '문화',     icon: '🎨', color: '#ffb74d' },
+    { no: '5호차', id: 'welfare', label: '생활복지', icon: '❤️', color: '#ce93d8' },
+    { no: '6호차', id: 'finance', label: '금융',     icon: '💰', color: '#4db6ac' },
+  ];
+
+  const POLICIES = {
+    housing: [
+      { num: '01', title: '청년 월세 지원', desc: '청년 단독 세대를 대상으로 안정적인 주거 생활을 돕기 위한 월세 비용 지원 사업입니다.' },
+      { num: '02', title: '전세자금 대출 이자 지원', desc: '전세자금 대출을 이용할 경우 대출 이자를 낮게 유지할 수 있도록 이자 차액을 지원합니다.' },
+      { num: '03', title: '행복주택 공급 확대', desc: '청년·신혼부부 등을 위해 시세보다 저렴한 임대주택 공급을 확대하는 정책입니다.' },
+    ],
+    work: [
+      { num: '01', title: '청년 취업 지원금', desc: '중소기업 취업 청년에게 최대 3년간 월 최대 30만원의 취업 지원금을 지급합니다.' },
+      { num: '02', title: '직업 훈련 바우처', desc: '원하는 직업 훈련 과정을 선택하여 교육비 전액을 지원받을 수 있는 바우처 제도입니다.' },
+      { num: '03', title: '청년 창업 지원', desc: '창업을 원하는 청년에게 사업화 자금과 멘토링을 지원합니다.' },
+    ],
+    edu: [
+      { num: '01', title: '국가 장학금', desc: '소득 분위에 따라 최대 등록금 전액을 지원하는 국가 장학금 제도입니다.' },
+      { num: '02', title: '평생 교육 바우처', desc: '성인 학습자를 위한 평생 교육 프로그램 참여 지원 바우처입니다.' },
+      { num: '03', title: '디지털 역량 강화', desc: 'AI·코딩 등 디지털 기술 교육을 무료로 수강할 수 있는 프로그램입니다.' },
+    ],
+    culture: [
+      { num: '01', title: '문화 누리 카드', desc: '기초생활수급자 등 문화 소외계층에게 문화·여행·스포츠 이용권을 지원합니다.' },
+      { num: '02', title: '청년 문화 지원금', desc: '청년 대상 공연, 전시, 영화 등 문화예술 활동 참여 지원금입니다.' },
+      { num: '03', title: '생활체육 지원', desc: '지역 생활체육 프로그램 참여비 지원 및 시설 이용 혜택 제공.' },
+    ],
+    welfare: [
+      { num: '01', title: '청년 마음 건강 지원', desc: '청년 심리상담 서비스 10회를 무료로 제공하는 정신건강 지원 사업입니다.' },
+      { num: '02', title: '긴급 복지 지원', desc: '위기 상황에 처한 가구에 생계·의료·주거 지원을 신속하게 제공합니다.' },
+      { num: '03', title: '돌봄 서비스 지원', desc: '아동·노인·장애인 가정에 돌봄 서비스를 연계·지원하는 사업입니다.' },
+    ],
+    finance: [
+      { num: '01', title: '청년 내일 저축계좌', desc: '근로 청년이 매월 10만원 저축 시 정부가 10~30만원을 매칭 지원하는 자산 형성 프로그램.' },
+      { num: '02', title: '청년 전용 저금리 대출', desc: '금리 부담 없이 생활 안정 자금을 마련할 수 있는 청년 전용 저금리 대출 상품입니다.' },
+      { num: '03', title: '금융 교육 지원', desc: '올바른 금융 습관 형성을 위한 무료 금융 교육 및 컨설팅 서비스입니다.' },
+    ],
+  };
+
+  const params   = new URLSearchParams(window.location.search);
+  const cat      = params.get('cat') || 'housing';
+  const stop     = STOPS.find(s => s.id === cat) || STOPS[1];
+  const policies = POLICIES[cat] || POLICIES.housing;
+
+  const stripItems = STOPS.map(s => `
+    <a class="route-strip-item ${s.id === cat ? 'active' : ''}" href="${window.URLS.busRiding}?cat=${s.id}">
+      ${s.icon} ${s.label}
+    </a>
+    ${s.id !== 'finance' ? '<span class="route-strip-arrow">→</span>' : ''}`).join('');
+
+  const policyCards = policies.map(p => `
+    <a class="bus-policy-card" href="${window.URLS.busDetail}?cat=${cat}&policy=${p.num}">
+      <div class="bus-policy-card-num">${p.num}</div>
+      <div class="bus-policy-card-title">${p.title}</div>
+      <p class="bus-policy-card-desc">${p.desc}</p>
+      <span class="bus-policy-card-link">자세히 보기 →</span>
+    </a>`).join('');
+
+  document.getElementById('ridingPage').innerHTML = `
+    <div class="route-strip">${stripItems}</div>
+    <div class="riding-hero">
+      <div class="riding-hero-bus">🚌</div>
+      <h1 class="riding-hero-title">
+        <span class="riding-hero-badge">${stop.no} ${stop.label}</span>
+        버스 탑승 중
+      </h1>
+      <p class="riding-hero-sub">${stop.no} ${stop.label} 버스에 탑승했어요! 다양한 ${stop.label} 정책을 함께 살펴볼까요?</p>
+    </div>
+    <div class="bus-interior">
+      <div class="bus-interior-label">다음 정류장 : 내 길 미래 지원센터</div>
+      <div class="bus-interior-title">${stop.label} 관련 핵심 정책</div>
+      <div class="bus-policy-cards">${policyCards}</div>
+      <div class="bus-side-panel">
+        <div class="bus-side-panel-title">${stop.label} 버스 안내</div>
+        <ul>
+          <li>새 정류장 정보 안내</li>
+          <li>맞춤 서비스 제공</li>
+          <li>${stop.label} 정책 스타일</li>
+        </ul>
+      </div>
+    </div>
+    <div class="riding-mascots" aria-hidden="true">
+      <div class="riding-mascot-item"><div class="riding-mascot-speech">좋은 정책이다! 나도 꼭 이용해야겠어!</div><span class="riding-mascot-fig">🐶</span></div>
+      <div class="riding-mascot-item" style="align-items:flex-end;"><div class="riding-mascot-speech">이건 나한테 해당되는 것 같은데...</div><span class="riding-mascot-fig">🐰</span></div>
+    </div>
+    <div class="riding-howto">
+      <div class="riding-howto-title">⭐ ${stop.label} 버스 이용 방법</div>
+      <div class="riding-howto-steps">
+        <div class="riding-howto-step"><div class="riding-howto-step-num">01</div><div class="riding-howto-step-icon">🪙</div><div class="riding-howto-step-title">지급 확인 후!</div><p class="riding-howto-step-desc">탑승 후 정책 카드를 확인하고 지원 자격을 점검하세요!</p></div>
+        <div class="riding-howto-step"><div class="riding-howto-step-num">02</div><div class="riding-howto-step-icon">👆</div><div class="riding-howto-step-title">정책 선택하기</div><p class="riding-howto-step-desc">관심 있는 정책 카드를 선택하면 정책 여행이 시작돼요!</p></div>
+        <div class="riding-howto-step"><div class="riding-howto-step-num">03</div><div class="riding-howto-step-icon">📖</div><div class="riding-howto-step-title">자세히 읽어보기</div><p class="riding-howto-step-desc">각 정책의 자세한 내용을 쉽고 상세하게 확인할 수 있어요!</p></div>
+      </div>
+    </div>`;
+</script>
+{% endblock %}

@@ -1,0 +1,229 @@
+/* ===== Bus Stop Page (City Tour / 도시 투어) ===== */
+.bus-stop-page { padding: var(--space-10) 0 var(--space-16); }
+
+/* Page Hero */
+.bus-hero {
+  text-align: center;
+  margin-bottom: var(--space-10);
+}
+.bus-hero-icon { font-size: 48px; margin-bottom: var(--space-3); }
+.bus-hero-title {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+.bus-hero-title .badge-stop {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--color-primary); color: white;
+  padding: 3px 14px; border-radius: var(--border-radius-full);
+  font-size: var(--font-size-md); vertical-align: middle;
+  margin-right: 8px;
+}
+.bus-hero-sub {
+  font-size: var(--font-size-lg);
+  color: var(--text-secondary);
+}
+
+/* Bus banner */
+.bus-stop-banner {
+  background: linear-gradient(135deg, #1a3c2a 0%, #2d6a4a 100%);
+  border-radius: var(--border-radius-xl);
+  padding: var(--space-5) var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  position: relative;
+  overflow: hidden;
+}
+.bus-stop-banner::before {
+  content: 'P POLICITY BUS STOP';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.15);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bus-stop-banner-label {
+  background: rgba(255,255,255,0.15);
+  color: white;
+  padding: 3px 12px;
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 1.5px;
+}
+
+/* Bus grid */
+.bus-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+
+.bus-card {
+  background: var(--bg-card);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+}
+.bus-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-accent-light, #95d5b2);
+}
+
+.bus-card-header {
+  background: var(--color-primary);
+  color: white;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.bus-card-number {
+  background: rgba(255,255,255,0.25);
+  border-radius: var(--border-radius-sm);
+  padding: 1px 8px;
+  font-size: var(--font-size-xs);
+}
+
+.bus-card-body {
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.bus-card-icon { font-size: 36px; }
+.bus-card-label {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+}
+
+.bus-card-board {
+  width: 100%;
+  background: var(--color-primary);
+  color: white;
+  padding: var(--space-2);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--border-radius-sm);
+  text-decoration: none;
+  display: block;
+  transition: background var(--transition-fast);
+}
+.bus-card-board:hover { background: var(--color-primary-hover); }
+
+/* Mascot row */
+.bus-mascot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: var(--space-8);
+  padding: 0 var(--space-6);
+}
+.bus-mascot-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bus-mascot-fig { font-size: 64px; }
+.bus-mascot-speech {
+  background: white;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  max-width: 160px;
+  text-align: center;
+}
+
+/* Feature info grid */
+.bus-features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+.bus-feature-item {
+  background: var(--bg-card);
+  border-radius: var(--border-radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.bus-feature-icon { font-size: 28px; }
+.bus-feature-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+}
+.bus-feature-desc {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Guide section */
+.bus-guide {
+  background: linear-gradient(135deg, rgba(30,92,50,0.06) 0%, rgba(82,183,136,0.08) 100%);
+  border-radius: var(--border-radius-xl);
+  padding: var(--space-8);
+  border: 1.5px solid var(--border-color);
+}
+.bus-guide-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin-bottom: var(--space-6);
+  text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+}
+.bus-guide-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+.bus-guide-item { display: flex; flex-direction: column; gap: var(--space-2); }
+.bus-guide-item-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.bus-guide-item-desc {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+@media (max-width: 1024px) { .bus-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px)  {
+  .bus-grid { grid-template-columns: repeat(2, 1fr); }
+  .bus-features-grid { grid-template-columns: repeat(2, 1fr); }
+  .bus-guide-grid { grid-template-columns: 1fr; }
+}

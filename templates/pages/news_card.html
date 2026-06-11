@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}뉴스 카드 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/news-card/news-card.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="news-card-page">
+        <div class="news-card-layout">
+
+          <aside class="news-category-sidebar">
+            <div class="news-cat-header">📰 뉴스 카테고리</div>
+            <div class="news-cat-list" id="newsCatList"></div>
+            <div class="news-sidebar-mascot">
+              <div class="news-sidebar-mascot-img">🐻‍❄️</div>
+              <p class="news-sidebar-mascot-text">궁금한 뉴스 주제를<br>선택해 보세요!</p>
+            </div>
+          </aside>
+
+          <div class="news-center">
+
+            <div class="chatbot-panel">
+              <div class="chatbot-header">
+                <div class="chatbot-header-avatar">🤖</div>
+                <div class="chatbot-header-info">
+                  <div class="chatbot-header-name">폴리 대화하기</div>
+                  <div class="chatbot-header-status">● 온라인 · 실시간 답변 중</div>
+                </div>
+                <span style="font-size:var(--font-size-sm);color:rgba(255,255,255,0.7);">🕐 사시 시간</span>
+              </div>
+
+              <div class="chatbot-messages scrollbar-thin" id="chatMessages">
+                <div class="chatbot-msg">
+                  <div class="chatbot-msg-avatar">🐻‍❄️</div>
+                  <div>
+                    <div class="chatbot-bubble">안녕! 나 폴리야! 👋<br>오늘의 뉴스에 대해 궁금한 것이 있나요?</div>
+                    <div class="chatbot-bubble-time">방금 전</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chatbot-quick-replies" id="quickReplies">
+                <button class="chatbot-quick-btn" data-msg="최저임금 인상 배경이 뭐야?">배경 설명해줘</button>
+                <button class="chatbot-quick-btn" data-msg="찬반 의견을 알려줘">찬반 의견은?</button>
+                <button class="chatbot-quick-btn" data-msg="다른 나라 사례는?">다른 나라 사례</button>
+                <button class="chatbot-quick-btn" data-msg="나에게 어떤 영향이 있어?">나에게 영향은?</button>
+              </div>
+
+              <div class="chatbot-input-area">
+                <input type="text" id="chatInput" class="chatbot-input"
+                       placeholder="궁금한 점을 물어보세요..." autocomplete="off">
+                <button class="chatbot-send-btn" id="chatSend" aria-label="전송">➤</button>
+              </div>
+            </div>
+
+            <div class="news-article-card">
+              <div class="news-article-header">
+                <span class="news-article-tag">📰 NEWS</span>
+                <span class="news-article-header-title">최저임금 인상 논의 카드</span>
+              </div>
+              <div class="news-article-body">
+                <div class="news-article-tabs" id="newsTabs">
+                  <button class="news-article-tab active" data-tab="summary">요약</button>
+                  <button class="news-article-tab" data-tab="pros">찬성</button>
+                  <button class="news-article-tab" data-tab="cons">반대</button>
+                  <button class="news-article-tab" data-tab="latest">최신 뉴스</button>
+                </div>
+                <div class="news-article-content" id="newsContent"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <aside class="news-right-sidebar">
+            <div class="news-sidebar-card">
+              <div class="news-sidebar-card-header">📰 NEWS 카드</div>
+              <div class="news-sidebar-card-body" id="newsSideList"></div>
+            </div>
+            <div class="debate-callout">
+              <div class="debate-callout-mascots">🐶 🐰</div>
+              <div class="debate-callout-title">찬이의 시선 · 반이의 시선</div>
+              <p class="debate-callout-desc">이 이슈에 대한 찬반 의견을<br>직접 토론해 보세요!</p>
+              <a href="#" class="debate-callout-btn">이 이슈 토론하러 가기 →</a>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+  import { showToast } from '{% static "js/utils.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'news-card' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const CATS = [
+    { id: 'all', label: '전체', icon: '🏠' },
+    { id: 'work', label: '일자리', icon: '💼' },
+    { id: 'housing', label: '주거', icon: '🏘️' },
+    { id: 'edu', label: '교육', icon: '📚' },
+    { id: 'culture', label: '문화', icon: '🎨' },
+    { id: 'welfare', label: '생활복지', icon: '❤️' },
+    { id: 'finance', label: '금융', icon: '💰' },
+  ];
+
+  let activeCat = 'all';
+  const catList = document.getElementById('newsCatList');
+  const renderCats = () => {
+    catList.innerHTML = CATS.map(c => `
+      <button class="news-cat-item ${activeCat === c.id ? 'active' : ''}" data-id="${c.id}">
+        <span class="news-cat-icon">${c.icon}</span>${c.label}
+      </button>
+    `).join('');
+  };
+  renderCats();
+  catList.addEventListener('click', e => {
+    const btn = e.target.closest('.news-cat-item');
+    if (!btn) return;
+    activeCat = btn.dataset.id;
+    renderCats();
+  });
+
+  const TAB_CONTENT = {
+    summary: [
+      { icon: '📌', text: '정부 노동부 장관이 발표한 최저임금 인상 결정이 경제 각층에 미칠 영향에 대한 다양한 의견이 제시되고 있습니다.' },
+      { icon: '📊', text: '현재 시간당 10,030원 → 내년 10,340원 예상 (3.1% 인상 논의 중).' },
+      { icon: '💡', text: '특히, 소상공인과 청년 고용 감소를 우려하는 목소리와 함께, 노동자 생계 보호를 강조하는 주장이 맞서고 있습니다.' },
+    ],
+    pros: [
+      { icon: '✅', text: '저임금 노동자의 생활 수준 향상 및 소비 진작 효과가 기대됩니다.' },
+      { icon: '✅', text: '임금 불평등 해소와 경제적 양극화 완화에 기여할 수 있습니다.' },
+      { icon: '✅', text: '<strong>노동자 단체:</strong> "최저임금 인상은 노동자의 기본 생존권을 보장하기 위한 필수적인 조치"라고 강조.' },
+    ],
+    cons: [
+      { icon: '❌', text: '소상공인의 인건비 부담 증가로 폐업률 상승 우려가 있습니다.' },
+      { icon: '❌', text: '최저임금 인상이 오히려 청년층 일자리 감소로 이어질 수 있다는 연구 결과도 있습니다.' },
+      { icon: '❌', text: '<strong>경제연구원:</strong> "자동화 가속화로 인해 저숙련 일자리가 줄어들 수 있다"고 경고.' },
+    ],
+    latest: [
+      { icon: '📰', text: '최저임금위원회, 내년 최저임금 심의 본격화 — 2025.03.14' },
+      { icon: '📰', text: '소상공인연합회, 최저임금 동결 요청 성명 발표 — 2025.03.12' },
+      { icon: '📰', text: 'OECD, 한국 최저임금 수준 적정하다 평가 — 2025.03.10' },
+    ],
+  };
+
+  let activeTab = 'summary';
+  const renderContent = () => {
+    document.getElementById('newsContent').innerHTML = TAB_CONTENT[activeTab].map(p => `
+      <div class="news-point">
+        <span class="news-point-icon">${p.icon}</span>
+        <span class="news-point-text">${p.text}</span>
+      </div>
+    `).join('');
+  };
+  renderContent();
+
+  document.getElementById('newsTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.news-article-tab');
+    if (!tab) return;
+    activeTab = tab.dataset.tab;
+    document.querySelectorAll('.news-article-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderContent();
+  });
+
+  const NEWS_SIDE = [
+    { title: '최저임금 논쟁: 노동계 vs 경영계', date: '2025.03.14', icon: '💼' },
+    { title: 'AI 인력 채용 시장의 변화', date: '2025.03.12', icon: '🤖' },
+    { title: '소공상인 카드 수수료 인하 정책 추진', date: '2025.03.11', icon: '💳' },
+  ];
+  document.getElementById('newsSideList').innerHTML = NEWS_SIDE.map(n => `
+    <div class="news-list-item">
+      <span style="font-size:18px;flex-shrink:0;">${n.icon}</span>
+      <div>
+        <div class="news-list-title">${n.title}</div>
+        <div class="news-list-date">${n.date}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const BOT_RESPONSES = {
+    default: '폴리가 해당 내용을 조사해 볼게요! 잠시만 기다려주세요... 🔍',
+    '최저임금 인상 배경이 뭐야?': '최저임금 인상의 주요 배경은 물가 상승과 생활비 증가예요.',
+    '찬반 의견을 알려줘': '찬성 측은 노동자 생계 보호를, 반대 측은 소상공인 부담을 강조해요.',
+    '다른 나라 사례는?': '미국은 연방 최저임금 $7.25, 영국은 생활임금 개념을 도입하고 있어요.',
+    '나에게 어떤 영향이 있어?': '아르바이트를 한다면 시급 인상 혜택을 받을 수 있어요.',
+  };
+
+  function addMessage(text, isUser = false) {
+    const msgs = document.getElementById('chatMessages');
+    const time = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    msgs.innerHTML += `
+      <div class="chatbot-msg ${isUser ? 'user' : ''}">
+        <div class="chatbot-msg-avatar">${isUser ? '나' : '🐻‍❄️'}</div>
+        <div>
+          <div class="chatbot-bubble">${text}</div>
+          <div class="chatbot-bubble-time">${time}</div>
+        </div>
+      </div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function sendMessage(text) {
+    if (!text.trim()) return;
+    addMessage(text, true);
+    document.getElementById('chatInput').value = '';
+    setTimeout(() => addMessage(BOT_RESPONSES[text] || BOT_RESPONSES.default), 600);
+  }
+
+  document.getElementById('chatSend').addEventListener('click', () => sendMessage(document.getElementById('chatInput').value));
+  document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(e.target.value); });
+  document.getElementById('quickReplies').addEventListener('click', e => {
+    const btn = e.target.closest('.chatbot-quick-btn');
+    if (!btn) return;
+    sendMessage(btn.dataset.msg);
+  });
+</script>
+{% endblock %}

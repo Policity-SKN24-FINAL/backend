@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}북마크 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'components/sidebar/sidebar.css' %}">
+<link rel="stylesheet" href="{% static 'pages/mypage/mypage.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="mypage-page">
+        <div class="mypage-layout" id="mypageLayout"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header        from '{% static "components/header/Header.js" %}';
+  import Footer        from '{% static "components/footer/Footer.js" %}';
+  import MyPageSidebar from '{% static "components/sidebar/MyPageSidebar.js" %}';
+  import { showToast } from '{% static "js/utils.js" %}';
+
+  const app    = document.getElementById('app');
+  const layout = document.getElementById('mypageLayout');
+
+  new Header({ activeNav: 'mypage' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const user = { name: '정탐험가', email: 'policy.explorer@policity.kr' };
+  new MyPageSidebar({ active: 'bookmark', user }).mount(layout, 'prepend');
+
+  const POLICY_BOOKMARKS = [
+    { id: 1, icon: '🏠', iconBg: 'bm-icon-housing', badge: '주거', badgeBg: '#e3f2fd', badgeColor: '#1565c0', title: '청년 신혼부부 주거지원 혜택', desc: '청년 신혼부부를 위한 저렴한 임대주택 공급 및 전세 대출 이자 지원 혜택입니다.', date: '2025.03.05' },
+    { id: 2, icon: '🤖', iconBg: 'bm-icon-edu',     badge: '교육', badgeBg: '#e8f5e9', badgeColor: '#2e7d32', title: 'AI 인력 채용 시장의 변화', desc: 'AI 기술 발전에 따른 채용 시장의 변화와 청년 취업 전략에 관한 분석입니다.', date: '2025.03.03' },
+    { id: 3, icon: '💰', iconBg: 'bm-icon-work',    badge: '금융', badgeBg: '#fff3e0', badgeColor: '#e65100', title: '소공상인 삶의 질 회복', desc: '소상공인 지원 정책 확대 및 카드 수수료 인하 등 삶의 질 향상 정책 모음입니다.', date: '2025.03.01' },
+  ];
+
+  const NEWS_BOOKMARKS = [
+    { id: 4, icon: '📊', iconBg: 'bm-icon-housing', badge: '경제', badgeBg: '#ede7f6', badgeColor: '#6a1b9a', title: '최저임금 인상, 소상공인에 미치는 영향', desc: '2025년 최저임금 10,030원 확정 후 소상공인 업계의 반응과 정부 지원 대책을 살펴봅니다.', date: '2025.03.14' },
+    { id: 5, icon: '🏙️', iconBg: 'bm-icon-edu',    badge: '주거', badgeBg: '#e3f2fd', badgeColor: '#1565c0', title: '서울시 청년 임대주택 추가 공급 발표', desc: '서울시가 청년 및 신혼부부를 위한 공공 임대주택 5,000가구 추가 공급 계획을 발표했습니다.', date: '2025.03.12' },
+  ];
+
+  const ALL_TAGS = [
+    { label: '주거', count: 3, icon: '🏠' },
+    { label: '교육', count: 2, icon: '📚' },
+    { label: '금융', count: 2, icon: '💰' },
+    { label: '일자리', count: 1, icon: '💼' },
+    { label: '문화', count: 1, icon: '🎨' },
+  ];
+
+  const main = document.createElement('div');
+  main.style.cssText = 'flex:1;min-width:0;';
+  main.innerHTML = `
+    <div>
+      <div class="mypage-page-header">
+        <div>
+          <h1 class="mypage-page-title">🔖 북마크</h1>
+          <p class="mypage-page-sub">북마크한 정책 카드와 뉴스 카드를 다시 확인하세요.</p>
+        </div>
+      </div>
+      <div class="bookmark-layout">
+        <div>
+          <div class="bookmark-tabs" id="bookmarkTabs">
+            <button class="bookmark-tab active" data-tab="policy">정책 카드</button>
+            <button class="bookmark-tab" data-tab="news">뉴스 카드</button>
+          </div>
+          <div class="bookmark-list" id="policyBookmarks"></div>
+          <div class="bookmark-list" id="newsBookmarks" style="display:none;"></div>
+        </div>
+        <aside class="bookmark-sidebar">
+          <div class="bookmark-side-card">
+            <div class="bookmark-side-header">🏷️ 북마크 클래스터</div>
+            <div class="bookmark-side-body">
+              <div class="bookmark-tag-cloud" id="bookmarkTagCloud"></div>
+            </div>
+          </div>
+          <div class="bookmark-side-card">
+            <div class="bookmark-side-header">📋 선택한 카드 미리보기</div>
+            <div class="bookmark-side-body" id="bookmarkPreview">
+              <p style="font-size:var(--font-size-sm);color:var(--text-muted);text-align:center;padding:var(--space-5) 0;">카드를 클릭하면 미리보기가 표시됩니다.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>`;
+  layout.append(main);
+
+  function renderBookmarkItem(item) {
+    return `<div class="bookmark-item" data-id="${item.id}" role="button" tabindex="0">
+      <div class="bookmark-item-icon ${item.iconBg}">${item.icon}</div>
+      <div class="bookmark-item-content">
+        <div class="bookmark-item-badge"><span class="badge" style="background:${item.badgeBg};color:${item.badgeColor};">${item.badge}</span></div>
+        <div class="bookmark-item-title">${item.title}</div>
+        <p class="bookmark-item-desc">${item.desc}</p>
+        <div class="bookmark-item-date">🔖 ${item.date} 저장됨</div>
+      </div>
+      <div class="bookmark-item-actions"><button class="bookmark-remove-btn" data-id="${item.id}" aria-label="북마크 삭제">✕</button></div>
+    </div>`;
+  }
+
+  let policyBMs = [...POLICY_BOOKMARKS];
+  let newsBMs   = [...NEWS_BOOKMARKS];
+  const policyEl = document.getElementById('policyBookmarks');
+  const newsEl   = document.getElementById('newsBookmarks');
+
+  const renderLists = () => {
+    policyEl.innerHTML = policyBMs.length ? policyBMs.map(renderBookmarkItem).join('') : '<p style="text-align:center;color:var(--text-muted);padding:var(--space-10) 0;">저장된 정책 카드가 없습니다.</p>';
+    newsEl.innerHTML   = newsBMs.length   ? newsBMs.map(renderBookmarkItem).join('')   : '<p style="text-align:center;color:var(--text-muted);padding:var(--space-10) 0;">저장된 뉴스 카드가 없습니다.</p>';
+  };
+  renderLists();
+
+  document.getElementById('bookmarkTagCloud').innerHTML = ALL_TAGS.map(t =>
+    `<span class="bookmark-tag">${t.icon} ${t.label}<span class="bookmark-tag-count">${t.count}</span></span>`).join('');
+
+  document.getElementById('bookmarkTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.bookmark-tab');
+    if (!tab) return;
+    document.querySelectorAll('.bookmark-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const isPolicy = tab.dataset.tab === 'policy';
+    policyEl.style.display = isPolicy ? '' : 'none';
+    newsEl.style.display   = isPolicy ? 'none' : '';
+  });
+
+  [policyEl, newsEl].forEach(el => {
+    el.addEventListener('click', e => {
+      const removeBtn = e.target.closest('.bookmark-remove-btn');
+      if (removeBtn) {
+        e.stopPropagation();
+        const id = parseInt(removeBtn.dataset.id);
+        policyBMs = policyBMs.filter(i => i.id !== id);
+        newsBMs   = newsBMs.filter(i => i.id !== id);
+        renderLists();
+        showToast('북마크가 삭제되었습니다.', 'info');
+        return;
+      }
+      const item = e.target.closest('.bookmark-item');
+      if (!item) return;
+      const data = [...policyBMs, ...newsBMs].find(i => i.id === parseInt(item.dataset.id));
+      if (!data) return;
+      document.getElementById('bookmarkPreview').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+          <div style="display:flex;align-items:center;gap:var(--space-2);">
+            <span style="font-size:28px;">${data.icon}</span>
+            <span class="badge" style="background:${data.badgeBg};color:${data.badgeColor};">${data.badge}</span>
+          </div>
+          <div style="font-size:var(--font-size-md);font-weight:var(--font-weight-bold);color:var(--text-primary);">${data.title}</div>
+          <p style="font-size:var(--font-size-sm);color:var(--text-secondary);line-height:var(--line-height-relaxed);">${data.desc}</p>
+          <div style="font-size:var(--font-size-xs);color:var(--text-muted);">저장일: ${data.date}</div>
+          <a href="${window.URLS.busDetail}" class="btn btn-primary btn-sm" style="border-radius:var(--border-radius-sm);">자세히 보기 →</a>
+        </div>`;
+    });
+  });
+</script>
+{% endblock %}

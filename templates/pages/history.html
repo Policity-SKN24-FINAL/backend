@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}히스토리 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/history/history.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="history-page">
+
+        <div class="history-title-row">
+          <h1 class="history-page-title"><span class="title-icon">✨</span> 히스토리</h1>
+        </div>
+        <p style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:var(--space-6);">
+          폴리시티에서 탐색하고 참여했던 활동 기록을 확인해보세요.
+        </p>
+
+        <div class="history-layout">
+          <div>
+            <div class="history-filter-row">
+              <span class="history-filter-label">필터:</span>
+              <div class="history-filter-btns" id="historyFilters">
+                <button class="history-filter-btn active" data-filter="all">전체</button>
+                <button class="history-filter-btn" data-filter="chat">채팅</button>
+                <button class="history-filter-btn" data-filter="debate">토론</button>
+              </div>
+              <input type="date" id="historyDateFilter"
+                     style="margin-left:auto;padding:5px 10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-sm);font-size:var(--font-size-sm);background:white;">
+            </div>
+
+            <div class="history-section" id="chatSection">
+              <div class="history-section-header">
+                <div class="history-section-title">💬 채팅 히스토리<span class="history-section-count" id="chatCount">5</span></div>
+                <a href="#" class="history-section-more">더보기 →</a>
+              </div>
+              <div class="history-table-wrap">
+                <table class="history-table">
+                  <thead><tr><th>제목</th><th>날짜/시간</th><th>액션</th></tr></thead>
+                  <tbody id="chatHistoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="history-section" id="debateSection">
+              <div class="history-section-header">
+                <div class="history-section-title">🏛️ 토론 히스토리<span class="history-section-count" id="debateCount">5</span></div>
+                <a href="#" class="history-section-more">더보기 →</a>
+              </div>
+              <div class="history-table-wrap">
+                <table class="history-table">
+                  <thead><tr><th>주제</th><th>날짜/시간</th><th>유형</th><th>점수</th></tr></thead>
+                  <tbody id="debateHistoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="history-sidebar">
+            <div class="history-side-card">
+              <div class="history-side-header">📋 상세 히스토리</div>
+              <div class="history-side-body">
+                <div class="history-detail-preview" id="historyDetailPreview">
+                  <p style="font-size:var(--font-size-sm);color:var(--text-muted);text-align:center;padding:var(--space-6) 0;">
+                    좌측 히스토리 항목을 선택하면<br>상세 내용이 표시됩니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'history' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const CHAT_HISTORY = [
+    { title: '최저임금 인상에 대해 알려줘',           date: '2025.11.14', time: '13:41', cat: '일자리' },
+    { title: '주거 정책 중 청년에게 유리한 게 뭐야?', date: '2025.11.14', time: '12:24', cat: '주거'   },
+    { title: '청년 내일 저축계좌 신청 방법',          date: '2025.11.14', time: '11:18', cat: '금융'   },
+    { title: '교육 바우처 제도 설명해줘',             date: '2025.11.13', time: '21:30', cat: '교육'   },
+    { title: '문화 누리카드 이용 방법',               date: '2025.11.13', time: '18:16', cat: '문화'   },
+  ];
+
+  const DEBATE_HISTORY = [
+    { title: '최저임금 인상에 대해 어떻게 생각하시나요?', date: '2025.11.14', time: '15:12', type: 'pros', score: 87 },
+    { title: '청년 주택 지원 정책 확대에 동의하나요?',    date: '2025.11.14', time: '14:05', type: 'cons', score: 72 },
+    { title: '탄소세 도입 찬반',                         date: '2025.11.13', time: '20:44', type: 'pros', score: 91 },
+    { title: '주 4일제 근무 도입에 찬성하나요?',          date: '2025.11.13', time: '19:11', type: 'cons', score: 65 },
+    { title: '대학 입시 제도 전면 개편 필요한가?',        date: '2025.11.12', time: '16:38', type: 'pros', score: 78 },
+  ];
+
+  document.getElementById('chatHistoryBody').innerHTML = CHAT_HISTORY.map((item, i) => `
+    <tr data-idx="${i}" class="chat-hist-row" style="cursor:pointer;">
+      <td><div class="history-item-title">${item.title}</div><div class="history-item-meta">${item.cat}</div></td>
+      <td style="white-space:nowrap;color:var(--text-muted);font-size:var(--font-size-sm);">${item.date} ${item.time}</td>
+      <td><button class="history-play-btn">▶ 다시보기</button></td>
+    </tr>`).join('');
+
+  document.getElementById('debateHistoryBody').innerHTML = DEBATE_HISTORY.map((item, i) => `
+    <tr data-idx="${i}" class="debate-hist-row" style="cursor:pointer;">
+      <td><div class="history-item-title">${item.title}</div></td>
+      <td style="white-space:nowrap;color:var(--text-muted);font-size:var(--font-size-sm);">${item.date} ${item.time}</td>
+      <td><span class="debate-type-badge ${item.type === 'pros' ? 'badge-pros' : 'badge-cons'}">${item.type === 'pros' ? '찬성' : '반대'}</span></td>
+      <td style="font-size:var(--font-size-sm);font-weight:var(--font-weight-bold);color:var(--color-primary);">${item.score}점</td>
+    </tr>`).join('');
+
+  document.querySelectorAll('.chat-hist-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const item = CHAT_HISTORY[parseInt(row.dataset.idx)];
+      document.getElementById('historyDetailPreview').innerHTML = `
+        <div style="font-size:var(--font-size-sm);font-weight:var(--font-weight-bold);color:var(--text-primary);margin-bottom:var(--space-3);">
+          💬 ${item.title}
+          <span style="font-size:var(--font-size-xs);color:var(--text-muted);font-weight:400;display:block;margin-top:2px;">${item.date} ${item.time}</span>
+        </div>
+        <div class="history-detail-chat">
+          <div class="detail-msg"><div class="detail-msg-avatar">🐻‍❄️</div><div class="detail-msg-bubble">안녕하세요! 무엇이 궁금하신가요?</div></div>
+          <div class="detail-msg user"><div class="detail-msg-avatar">나</div><div class="detail-msg-bubble">${item.title}</div></div>
+          <div class="detail-msg"><div class="detail-msg-avatar">🐻‍❄️</div><div class="detail-msg-bubble">네! ${item.cat} 관련 내용이군요. 자세히 설명해 드릴게요...</div></div>
+        </div>`;
+    });
+  });
+
+  document.getElementById('historyFilters').addEventListener('click', e => {
+    const btn = e.target.closest('.history-filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.history-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    document.getElementById('chatSection').style.display   = (filter === 'all' || filter === 'chat')   ? '' : 'none';
+    document.getElementById('debateSection').style.display = (filter === 'all' || filter === 'debate') ? '' : 'none';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}정책 버스 노선도 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/bus-route/bus-route.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="bus-route-page">
+
+        <div class="bus-route-hero">
+          <div class="bus-route-hero-icon">🗺️</div>
+          <h1 class="bus-route-hero-title">정책 버스 노선도</h1>
+          <p class="bus-route-hero-sub">가고 싶은 정류장을 선택하고, 버스에 탑승해 보세요!</p>
+        </div>
+
+        <div class="route-map-wrap">
+          <div class="route-track">
+            <div class="route-track-line"></div>
+            <span class="route-start-label">START</span>
+            <div id="routeStops" style="display:contents;"></div>
+          </div>
+        </div>
+
+        <div class="route-detail-card" id="routeDetailCard"></div>
+
+        <div class="route-mascots" aria-hidden="true">
+          <div class="route-mascot-item"><div class="route-mascot-speech">원하는 정류장을 선택해 보세요!</div><span class="route-mascot-fig">🐻‍❄️</span></div>
+          <div class="route-mascot-item"><div class="route-mascot-speech">점수 주는 정책 정보를 만나볼 수 있어요!</div><span class="route-mascot-fig">🐶</span></div>
+          <div class="route-mascot-item"><div class="route-mascot-speech">각 노선을 선택하면 해당 분야의 정책 여행이 시작돼요!</div><span class="route-mascot-fig">🐰</span></div>
+        </div>
+
+        <div style="margin-top:var(--space-10);">
+          <div class="route-steps-title">노선 이용 안내</div>
+          <div class="route-steps">
+            <div class="route-step"><div class="route-step-num">1</div><div class="route-step-icon">🚏</div><div class="route-step-title">정류장 선택하기</div><p class="route-step-desc">6개 정류장 중 가고 싶은 정류장을 선택해요!</p></div>
+            <div class="route-step"><div class="route-step-num">2</div><div class="route-step-icon">🚌</div><div class="route-step-title">버스 탑승하기</div><p class="route-step-desc">탑승 버튼을 누르면 정책 탐색 여행이 시작돼요!</p></div>
+            <div class="route-step"><div class="route-step-num">3</div><div class="route-step-icon">🔍</div><div class="route-step-title">정책 탐색하기</div><p class="route-step-desc">다양한 정책을 둘러보고 나에게 맞는 정보를 찾아요!</p></div>
+            <div class="route-step"><div class="route-step-num">4</div><div class="route-step-icon">📋</div><div class="route-step-title">노선 안내</div><p class="route-step-desc">각 노선을 선택하면 해당 분야의 정책 정보를 받아볼 수 있어요.</p></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'bus-stop' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const STOPS = [
+    { no: '1호차', id: 'work',    label: '일자리',   icon: '💼', color: '#e57373', desc: '청년 일자리 지원, 취업 준비, 직무 훈련 등 다양한 취업·창업 관련 정책을 안내해요.' },
+    { no: '2호차', id: 'housing', label: '주거',     icon: '🏘️', color: '#64b5f6', desc: '안정적인 주거 환경을 위한 다양한 청년 임대주택, 전세 지원 정책을 만나보세요.' },
+    { no: '3호차', id: 'edu',     label: '교육',     icon: '📚', color: '#81c784', desc: '학습 지원, 장학금, 직업 훈련 등 교육 관련 다양한 지원 정책을 확인하세요.' },
+    { no: '4호차', id: 'culture', label: '문화',     icon: '🎨', color: '#ffb74d', desc: '문화·예술·여가 활동을 지원하는 프로그램과 할인 혜택을 알아보세요.' },
+    { no: '5호차', id: 'welfare', label: '생활복지', icon: '❤️', color: '#ce93d8', desc: '건강, 복지, 생활 안전망 관련 정부 지원 서비스를 찾아볼 수 있어요.' },
+    { no: '6호차', id: 'finance', label: '금융',     icon: '💰', color: '#4db6ac', desc: '저금리 대출, 금융 교육, 자산 형성 지원 등 금융 관련 청년 정책을 확인하세요.' },
+  ];
+
+  const params  = new URLSearchParams(window.location.search);
+  const initCat = params.get('cat') || 'housing';
+  let activeIdx = STOPS.findIndex(s => s.id === initCat);
+  if (activeIdx < 0) activeIdx = 0;
+
+  const stopsEl = document.getElementById('routeStops');
+  stopsEl.innerHTML = STOPS.map((s, i) => `
+    <div class="route-stop ${i === activeIdx ? 'active' : ''}" data-idx="${i}" title="${s.label}">
+      <div class="route-stop-dot"><span>${s.icon}</span></div>
+      <div class="route-stop-label">${s.label}</div>
+      <div class="route-stop-num">${s.no}</div>
+    </div>`).join('');
+
+  function renderDetail(idx) {
+    const s = STOPS[idx];
+    document.getElementById('routeDetailCard').innerHTML = `
+      <div class="route-detail-bus-visual">
+        <div class="bus-visual-img">🚌</div>
+        <div class="bus-visual-label">${s.no} ${s.label}</div>
+      </div>
+      <div class="route-detail-info">
+        <div class="route-detail-title">${s.no} ${s.label} 정류장</div>
+        <p class="route-detail-desc">${s.desc}</p>
+        <a href="${window.URLS.busRiding}?cat=${s.id}" class="route-detail-cta">${s.label} 버스 탑승하기 ›</a>
+      </div>
+      <div class="route-detail-side"><span style="font-size:50px">${s.icon}</span></div>`;
+  }
+  renderDetail(activeIdx);
+
+  stopsEl.addEventListener('click', e => {
+    const stop = e.target.closest('.route-stop');
+    if (!stop) return;
+    const idx = parseInt(stop.dataset.idx);
+    activeIdx = idx;
+    stopsEl.querySelectorAll('.route-stop').forEach((el, i) => el.classList.toggle('active', i === idx));
+    renderDetail(idx);
+  });
+</script>
+{% endblock %}

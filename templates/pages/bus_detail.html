@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}청년 월세 지원 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/bus-detail/bus-detail.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="bus-detail-page" id="detailPage"></div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'bus-stop' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const STOPS = [
+    { no: '1호차', id: 'work',    label: '일자리',   icon: '💼' },
+    { no: '2호차', id: 'housing', label: '주거',     icon: '🏘️' },
+    { no: '3호차', id: 'edu',     label: '교육',     icon: '📚' },
+    { no: '4호차', id: 'culture', label: '문화',     icon: '🎨' },
+    { no: '5호차', id: 'welfare', label: '생활복지', icon: '❤️' },
+    { no: '6호차', id: 'finance', label: '금융',     icon: '💰' },
+  ];
+
+  const POLICIES = {
+    housing: {
+      '01': {
+        title: '청년 월세 지원', emoji: '🏠', badge: '주거', badgeColor: '#64b5f6',
+        summary: '청년 단독 세대의 주거비 부담을 완화하기 위해 월세의 일부를 최대 12개월 지원하는 사업입니다.',
+        target: '만 19세 ~ 34세 청년 단독 세대, 소득 기준 중위소득 60% 이하',
+        amount: '월 최대 20만원, 12개월 지원 (연 최대 240만원)',
+        period: '연 1회 공고 후 신청 접수 (예산 소진 시 마감)',
+        method: '복지로 온라인 신청 또는 주소지 관할 주민센터 방문',
+        docs: '신분증, 임대차계약서, 소득 증빙서류, 통장 사본',
+        applySteps: [
+          { title: '자격 확인', desc: '나이, 소득, 임대차 계약 조건이 지원 자격을 충족하는지 확인하세요.' },
+          { title: '서류 준비', desc: '임대차계약서, 소득 증빙 서류 등 필요 서류를 미리 준비하세요.' },
+          { title: '온라인/방문 신청', desc: '복지로(bokjiro.go.kr) 온라인 신청 또는 주민센터 방문 신청.' },
+          { title: '심사 및 결과 통보', desc: '신청 후 약 2~4주 내 심사 후 결과를 통보합니다.' },
+        ],
+        related: [
+          { id: '02', title: '전세자금 대출 이자 지원', icon: '💰', badge: '주거' },
+          { id: '03', title: '행복주택 공급 확대', icon: '🏢', badge: '주거' },
+        ],
+      },
+    },
+  };
+
+  const params      = new URLSearchParams(window.location.search);
+  const cat         = params.get('cat') || 'housing';
+  const pId         = params.get('policy') || '01';
+  const stop        = STOPS.find(s => s.id === cat) || STOPS[1];
+  const catPolicies = POLICIES[cat] || POLICIES.housing;
+  const policy      = catPolicies[pId] || catPolicies['01'];
+
+  const stripItems = STOPS.map(s => `
+    <a class="route-strip-item ${s.id === cat ? 'active' : ''}" href="${window.URLS.busRiding}?cat=${s.id}">${s.icon} ${s.label}</a>
+    ${s.id !== 'finance' ? '<span class="route-strip-arrow">→</span>' : ''}`).join('');
+
+  const applySteps = policy.applySteps.map((step, i) => `
+    <div class="apply-step">
+      <div class="apply-step-num">${i + 1}</div>
+      <div class="apply-step-content">
+        <div class="apply-step-title">${step.title}</div>
+        <p class="apply-step-desc">${step.desc}</p>
+      </div>
+    </div>`).join('');
+
+  const relatedItems = policy.related.map(r => `
+    <a class="related-policy-item" href="${window.URLS.busDetail}?cat=${cat}&policy=${r.id}">
+      <span class="related-policy-icon">${r.icon}</span>
+      <div>
+        <div class="related-policy-title">${r.title}</div>
+        <div class="related-policy-badge"><span class="badge badge-primary" style="font-size:10px;">${r.badge}</span></div>
+      </div>
+    </a>`).join('');
+
+  document.getElementById('detailPage').innerHTML = `
+    <div class="detail-breadcrumb">
+      <a href="${window.URLS.busStop}">도시 투어</a>
+      <span class="detail-breadcrumb-sep">›</span>
+      <a href="${window.URLS.busRiding}?cat=${cat}">${stop.label} 버스</a>
+      <span class="detail-breadcrumb-sep">›</span>
+      <span style="color:var(--text-primary)">${policy.title}</span>
+    </div>
+    <div class="route-strip">${stripItems}</div>
+    <div class="detail-main">
+      <div class="detail-content">
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-icon">${policy.emoji}</div>
+            <div class="detail-section-title">${policy.title}</div>
+            <span class="badge" style="background:${policy.badgeColor}22;color:${policy.badgeColor};border:1px solid ${policy.badgeColor}44;">${policy.badge}</span>
+          </div>
+          <div class="detail-info-list">
+            <div class="detail-info-row"><span class="detail-info-key">📌 지원 대상</span><span class="detail-info-val">${policy.target}</span></div>
+            <div class="detail-info-row"><span class="detail-info-key">💰 지원 내용</span><span class="detail-info-val">${policy.amount}</span></div>
+            <div class="detail-info-row"><span class="detail-info-key">📅 신청 기간</span><span class="detail-info-val">${policy.period}</span></div>
+            <div class="detail-info-row"><span class="detail-info-key">🖥️ 신청 방법</span><span class="detail-info-val">${policy.method}</span></div>
+            <div class="detail-info-row"><span class="detail-info-key">📄 제출 서류</span><span class="detail-info-val">${policy.docs}</span></div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-icon">📋</div>
+            <div class="detail-section-title">신청 방법</div>
+          </div>
+          <div class="apply-steps">${applySteps}</div>
+          <a href="#" class="detail-apply-btn" style="margin-top:var(--space-5)">🚀 관심 정책 담기</a>
+        </div>
+        <div class="detail-journey">
+          <div><div class="detail-journey-title">폴리시티 여정</div></div>
+          <div class="detail-journey-steps">
+            <div class="journey-step"><span class="journey-step-icon">🚏</span> 정류장 선택</div>
+            <span class="journey-arrow">→</span>
+            <div class="journey-step"><span class="journey-step-icon">🚌</span> 버스 탑승</div>
+            <span class="journey-arrow">→</span>
+            <div class="journey-step"><span class="journey-step-icon">🔍</span> 정책 탐색</div>
+            <span class="journey-arrow">→</span>
+            <div class="journey-step" style="color:var(--color-primary);font-weight:700;"><span class="journey-step-icon">📖</span> 정책 상세 보기</div>
+          </div>
+          <a href="${window.URLS.busRiding}?cat=${cat}" class="btn btn-secondary btn-sm">← 다음 정류장 →</a>
+        </div>
+      </div>
+      <div class="detail-sidebar">
+        <div class="detail-side-card">
+          <div class="detail-side-card-header">🏠 관련 정책</div>
+          <div class="detail-side-card-body">
+            ${relatedItems}
+            <a href="${window.URLS.policyCard}" class="detail-apply-btn">관심 정책 담기</a>
+          </div>
+        </div>
+      </div>
+    </div>`;
+</script>
+{% endblock %}

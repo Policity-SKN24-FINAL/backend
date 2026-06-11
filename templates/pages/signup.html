@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}회원가입 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/signup/signup.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="signup-layout">
+
+      <div class="signup-hero">
+        <span class="signup-hero-eyebrow">정치를 쉽게, 함께 더 나은 미래로!</span>
+        <h1 class="signup-hero-title">
+          폴리시티에 오신 것을<br>
+          <span class="highlight">환영해요!</span>
+        </h1>
+        <p class="signup-hero-desc">
+          폴리시티는 정책, 뉴스를 쉽게 이해하고,<br>
+          토론을 통해 생각을 넓혀가세요.
+        </p>
+        <div class="signup-hero-mascots">
+          <span class="signup-mascot-fig">🐻‍❄️</span>
+          <span class="signup-mascot-fig">🐶</span>
+          <span class="signup-mascot-fig">🐰</span>
+        </div>
+      </div>
+
+      <div class="signup-card">
+        <div class="signup-card-header">
+          <div class="signup-card-header-icon">📝</div>
+          <span class="signup-card-header-title">회원가입</span>
+        </div>
+
+        <form class="signup-form" id="signupForm" novalidate>
+
+          <div class="form-group">
+            <label class="form-label" for="nickname">닉네임 <span class="required">*</span></label>
+            <div class="input-with-btn">
+              <input type="text" id="nickname" class="form-input" placeholder="닉네임을 입력하세요 (2~10자)" maxlength="10">
+              <button type="button" class="btn-verify">중복확인</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">이메일 주소 <span class="required">*</span></label>
+            <div class="input-with-btn">
+              <input type="email" id="email" class="form-input" placeholder="이메일 주소를 입력하세요">
+              <button type="button" class="btn-verify">인증번호 발송</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="verifyGroup" style="display:none;">
+            <label class="form-label" for="verifyCode">인증번호</label>
+            <div class="input-with-btn">
+              <input type="text" id="verifyCode" class="form-input" placeholder="인증번호 6자리 입력" maxlength="6">
+              <button type="button" class="btn-verify">확인</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">비밀번호 <span class="required">*</span></label>
+            <input type="password" id="password" class="form-input" placeholder="비밀번호 (8자 이상)" autocomplete="new-password">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="passwordConfirm">비밀번호 확인 <span class="required">*</span></label>
+            <input type="password" id="passwordConfirm" class="form-input" placeholder="비밀번호를 다시 입력하세요" autocomplete="new-password">
+          </div>
+
+          <div class="signup-form-row">
+            <div class="form-group">
+              <label class="form-label">성별</label>
+              <div class="radio-group">
+                <label class="radio-label"><input type="radio" name="gender" value="male"> 남자</label>
+                <label class="radio-label"><input type="radio" name="gender" value="female"> 여자</label>
+                <label class="radio-label"><input type="radio" name="gender" value="none"> 선택 안 함</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="birthYear">출생연도</label>
+              <input type="number" id="birthYear" class="form-input" placeholder="예: 1995" min="1900" max="2025">
+            </div>
+          </div>
+
+          <div class="signup-form-row">
+            <div class="form-group">
+              <label class="form-label" for="regionCity">시/도</label>
+              <select id="regionCity" class="form-input">
+                <option value="">선택하세요</option>
+                <option>서울특별시</option><option>부산광역시</option><option>대구광역시</option>
+                <option>인천광역시</option><option>광주광역시</option><option>대전광역시</option>
+                <option>울산광역시</option><option>세종특별자치시</option><option>경기도</option>
+                <option>강원도</option><option>충청북도</option><option>충청남도</option>
+                <option>전라북도</option><option>전라남도</option><option>경상북도</option>
+                <option>경상남도</option><option>제주특별자치도</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regionGu">구/군</label>
+              <input type="text" id="regionGu" class="form-input" placeholder="구/군 입력">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">관심 카테고리 (선택, 최대 3개)</label>
+            <div class="interest-tags" id="interestTags">
+              <span class="interest-tag" data-id="work">💼 일자리</span>
+              <span class="interest-tag" data-id="housing">🏠 주거</span>
+              <span class="interest-tag" data-id="edu">📚 교육</span>
+              <span class="interest-tag" data-id="culture">🎨 문화</span>
+              <span class="interest-tag" data-id="welfare">❤️ 생활복지</span>
+              <span class="interest-tag" data-id="finance">💰 금융</span>
+            </div>
+          </div>
+
+          <div class="agreement-list">
+            <div class="agreement-item">
+              <input type="checkbox" id="agreeAll">
+              <label for="agreeAll" style="font-weight:var(--font-weight-bold);color:var(--text-primary)">전체 동의</label>
+            </div>
+            <div class="divider" style="margin:4px 0;"></div>
+            <div class="agreement-item">
+              <input type="checkbox" id="agreeTerms" class="agree-item">
+              <label for="agreeTerms">
+                <a id="termsLink">이용약관</a> 동의
+                <span class="agreement-required">(필수)</span>
+              </label>
+            </div>
+            <div class="agreement-item">
+              <input type="checkbox" id="agreePrivacy" class="agree-item">
+              <label for="agreePrivacy">
+                <a href="#">개인정보처리방침</a> 동의
+                <span class="agreement-required">(필수)</span>
+              </label>
+            </div>
+            <div class="agreement-item">
+              <input type="checkbox" id="agreeMarketing" class="agree-item">
+              <label for="agreeMarketing">마케팅 정보 수신 동의 <span style="color:var(--text-muted);font-size:var(--font-size-xs)">(선택)</span></label>
+            </div>
+          </div>
+
+          <button type="submit" class="signup-submit-btn">회원가입 완료 ›</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+  import { showToast, validateEmail, validatePassword } from '{% static "js/utils.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: '' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  document.getElementById('termsLink').href = window.URLS.terms;
+
+  const MAX_INTERESTS = 3;
+  document.getElementById('interestTags').addEventListener('click', e => {
+    const tag = e.target.closest('.interest-tag');
+    if (!tag) return;
+    const selected = document.querySelectorAll('.interest-tag.selected');
+    if (!tag.classList.contains('selected') && selected.length >= MAX_INTERESTS) {
+      showToast(`최대 ${MAX_INTERESTS}개까지 선택 가능합니다.`, 'warning');
+      return;
+    }
+    tag.classList.toggle('selected');
+  });
+
+  const agreeAll   = document.getElementById('agreeAll');
+  const agreeItems = document.querySelectorAll('.agree-item');
+  agreeAll.addEventListener('change', () => {
+    agreeItems.forEach(cb => cb.checked = agreeAll.checked);
+  });
+  agreeItems.forEach(cb => cb.addEventListener('change', () => {
+    agreeAll.checked = [...agreeItems].every(c => c.checked);
+  }));
+
+  document.querySelectorAll('.btn-verify')[1]?.addEventListener('click', () => {
+    const emailVal = document.getElementById('email').value.trim();
+    if (!validateEmail(emailVal)) {
+      showToast('올바른 이메일을 입력해주세요.', 'error'); return;
+    }
+    document.getElementById('verifyGroup').style.display = 'flex';
+    showToast('인증번호가 발송되었습니다.', 'success');
+  });
+
+  document.getElementById('signupForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const pw  = document.getElementById('password').value;
+    const pw2 = document.getElementById('passwordConfirm').value;
+    if (!validatePassword(pw)) { showToast('비밀번호는 8자 이상이어야 합니다.', 'error'); return; }
+    if (pw !== pw2)             { showToast('비밀번호가 일치하지 않습니다.', 'error');    return; }
+    if (!document.getElementById('agreeTerms').checked || !document.getElementById('agreePrivacy').checked) {
+      showToast('필수 약관에 동의해주세요.', 'error'); return;
+    }
+    showToast('회원가입이 완료되었습니다! 🎉', 'success');
+    setTimeout(() => window.location.href = window.URLS.login, 1200);
+  });
+</script>
+{% endblock %}

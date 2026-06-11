@@ -1,0 +1,233 @@
+/* ===== Bus Riding Page (탑승 중 — policy list) ===== */
+.bus-riding-page { padding: var(--space-8) 0 var(--space-16); }
+
+/* Route breadcrumb strip */
+.route-strip {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--bg-card);
+  border-radius: var(--border-radius-full);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-6);
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.route-strip::-webkit-scrollbar { display: none; }
+.route-strip-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.route-strip-item:hover { background: var(--bg-tag); color: var(--color-primary); }
+.route-strip-item.active {
+  background: var(--color-primary);
+  color: white;
+  font-weight: var(--font-weight-bold);
+}
+.route-strip-arrow {
+  color: var(--border-color);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Riding hero */
+.riding-hero {
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+.riding-hero-bus { font-size: 52px; margin-bottom: var(--space-2); }
+.riding-hero-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
+}
+.riding-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-primary);
+  color: white;
+  padding: 3px 14px;
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.riding-hero-sub { font-size: var(--font-size-md); color: var(--text-secondary); }
+
+/* Bus interior visuals */
+.bus-interior {
+  background: linear-gradient(135deg, #1a3c2a 0%, #2d6a4a 60%, #1a4a6a 100%);
+  border-radius: var(--border-radius-xl);
+  padding: var(--space-6) var(--space-8);
+  margin-bottom: var(--space-8);
+  position: relative;
+  overflow: hidden;
+}
+.bus-interior-label {
+  color: rgba(255,255,255,0.7);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-4);
+  text-align: center;
+  letter-spacing: 1px;
+}
+.bus-interior-title {
+  color: white;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+
+/* Policy cards inside bus */
+.bus-policy-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+.bus-policy-card {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--border-radius-lg);
+  padding: var(--space-5);
+  color: white;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  text-decoration: none;
+}
+.bus-policy-card:hover {
+  background: rgba(255,255,255,0.22);
+  transform: translateY(-2px);
+}
+.bus-policy-card-num {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  margin-bottom: var(--space-2);
+  color: var(--color-accent-light, #95d5b2);
+}
+.bus-policy-card-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  margin-bottom: var(--space-2);
+}
+.bus-policy-card-desc {
+  font-size: var(--font-size-sm);
+  color: rgba(255,255,255,0.8);
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--space-4);
+}
+.bus-policy-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent-light, #95d5b2);
+  text-decoration: none;
+}
+
+/* Bus info side panel */
+.bus-side-panel {
+  position: absolute;
+  right: var(--space-5);
+  top: var(--space-5);
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-4);
+  width: 160px;
+  color: white;
+  font-size: var(--font-size-xs);
+}
+.bus-side-panel-title {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+  color: var(--color-accent-light, #95d5b2);
+}
+.bus-side-panel li {
+  padding: 3px 0;
+  color: rgba(255,255,255,0.8);
+  display: flex; align-items: flex-start; gap: 4px;
+}
+.bus-side-panel li::before { content: '·'; flex-shrink: 0; }
+
+/* How to use section */
+.riding-howto { margin-top: var(--space-8); }
+.riding-howto-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin-bottom: var(--space-5);
+  text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+}
+.riding-howto-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+.riding-howto-step {
+  background: var(--bg-card);
+  border-radius: var(--border-radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.riding-howto-step-num {
+  width: 28px; height: 28px;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 50%;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  display: flex; align-items: center; justify-content: center;
+}
+.riding-howto-step-icon { font-size: 28px; }
+.riding-howto-step-title { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+.riding-howto-step-desc  { font-size: var(--font-size-sm); color: var(--text-secondary); line-height: var(--line-height-relaxed); }
+
+/* Mascots bottom row */
+.riding-mascots {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: var(--space-8);
+}
+.riding-mascot-item { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.riding-mascot-speech {
+  background: white;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  max-width: 180px;
+  text-align: center;
+}
+.riding-mascot-fig { font-size: 58px; }
+
+@media (max-width: 768px) {
+  .bus-policy-cards { grid-template-columns: 1fr; }
+  .bus-side-panel   { display: none; }
+  .riding-howto-steps { grid-template-columns: 1fr; }
+}

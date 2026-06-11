@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PoliCity{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'styles/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/reset.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/base.css' %}">
+  <link rel="stylesheet" href="{% static 'components/header/header.css' %}">
+  <link rel="stylesheet" href="{% static 'components/footer/footer.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<script>
+window.URLS = {
+  landing:        "{% url 'landing' %}",
+  login:          "{% url 'page-login' %}",
+  signup:         "{% url 'page-signup' %}",
+  terms:          "{% url 'page-terms' %}",
+  newsCard:       "{% url 'page-news-card' %}",
+  policyCard:     "{% url 'page-policy-card' %}",
+  busStop:        "{% url 'page-bus-stop' %}",
+  busRoute:       "{% url 'page-bus-route' %}",
+  busDetail:      "{% url 'page-bus-detail' %}",
+  busRiding:      "{% url 'page-bus-riding' %}",
+  history:        "{% url 'page-history' %}",
+  mypageProfile:  "{% url 'page-mypage-profile' %}",
+  mypageBookmark: "{% url 'page-mypage-bookmark' %}",
+  mypageWithdraw: "{% url 'page-mypage-withdraw' %}",
+};
+</script>
+{% block body %}{% endblock %}
+</body>
+</html>

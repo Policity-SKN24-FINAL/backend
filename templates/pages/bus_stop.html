@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}정책 버스 정류장 — PoliCity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'pages/bus-stop/bus-stop.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="page-wrapper" id="app">
+  <main class="page-main">
+    <div class="container">
+      <div class="bus-stop-page">
+
+        <div class="bus-hero">
+          <div class="bus-hero-icon">🚌</div>
+          <h1 class="bus-hero-title">정책 버스 정류장</h1>
+          <p class="bus-hero-sub">버스를 타고 분야별 정책을 읽고 재미있게 둘러보세요!</p>
+        </div>
+
+        <div class="bus-stop-banner">
+          <span class="bus-stop-banner-label">P POLICITY BUS STOP</span>
+        </div>
+
+        <div class="bus-grid" id="busGrid"></div>
+
+        <div class="bus-mascot-row" aria-hidden="true">
+          <div class="bus-mascot-item">
+            <div class="bus-mascot-speech">궁금한 정책, 버스를 타고 둘러봐요!</div>
+            <span class="bus-mascot-fig">🐻‍❄️</span>
+          </div>
+          <div class="bus-mascot-item" style="align-items:center;">
+            <div class="bus-mascot-speech">원하는 정보를 속속 골라서 확인할 수 있어요!</div>
+            <span class="bus-mascot-fig">🐶</span>
+          </div>
+          <div class="bus-mascot-item" style="align-items:flex-end;">
+            <div class="bus-mascot-speech">비교도 쉽고, 나에게 맞는 정책을 찾아봐요!</div>
+            <span class="bus-mascot-fig">🐰</span>
+          </div>
+        </div>
+
+        <div class="bus-features-grid">
+          <div class="bus-feature-item"><span class="bus-feature-icon">🔍</span><div class="bus-feature-title">분야별 정책 탐색</div><p class="bus-feature-desc">6개 분야별 카테고리로 구분된 다양한 정책을 쉽게 탐색하세요.</p></div>
+          <div class="bus-feature-item"><span class="bus-feature-icon">🚏</span><div class="bus-feature-title">정류장별 핵심 정책 안내</div><p class="bus-feature-desc">정류장마다 핵심 정책을 정리해두어 한눈에 확인할 수 있어요.</p></div>
+          <div class="bus-feature-item"><span class="bus-feature-icon">ℹ️</span><div class="bus-feature-title">버스 탑승 후 상세 정보 확인</div><p class="bus-feature-desc">각 정류장에 탑승 후 자세한 정책 안내와 지원 정보를 알아보세요.</p></div>
+          <div class="bus-feature-item"><span class="bus-feature-icon">🔖</span><div class="bus-feature-title">관심 정책 저장</div><p class="bus-feature-desc">마음에 드는 정책을 북마크해서 나중에 다시 확인하세요!</p></div>
+        </div>
+
+        <div class="bus-guide">
+          <div class="bus-guide-title">🚌 정책 버스, 이렇게 이해해요!</div>
+          <div class="bus-guide-grid">
+            <div class="bus-guide-item"><div class="bus-guide-item-title">🚏 버스 정류장 = 정책 분야를 고르는 곳</div><p class="bus-guide-item-desc">여러 가지 버스 노선이 있어요. 관심 있는 분야의 버스를 선택해보세요.</p></div>
+            <div class="bus-guide-item"><div class="bus-guide-item-title">🚌 버스 = 해당 분야 정책을 둘러보는 이동형 가이드</div><p class="bus-guide-item-desc">버스에 탑승하면 해당 분야의 다양한 정책을 쉽고 재미있게 안내해줘요.</p></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import Header from '{% static "components/header/Header.js" %}';
+  import Footer  from '{% static "components/footer/Footer.js" %}';
+
+  const app = document.getElementById('app');
+  new Header({ activeNav: 'bus-stop' }).mount(app, 'prepend');
+  new Footer().mount(app);
+
+  const BUS_LINES = [
+    { no: '1호차', label: '일자리', icon: '💼', color: '#e57373', cat: 'work'    },
+    { no: '2호차', label: '주거',   icon: '🏘️', color: '#64b5f6', cat: 'housing' },
+    { no: '3호차', label: '교육',   icon: '📚', color: '#81c784', cat: 'edu'     },
+    { no: '4호차', label: '문화',   icon: '🎨', color: '#ffb74d', cat: 'culture' },
+    { no: '5호차', label: '생활복지',icon: '❤️', color: '#ce93d8', cat: 'welfare' },
+    { no: '6호차', label: '금융',   icon: '💰', color: '#4db6ac', cat: 'finance' },
+  ];
+
+  document.getElementById('busGrid').innerHTML = BUS_LINES.map(bus => `
+    <a href="${window.URLS.busRoute}?cat=${bus.cat}" class="bus-card">
+      <div class="bus-card-header" style="background:${bus.color};">
+        <span class="bus-card-number">${bus.no}</span>
+        ${bus.label}
+      </div>
+      <div class="bus-card-body">
+        <span class="bus-card-icon">${bus.icon}</span>
+        <span class="bus-card-label">${bus.label}</span>
+        <span class="bus-card-board">탑승하기</span>
+      </div>
+    </a>`).join('');
+</script>
+{% endblock %}
