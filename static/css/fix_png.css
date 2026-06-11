@@ -1,0 +1,25 @@
+/* ── PNG 흰 배경 제거 ──
+   진짜 투명 PNG인데 흰 배경처럼 보이는 경우:
+   배경색을 이미지 주변 색상과 맞춰주면 해결됨.
+   
+   mix-blend-mode: multiply 는
+   흰색(#fff) 픽셀을 뒤 배경색과 곱해서 투명처럼 만듦.
+   배경이 흰색이면 효과 없으므로, 배경이 유색일 때만 동작.
+*/
+
+/* 캐릭터 이미지 */
+.character,
+.char {
+  mix-blend-mode: multiply;
+}
+
+/* 배경 이미지들 */
+.city-bg,
+.city-hall,
+.footer-garden-left,
+.footer-garden-right,
+.bg-skyline,
+.bg-garden-left,
+.bg-garden-right {
+  mix-blend-mode: multiply;
+}

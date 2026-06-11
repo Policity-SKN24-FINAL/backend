@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>푸터 미리보기</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Noto Sans KR", sans-serif; }
+
+    /* 페이지 내용 자리 */
+    .page-content {
+      height: 300px;
+      background: linear-gradient(180deg, #ffffff 0%, #d8eef8 50%, #c8e4c0 100%);
+    }
+
+    /* ── 푸터 ── */
+    .site-footer {
+      position: relative;
+      width: 100%;
+      height: 90px;
+      background: #f0e8c0;
+      border-top: 2px solid #d4c87a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    /* 정원 이미지 — 푸터 위로 삐져나옴 */
+    .footer-garden-left,
+    .footer-garden-right {
+      position: absolute;
+      bottom: 0;
+      width: 300px;
+      pointer-events: none;
+    }
+    .footer-garden-left  { left: 0; }
+    .footer-garden-right { right: 0; }
+
+    /* 텍스트 */
+    .footer-inner {
+      text-align: center;
+      z-index: 2;
+      position: relative;
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .footer-links a {
+      text-decoration: none;
+      color: #2e3d38;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 10px;
+    }
+    .footer-links a:hover { color: #1a6458; }
+    .footer-links span { color: #9aaba6; font-size: 11px; }
+    .footer-inner p { font-size: 12px; color: #7a8882; }
+  </style>
+</head>
+<body>
+
+  <div class="page-content"></div>
+
+  <footer class="site-footer">
+    <img class="footer-garden-left"  src="static/images/03_backgrounds/bottom_garden_left.png"  alt="" />
+    <img class="footer-garden-right" src="static/images/03_backgrounds/bottom_garden_right.png" alt="" />
+
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="#">서비스 소개</a><span>|</span>
+        <a href="#">이용약관</a><span>|</span>
+        <a href="#">개인정보처리방침</a>
+      </div>
+      <p>© 2025 PoliCity. All rights reserved.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

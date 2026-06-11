@@ -21,6 +21,11 @@ from django.contrib.auth.decorators import login_required
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.shortcuts import render
+
+def test_view(request):
+    return render(request, 'base.html')
+
 
 urlpatterns = [
     path("admin/",                  admin.site.urls),
@@ -42,5 +47,7 @@ urlpatterns = [
     # App APIs
     path("member/",              include("apps.users.urls")),
     path("api/chatbots/",   include("apps.chatbots.urls")),
+
+    path('test/', test_view, name='test'),
 
 ]
