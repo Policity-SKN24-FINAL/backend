@@ -99,7 +99,7 @@ class DebateStartView(View):
         }
 
         payload = {
-            "debate_session_id": session.debate_session_id,
+            "action":            "create",
             "policy_card":       policy_card,
             "mode":              vd["mode"],
             "difficulty":        vd.get("difficulty", "hard"),
@@ -108,7 +108,10 @@ class DebateStartView(View):
 
         try:
             with httpx.Client(timeout=30) as client:
-                resp = client.post(f"{AI_AGENT_URL}/debate/sessions", json=payload)
+                resp = client.post(
+                    f"{AI_AGENT_URL}/debate/sessions/{session.debate_session_id}",
+                    json=payload,
+                )
                 resp.raise_for_status()
         except httpx.HTTPError as e:
             session.delete()
@@ -223,8 +226,8 @@ class DebateInputView(View):
         try:
             with httpx.Client(timeout=30) as client:
                 resp = client.post(
-                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}/input",
-                    json={"user_input": serializer.validated_data["user_input"]},
+                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}",
+                    json={"action": "input", "user_input": serializer.validated_data["user_input"]},
                 )
                 resp.raise_for_status()
                 result = resp.json()
@@ -253,8 +256,8 @@ class DebateActionView(View):
         try:
             with httpx.Client(timeout=30) as client:
                 resp = client.post(
-                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}/action",
-                    json={"user_action": vd["user_action"], "question_target": vd.get("question_target")},
+                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}",
+                    json={"action": "choice", "user_action": vd["user_action"], "question_target": vd.get("question_target")},
                 )
                 resp.raise_for_status()
         except httpx.HTTPError as e:
@@ -278,8 +281,9 @@ class DebateQuestionView(View):
         try:
             with httpx.Client(timeout=120) as client:
                 resp = client.post(
-                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}/question",
-                    json={"user_input": data.get("user_input", ""),
+                    f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}",
+                    json={"action": "question",
+                          "user_input": data.get("user_input", ""),
                           "question_target": data.get("question_target", "pro")},
                 )
                 resp.raise_for_status()
