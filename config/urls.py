@@ -1,17 +1,22 @@
 from django.contrib import admin
-from django.urls import path, include          # ← path 여기 있어야 함
-from django.views.generic import TemplateView  # ← 이것도 추가
+from django.urls import path, include
+from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
-    path("admin/",          admin.site.urls),
+    path("admin/", admin.site.urls),
 
     # 페이지
-    path("",         TemplateView.as_view(template_name="pages/index.html"),   name="home"),
+    path("",         TemplateView.as_view(template_name="pages/index.html"),   name="landing"),
     path("mypage/",  TemplateView.as_view(template_name="pages/mypage.html"),  name="mypage"),
     path("history/", TemplateView.as_view(template_name="pages/history.html"), name="history"),
+    path("history/", TemplateView.as_view(template_name="pages/history.html"), name="header-test"),
     path("terms/",   TemplateView.as_view(template_name="pages/terms.html"),   name="terms"),
     path("privacy/", TemplateView.as_view(template_name="pages/privacy.html"), name="privacy"),
+
+    # 임시 (팀원이 실제 뷰로 교체 예정)
+    path("login/",   TemplateView.as_view(template_name="pages/index.html"),   name="login"),
+    path("signup/",  TemplateView.as_view(template_name="pages/index.html"),   name="signup"),
 
     # API
     path("cards/",             include("apps.cards.urls")),

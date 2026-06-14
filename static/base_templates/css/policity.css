@@ -167,6 +167,7 @@ img { display: block; max-width: 100%; }
   position: relative; z-index: 10;
   max-width: var(--content-max-width); margin: 0 auto;
   padding: 38px var(--page-padding-x) 120px;
+  padding-top: 80px; 
 }
 
 .page-title {
@@ -455,6 +456,9 @@ img { display: block; max-width: 100%; }
 .mp-nav a.active i { color: var(--color-primary); }
 .mp-side .side-mascots { margin-top: 18px; display: flex; align-items: flex-end; justify-content: center; gap: 0; }
 .mp-side .side-mascots img { width: 50%; height: auto; }
+.mp-view {
+    padding-top: 90px;
+}
 
 /* ====================== speech bubble (mascot note) ====================== */
 .mascot-note {
