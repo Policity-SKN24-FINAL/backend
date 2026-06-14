@@ -1,12 +1,15 @@
+{% load static %}
 <!-- ===== detail column ===== -->
 <div class="col-lg-4" id="detailCol">
   <div class="panel-card h-100 p-0 detail-panel">
     <div class="detail-head">
-      <div class="panel-title text-center"><span class="spark">✦</span>정책 카드<span class="spark">✦</span></div>
+      <div class="panel-title text-center" id="cardPanelTitle"><span class="spark">✦</span><span id="cardPanelTitleText">정책 카드</span><span class="spark">✦</span></div>
       <div class="detail-close" id="detailClose" title="닫기">✕</div>
     </div>
 
-    <div class="detail-hero">policy illustration</div>
+    <div class="detail-hero">
+      <img id="detailHeroImg" src="" alt="카테고리 이미지" style="width:100%;height:100%;object-fit:cover;">
+    </div>
 
     <div class="detail-pad">
       <div class="detail-title" id="detailTitle">청년 월세 지원 <span class="badge2">주거</span><button
@@ -18,6 +21,7 @@
         <div class="tab active">요약</div>
         <div class="tab">상세 정보</div>
         <div class="tab">토론하기</div>
+        <div class="tab news-tab" style="display:none;">언론사별 시각</div>
         <div class="tab">출처 정보</div>
       </div>
 
@@ -242,8 +246,15 @@
         </div>
       </div>
 
+      <!-- 언론사별 시각 -->
+      <div class="tab-panel news-panel" id="tabPanel3" style="display:none;">
+        <div class="info-list" id="perspectivesList">
+          <!-- populated by JS when card type is "news" -->
+        </div>
+      </div>
+
       <!-- 출처 정보 -->
-      <div class="tab-panel" id="tabPanel3">
+      <div class="tab-panel" id="tabPanel4">
         <div class="info-list">
           <div class="info">
             <div class="ii">🔗</div>
@@ -278,3 +289,28 @@
     </div>
   </div>
 </div>
+
+<script>
+  var CATEGORY_IMAGES = {
+    1: "{% static 'assets/category_cards/jobs_card.png' %}",
+    2: "{% static 'assets/category_cards/education_card.png' %}",
+    3: "{% static 'assets/category_cards/housing_card.png' %}",
+    4: "{% static 'assets/category_cards/finance_card.png' %}",
+    5: "{% static 'assets/category_cards/welfare_card.png' %}",
+    6: "{% static 'assets/category_cards/culture_card.png' %}"
+  };
+
+  function setCardType(type, categoryId) {
+    var isNews = type === 'news';
+    document.getElementById('cardPanelTitleText').textContent = isNews ? '뉴스 카드' : '정책 카드';
+
+    var newsTab = document.querySelector('#tabs .news-tab');
+    var newsPanel = document.getElementById('tabPanel3');
+    newsTab.style.display = isNews ? '' : 'none';
+    newsPanel.style.display = isNews ? '' : 'none';
+
+    if (categoryId && CATEGORY_IMAGES[categoryId]) {
+      document.getElementById('detailHeroImg').src = CATEGORY_IMAGES[categoryId];
+    }
+  }
+</script>
