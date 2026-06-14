@@ -1,0 +1,730 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PoliCity · 마이페이지</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/quiple/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="{% static 'base_templates/css/variables.css' %}">
+<link rel="stylesheet" href="{% static 'base_templates/css/policity.css' %}">
+</head>
+<body>
+
+<!-- ===== scenery ===== -->
+<div class="scenery"><div class="sky-clouds"></div></div>
+
+<!-- ===== header ===== -->
+<header class="site-header">
+  <div class="nav-inner">
+    <a class="brand-logo" href="/"><img src="{% static 'base_templates/assets/logo.png' %}" alt="PoliCity"></a>
+    <button class="nav-toggle" aria-label="메뉴"><i class="bi bi-list"></i></button>
+    <nav class="main-nav">
+      <a class="nav-link nav-tour"    href="#"><i class="bi bi-house-door-fill"></i>도시 투어</a>
+      <div class="nav-dropdown">
+        <a class="nav-link nav-policy" href="#"><i class="bi bi-card-list"></i>정보 카드<i class="bi bi-chevron-down caret"></i></a>
+        <div class="nav-menu">
+          <a href="#"><i class="bi bi-journal-bookmark-fill"></i>정책 카드</a>
+          <a href="#"><i class="bi bi-newspaper"></i>뉴스 카드</a>
+        </div>
+      </div>
+      <a class="nav-link nav-mypage active" href="/mypage/"><i class="bi bi-person-fill"></i>마이페이지</a>
+      <a class="nav-link nav-history" href="/history/"><i class="bi bi-clock-history"></i>히스토리</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== page ===== -->
+<main class="page-wrap">
+  <div class="row g-4">
+
+    <!-- sidebar -->
+    <div class="col-lg-3" style="font-family: Pretendard">
+      <aside class="mp-side" style="margin: 80px 0px 0px;">
+        <div class="crest"><img src="{% static 'base_templates/assets/badge_p.png' %}" alt="PoliCity"></div>
+        <div class="mp-title"><span class="spark">✦</span>마이페이지<span class="spark">✦</span></div>
+        <nav class="mp-nav" id="mpNav">
+          <a href="#" class="active" data-view="profile" style="font-family: Pretendard"><i class="bi bi-person"></i>회원정보 관리</a>
+          <a href="#" data-view="withdraw" style="font-family: Pretendard"><i class="bi bi-shield-lock"></i>회원 탈퇴</a>
+          <a href="#" data-view="bookmark" style="font-family: Pretendard"><i class="bi bi-bookmark"></i>북마크</a>
+        </nav>
+      </aside>
+    </div>
+
+    <!-- content -->
+    <div class="col-lg-9">
+
+      <!-- ============ VIEW: 회원정보 관리 ============ -->
+      <section class="mp-view" data-view="profile">
+        <img class="twinkle" src="{% static 'base_templates/assets/shine.png' %}" style="top:6px; right:18%;" alt="">
+        <h1 class="page-title" style="font-weight:900; letter-spacing:1.5px; gap:12px; margin:0px; padding:2px; border-radius:0px; justify-content:center;"><span class="spark">✦</span>회원정보 관리<span class="spark">✦</span></h1>
+        <p class="page-sub" style="justify-content: center; font-family: Pretendard">회원님의 정보를 확인하고 수정할 수 있습니다.</p>
+
+        <!-- profile header -->
+        <div class="panel-card mb-4 profile-card">
+          <div class="profile-head">
+            <div class="profile-avatar">
+              <img id="profileAvatar" src="{% static 'base_templates/assets/boy.png' %}" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;">
+            </div>
+
+            <div class="name-edit" id="nameEdit">
+              <span id="displayName" class="name-text" title="클릭하여 닉네임 수정">도화
+</span>
+              <input class="name-input d-none" type="text" maxlength="12" value="정책 탐험가" aria-label="닉네임 수정">
+              <button class="name-pencil" type="button" aria-label="닉네임 수정"><i class="bi bi-pencil"></i></button>
+              <span class="name-err"></span>
+            </div>
+
+            <div class="gender-toggle" id="genderToggle">
+              <button type="button" class="active" data-gender="male"><i class="bi bi-gender-male"></i>남성</button>
+              <button type="button" data-gender="female"><i class="bi bi-gender-female"></i>여성</button>
+            </div>
+            <div class="tag mt-3"><i class="bi bi-calendar-check"></i>회원 가입일 2026.06.06</div>
+
+            <div class="d-grid gap-3 mt-4" style="width:100%;max-width:380px;">
+              <div class="form-row-card" data-field="email">
+                <span class="lbl">이메일</span>
+                <span class="val">policy.explorer@policity.kr</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- password + residence -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="panel-card h-100">
+              <h3 class="mini-title"><i class="bi bi-lock-fill"></i>비밀번호 변경</h3>
+              <div class="d-grid gap-3">
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" placeholder="현재 비밀번호를 입력하세요">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" placeholder="새 비밀번호 (8~16자, 영문/숫자/특수문자)">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" placeholder="새 비밀번호를 다시 입력하세요">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+              </div>
+              <p class="help-note" style="font-size: 11px">※ 비밀번호는 8~16자이며, 영문 대소문자/숫자/특수문자를 포함해야 합니다.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="panel-card h-100">
+              <h3 class="mini-title"><i class="bi bi-geo-alt-fill"></i>거주지 수정</h3>
+              <div class="d-grid gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <span class="field-icon-label" style="font-family: Pretendard"><i class="bi bi-building"></i>시 / 도</span>
+                  <select class="poli-select flex-fill" id="sidoSelect"></select>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                  <span class="field-icon-label" style="font-family: Pretendard"><i class="bi bi-pin-map"></i>시 / 군 / 구</span>
+                  <select class="poli-select flex-fill" id="sigunguSelect"></select>
+                </div>
+              </div>
+              <p class="help-note" style="font-size: 12px">※ 거주지는 서비스 이용에 맞는 정보 제공을 위해 사용됩니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- interests -->
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-hash"></i>관심사 키워드 수정 <span style="font-weight:600;color:var(--text-muted);font-size:var(--font-size-sm);">(최대 3개 선택)</span></h3>
+          <div class="kw-grid" id="kwGrid">
+            <div class="kw-chip" data-kw="job" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/job.png' %}" alt="">일자리<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="housing" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/housing.png' %}" alt="">주거<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="education"><img class="kwi" src="{% static 'base_templates/assets/education.png' %}" alt="">교육<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="culture"><img class="kwi" src="{% static 'base_templates/assets/culture.png' %}" alt="">문화<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="finance" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/finance.png' %}" alt="">금융<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="welfare" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/welfare.png' %}" alt="">생활복지<span class="check"><i class="bi bi-check"></i></span></div>
+          </div>
+          <p class="help-note">※ 최대 3개까지 선택할 수 있습니다.</p>
+        </div>
+
+        <div class="text-center">
+          <button class="btn-big-save" style="font-family: Pretendard"><i class="bi bi-save"></i>변경사항 저장</button>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: 회원 탈퇴 ============ -->
+      <section class="mp-view d-none" data-view="withdraw">
+        <h1 class="page-title" style="justify-content:center; gap:12px; letter-spacing:1.5px;"><span class="spark">✦</span>회원 탈퇴<span class="spark">✦</span></h1>
+        <p class="page-sub" style="justify-content:center; text-align:center;">회원 탈퇴를 진행하기 전, 아래 내용을 꼭 확인해주세요.</p>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-7">
+            <div class="warn-box h-100">
+              <div class="wt"><i class="bi bi-exclamation-triangle-fill"></i>탈퇴 시 유의사항</div>
+              <ul>
+                <li>탈퇴 시 계정에 저장된 모든 정보가 즉시 삭제됩니다.</li>
+                <li>삭제된 정보는 복구할 수 없습니다.</li>
+                <li>본인 확인을 위해 현재 비밀번호를 입력해야 합니다.</li>
+                <li>탈퇴 후 동일한 이메일 및 닉네임으로 재가입이 가능합니다.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="panel-card text-center h-100 d-flex flex-column align-items-center justify-content-center" style="border-color:#cbe2d4;">
+              <img src="{% static 'base_templates/assets/bear_warn.png' %}" alt="폴리" style="width:200px;height:auto;margin-bottom:10px;">
+              <div style="font-weight:900;color:var(--text-primary);font-size:var(--font-size-xl);">정말 떠나시나요?</div>
+              <div style="color:var(--text-muted);font-weight:600;margin-top:4px;">탈퇴 전에 다시 한 번
+확인해주세요!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-person-check-fill"></i>본인 확인</h3>
+          <label class="field-label">현재 비밀번호 입력 <span class="req">*</span></label>
+          <div class="input-with-eye" style="max-width:520px;">
+            <input type="password" class="poli-input" placeholder="현재 비밀번호를 입력해주세요.">
+            <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+          </div>
+        </div>
+
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-check2-square"></i>탈퇴 확인</h3>
+          <div class="agree-row">
+            <input type="checkbox" id="agreeWithdraw">
+            <label for="agreeWithdraw">위 안내 사항을 모두 확인하였으며, 회원 탈퇴에 동의합니다. <span class="req-tag">(필수)</span></label>
+          </div>
+        </div>
+
+        <button class="btn-big-danger"><i class="bi bi-box-arrow-right"></i>회원 탈퇴 진행</button>
+      </section>
+
+      <!-- ============ VIEW: 북마크 ============ -->
+      <section class="mp-view d-none" data-view="bookmark">
+        <h1 class="page-title" style="justify-content:center;gap:10px; letter-spacing:1.5px;"><span class="spark">✦</span>북마크<span class="spark">✦</span></h1>
+        <p class="page-sub" style="justify-content:center;text-align:center;">북마크한 카드를 선택하면 해당 카드가 열린 새로운 채팅이 시작됩니다.</p>
+
+        <div class="row g-4 mt-1">
+          <!-- list -->
+          <div class="col-lg-8">
+            <div class="panel-card">
+              <div class="bm-tabs mb-3" id="bmTabs">
+                <button class="active" data-tab="policy"><i class="bi bi-journal-bookmark-fill"></i>정책 카드</button>
+                <button data-tab="news"><i class="bi bi-newspaper"></i>뉴스 카드</button>
+              </div>
+
+              <!-- toolbar: select / delete -->
+              <div class="bm-toolbar">
+                <span class="bm-toolbar-label"><i class="bi bi-grid-fill"></i>북마크한 카드</span>
+                <button class="bm-select-btn" id="bmSelectBtn"><i class="bi bi-check2-square"></i>선택 </button>
+                <div class="bm-select-actions d-none" id="bmSelectActions">
+                  <span class="bm-count"><b id="bmSelCount">0</b>개 선택됨</span>
+                  <button class="bm-all-btn" id="bmAllBtn"><i class="bi bi-check-all"></i>전체 선택</button>
+                  <button class="btn-danger-soft" id="bmDeleteBtn"><i class="bi bi-trash3"></i>삭제</button>
+                  <button class="bm-cancel-btn" id="bmCancelBtn">취소</button>
+                </div>
+              </div>
+
+              <!-- POLICY list -->
+              <div class="bm-list" data-tab="policy">
+                <div class="d-grid gap-3 bm-grid">
+                  <label class="bm-item" data-cat="housing">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/housing.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">청년·신혼부부 주거지원 확대</div>
+                      <div class="bm-desc">청년·신혼부부의 안정적인 주거를 위해 임대료 지원 및 공공주택 공급을 확대합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.13 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="education">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/education.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">AI 인재 양성 지원 사업</div>
+                      <div class="bm-desc">미래 산업을 이끌 AI 핵심 인재 양성을 위해 교육과정과 장학금, 인턴십을 지원합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.11 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="welfare">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/welfare.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">맞춤형 돌봄 서비스 강화</div>
+                      <div class="bm-desc">아이부터 어르신까지 생애주기별 맞춤 돌봄 서비스를 확대하여 더 나은 삶을 지원합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.09 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="finance">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/finance.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">소상공인 금융 지원 확대</div>
+                      <div class="bm-desc">소상공인의 경영 안정을 위해 저금리 대출과 보증 지원을 확대합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.07 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="job">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">청년 일자리 도약 장려금</div>
+                      <div class="bm-desc">미취업 청년의 취업을 돕기 위해 채용 기업에 장려금을 지원하고 직무 교육을 연계합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.05 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="culture">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/culture.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">생활문화센터 확충 사업</div>
+                      <div class="bm-desc">지역 주민 누구나 가까운 곳에서 문화·예술을 즐길 수 있도록 생활문화센터를 늘립니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.03 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="housing">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/housing.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">신혼부부 전세자금 대출 확대</div>
+                      <div class="bm-desc">신혼부부의 주거비 부담을 덜기 위해 전세자금 대출 한도를 늘리고 금리를 우대합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.01 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="job">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">디지털 직업훈련 바우처</div>
+                      <div class="bm-desc">디지털 전환에 대응할 수 있도록 구직자에게 직업훈련 비용을 바우처로 지원합니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.05.30 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                </div>
+                <div class="bm-pager" data-pager="policy"></div>
+              </div>
+
+              <!-- NEWS list -->
+              <div class="bm-list d-none" data-tab="news">
+                <div class="d-grid gap-3 bm-grid">
+                  <label class="bm-item" data-cat="job">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">청년 일자리 예산, 내년 더 늘어난다</div>
+                      <div class="bm-desc">정부가 청년 고용 활성화를 위해 일자리 예산을 확대한다고 밝히며 여러 입장이 엇갈립니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.12 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="culture">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/culture.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">청년 문화비 소득공제 논의 본격화</div>
+                      <div class="bm-desc">공연·도서 등 문화비 소득공제 확대 방안을 두고 찬반 의견이 이어지고 있습니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.10 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="welfare">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/welfare.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">돌봄 사각지대 해소 대책 발표</div>
+                      <div class="bm-desc">정부가 1인 가구와 고령층을 위한 돌봄 사각지대 해소 대책을 내놓으며 관심이 모입니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.08 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="finance">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/finance.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">기준금리 동결… 가계 부담 영향은</div>
+                      <div class="bm-desc">한국은행이 기준금리를 동결하면서 가계 대출과 물가에 미칠 영향에 이목이 쏠립니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.06 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                  <label class="bm-item" data-cat="education">
+                    <input type="checkbox" class="bm-check">
+                    <div class="thumb"><img src="{% static 'base_templates/assets/education.png' %}" alt=""></div>
+                    <div class="bm-body">
+                      <div class="bm-title">대학 등록금 부담 완화 방안 추진</div>
+                      <div class="bm-desc">국가장학금 확대와 등록금 동결을 두고 대학가와 정부의 논의가 이어지고 있습니다.</div>
+                      <div class="bm-date"><i class="bi bi-calendar3"></i>2026.06.04 추가</div>
+                    </div>
+                    <button class="bm-mark on" type="button"><i class="bi bi-bookmark-fill"></i></button>
+                  </label>
+                </div>
+                <div class="bm-pager" data-pager="news"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- right rail -->
+          <div class="col-lg-4">
+            <div class="panel-card mb-4">
+              <h3 class="mini-title mb-3"><i class="bi bi-eye-fill"></i>선택한 카드 미리보기</h3>
+              <div class="d-flex gap-3 align-items-start mb-3">
+                <div class="thumb" style="width:78px;height:78px;border-radius:var(--border-radius-md);overflow:hidden;flex:0 0 auto;border:1px solid var(--border-color);background:linear-gradient(180deg,#eaf6ef,#d9eede);">
+                  <img id="pvCardImg" src="{% static 'base_templates/assets/housing.png' %}" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px;">
+                </div>
+                <div>
+                  <div id="pvCardTitle" style="font-weight:800;color:var(--text-primary);">청년·신혼부부 주거지원 확대</div>
+                  <div id="pvCardDesc" style="font-size:var(--font-size-sm);color:var(--text-muted);margin-top:4px;line-height:1.5;">청년·신혼부부의 안정적인 주거를 위해 임대료 지원 및 공공주택 공급을 확대합니다.</div>
+                </div>
+              </div>
+              <a href="#" class="btn-poli-outline w-100 justify-content-between" style="padding:11px 16px;">이 카드로 채팅 시작하기 <i class="bi bi-chevron-right"></i></a>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="mini-title mb-1"><i class="bi bi-diagram-3-fill"></i>북마크 클러스터</h3>
+              <p class="help-note mt-0 mb-2">분야를 누르면 담긴 카드 제목을 볼 수 있어요.</p>
+              <div class="cluster">
+                <svg viewBox="0 0 300 248" preserveAspectRatio="none">
+                  <g stroke="#cfe0d4" stroke-width="1.5" fill="none">
+                    <line x1="150" y1="124" x2="150" y2="42"></line>
+                    <line x1="150" y1="124" x2="46"  y2="80"></line>
+                    <line x1="150" y1="124" x2="254" y2="80"></line>
+                    <line x1="150" y1="124" x2="46"  y2="184"></line>
+                    <line x1="150" y1="124" x2="254" y2="184"></line>
+                    <line x1="150" y1="124" x2="150" y2="214"></line>
+                  </g>
+                </svg>
+                <div class="center"><i class="bi bi-bookmark-fill"></i></div>
+                <button class="node" data-cat="job" style="left:50%;top:4px;transform:translateX(-50%);"><img class="ni" src="{% static 'base_templates/assets/job.png' %}" alt="">일자리 <span class="cnt">2</span></button>
+                <button class="node" data-cat="housing" style="left:0;top:60px;"><img class="ni" src="{% static 'base_templates/assets/housing.png' %}" alt="">주거 <span class="cnt">2</span></button>
+                <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'base_templates/assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
+                <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'base_templates/assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
+                <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'base_templates/assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
+                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);">생활복지
+
+1</button>
+              </div>
+              <div class="cluster-cap" id="clusterCap"><span class="cap-empty"><i class="bi bi-hand-index"></i> 분야를 누르면 담긴 카드 제목이 여기에 표시돼요.</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<!-- ===== ground scene ===== -->
+<div class="ground">
+  <img class="plaza" src="{% static 'base_templates/assets/plaza_trim.png' %}" alt="">
+</div>
+
+<!-- ===== footer ===== -->
+<footer class="site-footer">
+  <div class="flinks">
+    <a href="#">서비스 소개</a><a href="#">이용약관</a><a href="#">개인정보처리방침</a>
+  </div>
+  <div class="copy">© 2026 PoliCity. All rights reserved.</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'base_templates/js/scenery.js' %}"></script>
+<script src="{% static 'base_templates/js/regions.js' %}"></script>
+<script>
+  // region cascading selects (전국 시/도 → 시/군/구)
+  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect', { sido: '서울특별시', sigungu: '강남구' });
+
+  // inline nickname edit on the profile name (click name or pencil)
+  (function () {
+    var wrap = document.getElementById('nameEdit');
+    if (!wrap) return;
+    var text = document.getElementById('displayName');
+    var input = wrap.querySelector('.name-input');
+    var pencil = wrap.querySelector('.name-pencil');
+    var err = wrap.querySelector('.name-err');
+    var icon = pencil.querySelector('i');
+
+    // sync nickname from saved value
+    try { var saved = localStorage.getItem('policity_nickname'); if (saved) { text.textContent = saved; input.value = saved; } } catch (e) {}
+
+    // 금칙어 목록 (REQ: 4개 범주 — 성적 비하/비속어, 정치인 비하, 정당명 비하, 혐오 표현)
+    // 실제 서비스에서는 서버 사전 정의 목록으로 관리. 여기서는 대표 예시만 포함.
+    var BANNED = ['시발','씨발','병신','새끼','지랄','존나','보지','자지','섹스','죽어','꺼져','애미','niga','fuck','shit','bitch'];
+    function hasBanned(v) {
+      var low = v.toLowerCase().replace(/\s+/g, '');
+      return BANNED.some(function (w) { return low.indexOf(w.toLowerCase()) !== -1; });
+    }
+
+    function validate(v) {
+      v = v.trim();
+      if (v.length < 2 || v.length > 12) return '닉네임은 2~12자여야 합니다.';
+      if (/\s/.test(v)) return '공백은 사용할 수 없습니다.';
+      if (!/^[가-힣a-zA-Z0-9]+$/.test(v)) return '한글, 영문, 숫자만 사용할 수 있습니다. (특수문자 불가)';
+      if (hasBanned(v)) return '사용할 수 없는 닉네임입니다.';
+      return '';
+    }
+    function start() {
+      wrap.classList.add('editing'); wrap.classList.remove('invalid');
+      text.classList.add('d-none'); input.classList.remove('d-none');
+      input.value = text.textContent.trim();
+      input.focus(); input.select();
+      icon.className = 'bi bi-check-lg';
+    }
+    function stop() {
+      wrap.classList.remove('editing', 'invalid');
+      text.classList.remove('d-none'); input.classList.add('d-none');
+      icon.className = 'bi bi-pencil';
+    }
+    function save() {
+      var msg = validate(input.value);
+      if (msg) { wrap.classList.add('invalid'); err.textContent = msg; input.focus(); return; }
+      text.textContent = input.value.trim();
+      try { localStorage.setItem('policity_nickname', input.value.trim()); } catch (e) {}
+      stop();
+    }
+    pencil.addEventListener('click', function () { wrap.classList.contains('editing') ? save() : start(); });
+    text.addEventListener('click', start);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); save(); }
+      if (e.key === 'Escape') { stop(); }
+    });
+    input.addEventListener('input', function () {
+      if (wrap.classList.contains('invalid') && !validate(input.value)) wrap.classList.remove('invalid');
+    });
+  })();
+
+  // gender-aware profile avatar
+  (function () {
+    var tg = document.getElementById('genderToggle');
+    var avatar = document.getElementById('profileAvatar');
+    var srcByGender = { male: 'assets/boy.png', female: 'assets/girl.png', other: 'assets/poli_profile.png' };
+    if (!tg) return;
+    tg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-gender]');
+      if (!b) return;
+      tg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      avatar.src = srcByGender[b.dataset.gender];
+    });
+  })();
+
+  // sidebar view switching
+  (function () {
+    var nav = document.getElementById('mpNav');
+    var views = document.querySelectorAll('.mp-view');
+    nav.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-view]');
+      if (!a) return;
+      e.preventDefault();
+      var v = a.dataset.view;
+      nav.querySelectorAll('a').forEach(function (n) { n.classList.toggle('active', n === a); });
+      views.forEach(function (s) { s.classList.toggle('d-none', s.dataset.view !== v); });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+
+  // interest chips (max 3)
+  (function () {
+    var grid = document.getElementById('kwGrid');
+    grid.addEventListener('click', function (e) {
+      var chip = e.target.closest('.kw-chip');
+      if (!chip) return;
+      var on = grid.querySelectorAll('.kw-chip.on');
+      if (!chip.classList.contains('on') && on.length >= 3) { chip.animate([{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:160}); return; }
+      chip.classList.toggle('on');
+    });
+  })();
+
+  // password eye toggles
+  document.querySelectorAll('.input-with-eye .eye').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = btn.parentElement.querySelector('input');
+      var icon = btn.querySelector('i');
+      if (input.type === 'password') { input.type = 'text'; icon.className = 'bi bi-eye'; }
+      else { input.type = 'password'; icon.className = 'bi bi-eye-slash'; }
+    });
+  });
+
+  // bookmark tabs
+  (function () {
+    var tabs = document.getElementById('bmTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-tab]');
+      if (!b) return;
+      var t = b.dataset.tab;
+      tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.bm-list').forEach(function (l) { l.classList.toggle('d-none', l.dataset.tab !== t); });
+    });
+  })();
+
+  // bookmark toggle (save/unsave)
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest('.bm-mark');
+    if (!m) return;
+    e.preventDefault();
+    m.classList.toggle('on');
+    m.querySelector('i').className = m.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
+  });
+
+  // bookmark cluster nodes → show the titles of cards in that category (titles only)
+  (function () {
+    var rows = document.querySelectorAll('.cluster .node');
+    var cap = document.getElementById('clusterCap');
+    if (!rows.length || !cap) return;
+    var LABEL = { job:'일자리', housing:'주거', education:'교육', finance:'금융', culture:'문화', welfare:'생활복지' };
+    rows.forEach(function (row) {
+      row.addEventListener('click', function () {
+        var cat = row.dataset.cat;
+        rows.forEach(function (r) { r.classList.toggle('active', r === row); });
+        // collect unique card titles of this category across both lists
+        var titles = [];
+        document.querySelectorAll('.bm-item[data-cat="' + cat + '"] .bm-title').forEach(function (t) {
+          var v = t.textContent.trim();
+          if (titles.indexOf(v) === -1) titles.push(v);
+        });
+        if (!titles.length) {
+          cap.innerHTML = '<span class="cap-empty">이 분야에 담긴 카드가 없어요.</span>';
+          return;
+        }
+        cap.innerHTML = '<div class="cap-head"><b>' + (LABEL[cat] || '') + '</b> · ' + titles.length + '건</div>' +
+          '<ul class="cap-list">' + titles.map(function (t) {
+            return '<li><i class="bi bi-dot"></i>' + t + '</li>';
+          }).join('') + '</ul>';
+      });
+    });
+  })();
+
+  // bookmark pagination (per list, 4 per page)
+  var PAGE_SIZE = 4;
+  function paginate(list) {
+    var grid = list.querySelector('.bm-grid');
+    var items = Array.prototype.slice.call(grid.querySelectorAll('.bm-item'));
+    var pager = list.querySelector('.bm-pager');
+    var pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+    if (list._page == null || list._page >= pages) list._page = 0;
+
+    function render() {
+      items.forEach(function (it, i) {
+        var p = Math.floor(i / PAGE_SIZE);
+        it.classList.toggle('d-none', p !== list._page);
+      });
+      pager.innerHTML = '';
+      if (pages <= 1) return;
+      var prev = document.createElement('button');
+      prev.innerHTML = '<i class="bi bi-chevron-left"></i>';
+      prev.disabled = list._page === 0;
+      prev.addEventListener('click', function () { list._page--; render(); });
+      pager.appendChild(prev);
+      for (var p = 0; p < pages; p++) (function (p) {
+        var b = document.createElement('button');
+        b.textContent = (p + 1);
+        b.className = p === list._page ? 'active' : '';
+        b.addEventListener('click', function () { list._page = p; render(); });
+        pager.appendChild(b);
+      })(p);
+      var next = document.createElement('button');
+      next.innerHTML = '<i class="bi bi-chevron-right"></i>';
+      next.disabled = list._page === pages - 1;
+      next.addEventListener('click', function () { list._page++; render(); });
+      pager.appendChild(next);
+    }
+    list._renderPager = render;
+    render();
+  }
+  document.querySelectorAll('.bm-list').forEach(paginate);
+
+  // bookmark card click → update "선택한 카드 미리보기"
+  (function () {
+    var pvImg = document.getElementById('pvCardImg');
+    var pvTitle = document.getElementById('pvCardTitle');
+    var pvDesc = document.getElementById('pvCardDesc');
+    if (!pvImg) return;
+    document.querySelectorAll('.bm-list').forEach(function (list) {
+      list.addEventListener('click', function (e) {
+        if (list.classList.contains('selecting')) return;       // select mode → checkbox, not preview
+        if (e.target.closest('.bm-mark') || e.target.closest('.bm-check')) return;
+        var item = e.target.closest('.bm-item');
+        if (!item) return;
+        e.preventDefault();
+        var img = item.querySelector('.thumb img');
+        var title = item.querySelector('.bm-title');
+        var desc = item.querySelector('.bm-desc');
+        if (img) pvImg.src = img.getAttribute('src');
+        if (title) pvTitle.textContent = title.textContent;
+        if (desc) pvDesc.textContent = desc.textContent;
+        list.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('previewing'); });
+        item.classList.add('previewing');
+      });
+    });
+  })();
+
+  // bookmark select & delete
+  (function () {
+    var selectBtn = document.getElementById('bmSelectBtn');
+    var actions = document.getElementById('bmSelectActions');
+    var countEl = document.getElementById('bmSelCount');
+    var allBtn = document.getElementById('bmAllBtn');
+    var delBtn = document.getElementById('bmDeleteBtn');
+    var cancelBtn = document.getElementById('bmCancelBtn');
+    if (!selectBtn) return;
+    var selecting = false;
+
+    function visibleList() {
+      return document.querySelector('.bm-list:not(.d-none)');
+    }
+    function updateCount() {
+      var n = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked').length;
+      countEl.textContent = n;
+    }
+    function setMode(on) {
+      selecting = on;
+      selectBtn.classList.toggle('d-none', on);
+      actions.classList.toggle('d-none', !on);
+      document.querySelectorAll('.bm-list').forEach(function (l) { l.classList.toggle('selecting', on); });
+      if (!on) {
+        document.querySelectorAll('.bm-check').forEach(function (c) { c.checked = false; });
+        document.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('checked'); });
+      }
+      updateCount();
+    }
+    selectBtn.addEventListener('click', function () { setMode(true); });
+    cancelBtn.addEventListener('click', function () { setMode(false); });
+
+    // toggle checkbox by clicking the card (in select mode)
+    document.addEventListener('click', function (e) {
+      if (!selecting) return;
+      var item = e.target.closest('.bm-item');
+      if (!item || item.closest('.bm-list').classList.contains('d-none')) return;
+      var chk = item.querySelector('.bm-check');
+      if (e.target !== chk) { e.preventDefault(); chk.checked = !chk.checked; }
+      item.classList.toggle('checked', chk.checked);
+      updateCount();
+    });
+
+    allBtn.addEventListener('click', function () {
+      var list = visibleList();
+      var boxes = list.querySelectorAll('.bm-item:not(.d-none) .bm-check');
+      var allOn = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !allOn; b.closest('.bm-item').classList.toggle('checked', !allOn); });
+      updateCount();
+    });
+
+    delBtn.addEventListener('click', function () {
+      var checked = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked');
+      if (!checked.length) { alert('삭제할 카드를 선택해주세요.'); return; }
+      if (!confirm(checked.length + '개의 북마크를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.')) return;
+      var list = visibleList();
+      checked.forEach(function (c) { c.closest('.bm-item').remove(); });
+      if (list._renderPager) { paginate(list); }
+      setMode(false);
+    });
+  })();
+</script>
+</body>
+</html>
