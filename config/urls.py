@@ -9,6 +9,7 @@ def page(tpl):
 urlpatterns = [
     path("admin/", admin.site.urls),
 
+
     # Pages — defined before API includes to avoid prefix conflicts
     path("",                    page("pages/landing.html"),          name="landing"),
     path("login/",              page("pages/login.html"),            name="page-login"),
@@ -32,7 +33,6 @@ urlpatterns = [
     path("api/debates/",    include("apps.debates.urls")),
     path("member/",         include("apps.users.urls")),
     path("api/chatbots/",   include("apps.chatbots.urls")),
-
     path("api/token/",         TokenObtainPairView.as_view(), name="token_obtain"),
     path("api/token/refresh/", TokenRefreshView.as_view(),    name="token_refresh"),
 
