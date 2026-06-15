@@ -9,7 +9,8 @@
         </div>
 
         <div class="detail-hero">
-            <img id="detailHeroImg" src="" alt="카테고리 이미지" style="width:100%;height:100%;object-fit:cover;">
+            <img id="detailHeroImg" src="{% static 'assets/category_cards/주거.png' %}" alt="카테고리 이미지"
+                style="width:100%;height:100%;object-fit:cover;">
         </div>
 
         <div class="detail-pad">
@@ -307,15 +308,15 @@
 
 <script>
     var CATEGORY_IMAGES = {
-        1: "{% static 'assets/category_cards/jobs_card.png' %}",
-        2: "{% static 'assets/category_cards/education_card.png' %}",
-        3: "{% static 'assets/category_cards/housing_card.png' %}",
-        4: "{% static 'assets/category_cards/finance_card.png' %}",
-        5: "{% static 'assets/category_cards/welfare_card.png' %}",
-        6: "{% static 'assets/category_cards/culture_card.png' %}"
+        '일자리': "{% static 'assets/category_cards/일자리.png' %}",
+        '교육': "{% static 'assets/category_cards/교육.png' %}",
+        '주거': "{% static 'assets/category_cards/주거.png' %}",
+        '금융': "{% static 'assets/category_cards/금융.png' %}",
+        '생활복지': "{% static 'assets/category_cards/생활복지.png' %}",
+        '문화': "{% static 'assets/category_cards/문화.png' %}"
     };
 
-    function setCardType(type, categoryId) {
+    function setCardType(type, category) {
         var isNews = type === 'news';
         document.getElementById('cardPanelTitleText').textContent = isNews ? '뉴스 카드' : '정책 카드';
 
@@ -324,8 +325,9 @@
         newsTab.style.display = isNews ? '' : 'none';
         newsPanel.style.display = isNews ? '' : 'none';
 
-        if (categoryId && CATEGORY_IMAGES[categoryId]) {
-            document.getElementById('detailHeroImg').src = CATEGORY_IMAGES[categoryId];
+        var cat = category || document.querySelector('.badge2') && document.querySelector('.badge2').textContent.trim();
+        if (cat && CATEGORY_IMAGES[cat]) {
+            document.getElementById('detailHeroImg').src = CATEGORY_IMAGES[cat];
         }
     }
 </script>
