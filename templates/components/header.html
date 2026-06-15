@@ -21,24 +21,10 @@
         도시 투어
       </a>
 
-      <div class="nav-dropdown">
-        <a class="nav-link nav-policy" href="#">
-          <i class="bi bi-card-list"></i>
-          정보 카드
-          <i class="bi bi-chevron-down caret"></i>
-        </a>
-
-        <div class="nav-menu">
-          <a href="{% url 'page-policy-card' %}">
-            <i class="bi bi-journal-bookmark-fill"></i>
-            정책 카드
-          </a>
-          <a href="{% url 'page-news-card' %}">
-            <i class="bi bi-newspaper"></i>
-            뉴스 카드
-          </a>
-        </div>
-      </div>
+      <a class="nav-link nav-policy" href="#">
+        <i class="bi bi-card-list"></i>
+        정보 카드
+      </a>
 
       <a class="nav-link nav-mypage" href="{% url 'page-mypage-profile' %}">
         <i class="bi bi-person-fill"></i>
