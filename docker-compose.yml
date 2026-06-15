@@ -9,10 +9,12 @@ services:
       - media_volume:/app/media
     expose:
       - "8000"
+    # command: >
+    #   sh -c "python manage.py migrate --fake-initial &&
+    #      gunicorn config.wsgi:application --config gunicorn.conf.py"
     command: >
       sh -c "python manage.py migrate --fake-initial &&
-         gunicorn config.wsgi:application --config gunicorn.conf.py"
-
+         gunicorn config.asgi:application --config gunicorn.conf.py"
   nginx:
     image: nginx:1.25-alpine
     restart: always

@@ -1,0 +1,819 @@
+/* ===================================================
+   Debate Page — debate.css
+   Bootstrap 5.3 + custom stage layout
+   =================================================== */
+
+.jua { font-family: 'Jua', sans-serif; }
+
+/* ── Wrapper ─────────────────────────────────────── */
+.debate-page-wrap {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #dfeee4, #eef3ee);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Main / Stage ────────────────────────────────── */
+.debate-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--header-height, 82px) + 20px) 16px 26px;
+}
+
+.debate-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  aspect-ratio: 118 / 82;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #87ceeb;
+  box-shadow: 0 18px 50px rgba(40, 80, 60, .18);
+  border: 1px solid #d6e6da;
+}
+
+/* ── Background image ────────────────────────────── */
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: 59% top;
+  z-index: 1;
+}
+
+/* ── Skyline / Clouds (레거시, 숨김) ─────────────── */
+.stage-skyline,
+.stage-cloud { display: none; }
+
+/* ── Title ───────────────────────────────────────── */
+.stage-title {
+  position: absolute;
+  top: 3%; left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 6;
+  width: 90%;
+  font-size: clamp(22px, 3.4vw, 40px);
+  color: #2b3a36;
+  letter-spacing: .5px;
+  text-shadow: 0 2px 0 #fff;
+  white-space: nowrap;
+}
+.stage-title-star { color: #36b07f; }
+
+/* ── Mode / Round badges ─────────────────────────── */
+.stage-badges {
+  position: absolute;
+  top: 13%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.stage-mode-badge {
+  background: #fff;
+  border: 2px solid #bfe3cf;
+  color: #1f7a52;
+  font-weight: 700;
+  padding: 6px 22px;
+  border-radius: 30px;
+  font-size: clamp(14px, 1.5vw, 18px);
+  box-shadow: 0 4px 10px rgba(40, 90, 60, .12);
+}
+.stage-round-badges { display: flex; gap: 9px; }
+.stage-round-badge {
+  background: #f3f8f2;
+  border: 1.5px solid #d2e4d6;
+  color: #3a6b50;
+  font-weight: 600;
+  padding: 4px 15px;
+  border-radius: 20px;
+  font-size: clamp(12px, 1.25vw, 15px);
+  white-space: nowrap;
+}
+
+/* ── User stance badges (top-left) ───────────────── */
+.stage-user-badges {
+  position: absolute;
+  top: 7%; left: 1.6%;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.stage-user-badge {
+  background: #fff;
+  border: 1.5px solid #cfe4d5;
+  border-radius: 14px;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #33614a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .06);
+}
+
+/* ── City Hall (배경 이미지에 포함됨, 숨김) ─────── */
+.stage-city-hall { display: none; }
+
+/* ── Speech Bubbles ──────────────────────────────── */
+.stage-bubble {
+  position: absolute;
+  bottom: 48%;          /* 캐릭터 top:53% 바로 위에서 시작해 위로 자람 */
+  width: 27.5%;
+  z-index: 8;
+  background: #fff;
+  border-radius: 20px;
+  padding: 13px 15px;
+  /* 말풍선이 위로 너무 자라서 제목(top:3%)을 덮지 않도록 제한 */
+  max-height: 37%;      /* 52%(bottom) - 37%(max) = top:15% — 배지/제목 위 공간 확보 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.stage-bubble-left {
+  left: 1.6%;
+  border: 2.5px solid #bfe3cf;
+  box-shadow: 0 8px 20px rgba(30, 90, 60, .14);
+}
+.stage-bubble-right {
+  right: 1.6%;
+  border: 2.5px solid #f1cdc9;
+  box-shadow: 0 8px 20px rgba(120, 40, 40, .12);
+}
+
+.bubble-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.bubble-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.stage-bubble-left  .bubble-avatar { border: 2.5px solid #cfe9d8; background: #eef6f0; }
+.stage-bubble-right .bubble-avatar { border: 2.5px solid #f3d4d0; background: #fbeeed; }
+
+.bubble-name-row { display: flex; align-items: center; gap: 7px; }
+.bubble-name { font-size: 17px; }
+.stage-bubble-left  .bubble-name { color: #1f7a52; }
+.stage-bubble-right .bubble-name { color: #c0392b; }
+
+.bubble-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px; height: 19px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.bubble-badge-pro { border: 2.5px solid #2f9f6b; color: #2f9f6b; }
+.bubble-badge-con { border: 2.5px solid #d6493d; color: #d6493d; }
+
+.bubble-role { font-size: 11.5px; font-weight: 600; }
+.stage-bubble-left  .bubble-role { color: #6f9a82; }
+.stage-bubble-right .bubble-role { color: #b58982; }
+
+.bubble-content {
+  font-size: clamp(12px, 1.2vw, 14px);
+  line-height: 1.62;
+  color: #3a463f;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0; /* flex overflow 필수 */
+}
+.bubble-content::-webkit-scrollbar { width: 3px; }
+.bubble-content::-webkit-scrollbar-thumb { background: #d6e2d8; border-radius: 3px; }
+.bubble-content p { margin: 0 0 7px; }
+.bubble-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8a948c;
+  font-size: 13px;
+}
+.bubble-spinner {
+  width: 14px; height: 14px;
+  border: 2px solid #ddd;
+  border-top-color: #2f8f6b;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  flex-shrink: 0;
+}
+
+.bubble-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* ── Poli ────────────────────────────────────────── */
+.stage-poli {
+  position: absolute;
+  top: 40%; left: 50%;
+  width: 19%;
+  z-index: 4;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
+  animation: floaty-poli 5.5s ease-in-out infinite;
+}
+.stage-poli-final {
+  position: absolute;
+  top: 21%; left: 50%;
+  width: 15%;
+  z-index: 4;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
+  animation: floaty-poli 5.5s ease-in-out infinite;
+}
+
+/* ── Side Characters ─────────────────────────────── */
+.stage-char {
+  position: absolute;
+  top: 53%;
+  width: 23%;
+  z-index: 5;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
+}
+/*
+  픽셀 분석: chani canvas fill=64.7%(하단 30.1% 여백) / me_o=82.7% / bani=90.9% / me_x=85.8%
+  발 위치 공식: char_bottom = top% + bottom_fraction × css_width × (canvas_ratio / stage_ratio)
+  기준(me_o@19%): 발 71.2% / chani 발 71.2% 맞추려면 25% 필요 → 별도 클래스
+  Final(bani@18%): 발 57.0% / me_o@15%: 56.4% / chani@20%: 56.6%
+*/
+.stage-char-left  { left: 2.5%; width: 19%; }   /* me_o (canvas fill 82.7%) */
+.stage-char-chani { left: 2.5%; width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
+.stage-char-right { right: 2.5%; }              /* bani/me_x: 23% 기본값 */
+
+.stage-char-final {
+  position: absolute;
+  top: 53%;  /* 일반 뷰와 동일 위치 */
+  width: 23%;
+  z-index: 8;  /* final-card(7) 위에 렌더 → 캐릭터가 카드 앞에 보임 */
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
+}
+.stage-char-left-final  { left: 2.5%; width: 19%; }  /* me_o final — 일반 뷰와 동일 */
+.stage-char-chani-final { left: 2.5%; width: 25%; }  /* chani final — 일반 뷰와 동일 */
+.stage-char-right-final { right: 2.5%; }              /* bani/me_x: 23% 기본값 */
+
+/* ── Poli Summary Card (mid-debate) ──────────────── */
+.stage-summary-card {
+  position: absolute;
+  top: 60%; left: 50%;
+  transform: translateX(-50%);
+  width: 40%;
+  z-index: 6;
+  background: rgba(255, 255, 255, .96);
+  border: 2px solid #cfe6d6;
+  border-radius: 20px;
+  box-shadow: 0 10px 26px rgba(30, 80, 55, .18);
+  overflow: hidden;
+  backdrop-filter: blur(2px);
+}
+.stage-summary-header {
+  text-align: center;
+  background: #2f8f6b;
+  color: #fff;
+  padding: 7px;
+  border-radius: 18px 18px 0 0;
+  font-size: clamp(13px, 1.4vw, 17px);
+}
+.stage-summary-body {
+  padding: 11px 16px 0;
+  font-size: clamp(11px, 1.12vw, 13px);
+  line-height: 1.55;
+  color: #3a463f;
+}
+
+/* ── Action Bar ──────────────────────────────────── */
+.stage-action-bar {
+  position: absolute;
+  bottom: 9.5%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  gap: 11px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ── Input Bar ───────────────────────────────────── */
+.stage-input-bar {
+  position: absolute;
+  bottom: 2.5%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: 62%;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid #d6e2d8;
+  border-radius: 16px;
+  padding: 7px 7px 7px 18px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .08);
+}
+.stage-input {
+  flex: 1;
+  border: none;
+  font-size: 15px;
+  color: #3a463f;
+  background: transparent;
+  font-family: 'Noto Sans KR', sans-serif;
+  outline: none;
+}
+.stage-input::placeholder { color: #b0bcb5; }
+
+/* ── Final Card ──────────────────────────────────── */
+.final-card {
+  position: absolute;
+  top: 37%; left: 50%;
+  transform: translateX(-50%);
+  width: 55%;
+  z-index: 7;
+  background: rgba(255, 255, 255, .97);
+  border: 2px solid #cfe6d6;
+  border-radius: 24px;
+  box-shadow: 0 14px 34px rgba(30, 80, 55, .22);
+  overflow: hidden;
+  animation: popc .38s ease both;
+}
+.final-card-header {
+  text-align: center;
+  background: #2f8f6b;
+  color: #fff;
+  padding: 9px;
+  font-size: clamp(15px, 1.7vw, 20px);
+}
+.final-card-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 26px;
+  padding: 16px 24px 20px;
+  font-size: clamp(11px, 1.1vw, 13.5px);
+  line-height: 1.5;
+}
+.final-col-title {
+  font-size: clamp(13px, 1.4vw, 15px);
+  margin-bottom: 7px;
+}
+.final-col-subtitle {
+  font-size: clamp(12px, 1.3vw, 14px);
+  margin: 8px 0 7px;
+}
+.final-list {
+  margin: 0 0 10px;
+  padding-left: 17px;
+  color: #3a463f;
+}
+.final-list li { margin-bottom: 4px; }
+
+.final-action-bar {
+  position: absolute;
+  bottom: 2.5%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  gap: 14px;
+}
+
+/* ── Final view 캐릭터 요약 버블 ─────────────────── */
+.final-sum-bubble {
+  position: absolute; top: 23%; width: 22%; z-index: 9;
+  background: #fff; border-radius: 16px; padding: 9px 12px;
+  animation: pop .35s ease both;
+}
+.final-sum-bubble-left  { left: 1.6%;  border: 2px solid #bfe3cf; box-shadow: 0 5px 14px rgba(30,90,60,.13); }
+.final-sum-bubble-right { right: 1.6%; border: 2px solid #f1cdc9; box-shadow: 0 5px 14px rgba(120,40,40,.10); }
+.final-sum-header {
+  display: flex; align-items: center; gap: 5px;
+  margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px solid #eef3ee;
+}
+.final-sum-av   { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.final-sum-name { font-size: 14px; }
+.final-sum-role { font-size: 10.5px; color: #8a948c; margin-left: auto; white-space: nowrap; }
+.final-sum-text { font-size: clamp(10px, 1vw, 12px); color: #3a463f; line-height: 1.5; }
+
+/* ── Final card 4섹션 그리드 ─────────────────────── */
+.final-card-body-4 { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+.f4-sec {
+  padding: 10px 13px;
+  font-size: clamp(10px, 1.05vw, 12.5px); line-height: 1.5; color: #3a463f;
+}
+.f4-sec-pro      { border-right: 1px solid #e6ece8; border-bottom: 1px solid #e6ece8; }
+.f4-sec-con      { border-bottom: 1px solid #e6ece8; }
+.f4-sec-rebuttal { border-right: 1px solid #e6ece8; }
+.f4-title { font-size: clamp(11px, 1.2vw, 13.5px); margin-bottom: 6px; font-weight: 700; }
+.f4-sec-pro      .f4-title { color: #1f7a52; }
+.f4-sec-con      .f4-title { color: #c0392b; }
+.f4-sec-rebuttal .f4-title { color: #2e6e52; }
+.f4-sec-issues   .f4-title { color: #2e6e52; }
+.f4-list { margin: 0; padding-left: 14px; }
+.f4-list li { margin-bottom: 3px; }
+.f4-rebuttal { margin-bottom: 7px; }
+.f4-rb-tag {
+  display: inline-block; border-radius: 8px;
+  padding: 2px 7px; font-size: 10px; font-weight: 700; margin-bottom: 3px;
+}
+.f4-rb-pro { background: #eef8f0; color: #1f7a52; border: 1px solid #bfe3cf; }
+.f4-rb-con { background: #fef2f0; color: #c0392b; border: 1px solid #f3cbc7; }
+.f4-rebuttal p { margin: 0; font-size: clamp(10px, 1vw, 12px); }
+.f4-issue { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 5px; }
+.f4-issue-tag {
+  flex-shrink: 0; background: #f3f8f2; border: 1px solid #d2e4d6;
+  color: #3a6b50; border-radius: 7px; padding: 2px 6px;
+  font-size: 10px; font-weight: 600; white-space: nowrap;
+}
+.f4-issue span:last-child { font-size: clamp(10px, .95vw, 11.5px); }
+
+/* ── 주장 다지기 보드 이미지 레이아웃 ──────────────── */
+.stage-poli-debate {
+  position: absolute;
+  top: 25%; left: 50%;
+  transform: translateX(-50%);
+  width: 25%; z-index: 4;  /* z-index:4 → 게시판(6) 뒤로 */
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.13));
+}
+.final-board-wrap {
+  position: absolute;
+  top: 43%; left: 50%;
+  transform: translateX(-50%);
+  width: 42%; z-index: 6;
+  /* PNG 자체가 투명 배경이므로 clip-path 불필요 */
+}
+.final-board-img { width: 100%; display: block; }
+.fb-content { position: absolute; inset: 0; }
+.fb-sec {
+  position: absolute; overflow: hidden;
+  font-size: clamp(7.5px, 0.72vw, 9.5px);
+  line-height: 1.4; color: #3a463f;
+  padding: 2px 4px;
+}
+.fb-tl { left: 5.5%;  top: 25%; width: 42%; height: 26%; }
+.fb-tr { left: 51%;   top: 25%; width: 42%; height: 26%; }
+.fb-bl { left: 5.5%;  top: 63%; width: 42%; height: 26%; }
+.fb-br { left: 51%;   top: 63%; width: 42%; height: 26%; }
+.fb-sec .f4-list     { margin: 0; padding-left: 10px; }
+.fb-sec .f4-list li  { margin-bottom: 1px; }
+.fb-sec .f4-rebuttal { margin-bottom: 4px; }
+.fb-sec .f4-rebuttal p { margin: 1px 0 2px; font-size: inherit; }
+.fb-sec .f4-rb-tag   { font-size: 8px; padding: 1px 5px; margin-bottom: 1px; }
+.fb-sec .f4-issue    { margin-bottom: 2px; gap: 4px; }
+.fb-sec .f4-issue-tag { font-size: 8px; padding: 1px 4px; }
+.fb-sec .f4-issue span:last-child { font-size: inherit; }
+.fb-sec .f4-title    { display: none; }
+
+/* ── Intro Overlay ───────────────────────────────── */
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  background: rgba(28, 48, 40, .5);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.intro-card {
+  width: min(560px, 86%);
+  background: #fff;
+  border-radius: 26px;
+  padding: 30px 30px 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+  text-align: center;
+  animation: pop .35s ease both;
+}
+.intro-poli {
+  width: 96px;
+  margin: -78px auto 4px;
+  display: block;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .15));
+}
+.intro-title { font-size: 26px; color: #2b3a36; }
+.intro-topic { color: #6b756e; font-size: 14px; margin: 6px 0 20px; }
+.intro-options { display: flex; flex-direction: column; gap: 12px; }
+
+.intro-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  text-align: left !important;
+  border-radius: 18px !important;
+  padding: 15px 18px !important;
+  width: 100% !important;
+  cursor: pointer !important;
+  border: 2px solid !important;
+  background: none !important;
+  transition: filter .15s;
+}
+.intro-btn:hover { filter: brightness(.96); }
+.intro-btn-aiai { border-color: #cfe6d6 !important; background: #f3f8f2 !important; }
+.intro-btn-pro  { border-color: #bfe3cf !important; background: #f2f8f3 !important; }
+.intro-btn-con  { border-color: #f1cdc9 !important; background: #fbf3f2 !important; }
+
+.intro-btn-icon { font-size: 30px; flex-shrink: 0; }
+.intro-avatars { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.intro-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: top; }
+.intro-avatar-chani { border: 2px solid #bfe3cf; background: #eef6f0; }
+.intro-avatar-bani  { border: 2px solid #f3d4d0; background: #fbeeed; }
+.intro-vs { font-size: 11px; font-weight: 800; color: #6b9e80; letter-spacing: -0.5px; }
+.intro-btn-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.intro-btn-circle-pro { border: 3px solid #2f9f6b; color: #2f9f6b; }
+.intro-btn-circle-con { border: 3px solid #d6493d; color: #d6493d; }
+
+.intro-btn-label b.pro  { font-size: 18px; color: #1f7a52; }
+.intro-btn-label b.con  { font-size: 18px; color: #c0392b; }
+.intro-btn-label small  { font-size: 13px; color: #6b756e; display: block; margin-top: 2px; }
+
+/* ── Buttons ─────────────────────────────────────── */
+.btn-debate-primary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #2f8f6b;
+  color: #fff !important;
+  border: none;
+  border-radius: 14px;
+  padding: 11px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(47, 143, 107, .35);
+  white-space: nowrap;
+}
+.btn-debate-primary:hover { background: #267a5c; }
+
+.btn-debate-secondary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fff;
+  color: #3a463f !important;
+  border: 1.5px solid #cdddd2;
+  border-radius: 14px;
+  padding: 11px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-debate-secondary:hover { background: #f3f8f4; }
+
+.btn-debate-organize {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #f6ecd0;
+  color: #8a6d28 !important;
+  border: 1.5px solid #ecd9a4;
+  border-radius: 14px;
+  padding: 11px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-debate-organize:hover { background: #f0e0b0; }
+
+.btn-debate-ask {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #f9dedb;
+  color: #b4564b !important;
+  border: 1.5px solid #f0c8c3;
+  border-radius: 14px;
+  padding: 11px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-debate-ask:hover { background: #f5ccc7; }
+
+.btn-debate-send {
+  width: 44px; height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 12px;
+  background: #2f8f6b;
+  color: #fff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-debate-send:hover { background: #267a5c; }
+
+.btn-debate-source {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #f2f8f3;
+  border: 1.5px solid #cfe2d4;
+  color: #3a6b50;
+  border-radius: 10px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-debate-source-con {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #fbf2f1;
+  border: 1.5px solid #f0d2ce;
+  color: #b4564b;
+  border-radius: 10px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ── Stage Side Buttons (below Poli) ────────────── */
+.stage-side-btns {
+  position: absolute;
+  top: 75%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+.btn-stage-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  color: #3a463f;
+  border: 1.5px solid #d0ddd5;
+  border-radius: 14px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .13);
+  white-space: nowrap;
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: background .15s, box-shadow .15s;
+}
+.btn-stage-side:hover {
+  background: #f3f8f4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+}
+
+/* ── Memo Panel ──────────────────────────────────── */
+.memo-panel {
+  position: fixed;
+  top: 0; right: 0;
+  height: 100vh;
+  width: 360px;
+  max-width: 88vw;
+  background: #fff;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, .18);
+  z-index: 250; /* above site-header(200), below modals(300) */
+  display: flex;
+  flex-direction: column;
+  transform: translateX(105%);
+  transition: transform .32s cubic-bezier(.4, 0, .2, 1);
+}
+.memo-panel.open { transform: translateX(0); }
+
+.memo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid #eef3ee;
+}
+.memo-title { font-size: 22px; color: #2b3a36; }
+.memo-close-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  color: #8a948c;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.memo-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.memo-body::-webkit-scrollbar { width: 4px; }
+.memo-body::-webkit-scrollbar-thumb { background: #d6e2d8; border-radius: 4px; }
+
+.memo-section { display: flex; flex-direction: column; gap: 8px; }
+.memo-label {
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.memo-label-pro   { color: #1e5c32; }
+.memo-label-con   { color: #c0392b; }
+.memo-label-check { color: #555; }
+
+.memo-textarea {
+  width: 100%;
+  min-height: 120px;
+  border: 1.5px solid #d6e2d8;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #3a463f;
+  resize: vertical;
+  font-family: 'Noto Sans KR', sans-serif;
+  outline: none;
+  transition: border-color .2s;
+}
+.memo-textarea:focus { border-color: #2f8f6b; }
+.memo-textarea::placeholder { color: #b0bcb5; }
+
+/* ── Modal overrides ─────────────────────────────── */
+.debate-modal .modal-content {
+  border: none;
+  border-radius: 22px;
+  overflow: hidden;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.debate-modal .modal-header { border: none; padding: 16px 22px; }
+.debate-modal .modal-footer { border: none; padding: 6px 22px 18px; }
+.debate-modal .modal-body   { padding: 22px; }
+
+.modal-header-pro    { background: #2f8f6b; color: #fff; }
+.modal-header-record { background: #3b6bd6; color: #fff; }
+.modal-header-ask    { background: #c45a4e; color: #fff; }
+
+.debate-textarea {
+  width: 100%;
+  min-height: 110px;
+  border: 1.5px solid #d6e2d8;
+  border-radius: 14px;
+  padding: 13px;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  font-family: 'Noto Sans KR', sans-serif;
+  outline: none;
+}
+.debate-textarea:focus { border-color: #2f8f6b; }
+
+.record-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1.5px solid #e6ece8;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.record-empty { text-align: center; color: #8a948c; padding: 30px 20px; font-size: 14px; }
+
+/* ── Animations ──────────────────────────────────── */
+@keyframes floaty-center {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%       { transform: translateX(-50%) translateY(-7px); }
+}
+@keyframes floaty-poli {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%       { transform: translateX(-50%) translateY(-6px); }
+}
+@keyframes pop {
+  0%   { transform: scale(.96); opacity: 0; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+@keyframes popc {
+  0%   { transform: translateX(-50%) scale(.97); opacity: 0; }
+  100% { transform: translateX(-50%) scale(1);   opacity: 1; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.pop  { animation: pop  .35s ease both; }
+.popc { animation: popc .38s ease both; }
