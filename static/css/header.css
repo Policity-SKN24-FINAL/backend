@@ -275,7 +275,7 @@
 }
 
 .nav-policy i {
-  color: var(--nav-policy-color, #1565c0);
+  color: var(--nav-policy-color, #1e5c32);
 }
 
 .nav-mypage i {
@@ -499,4 +499,14 @@
   .brand-logo img {
     height: 36px;
   }
+}
+
+/* 추천받기 아이콘 */
+.nav-recommend i {
+  color: var(--color-primary, #1e5c32);
+}
+ 
+/* 정보카드 아이콘 */
+.nav-policy i {
+  color: var(--color-primary, #1e5c32);
 }
