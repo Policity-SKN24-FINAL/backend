@@ -27,6 +27,8 @@ urlpatterns = [
     path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
     path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
+    path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
+    path("chat/",              page("pages/card_chatbot.html"),     name="page-chatbot"),
 
     # ── API routes ────────────────────────────────────────────────────────────
     path("cards/",          include("apps.cards.urls")),
