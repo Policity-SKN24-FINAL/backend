@@ -77,6 +77,12 @@
           </div>
         </div>
 
+        <!-- Polly 질문 알림 말풍선 -->
+        <div id="pollyQBubble" class="polly-q-bubble" style="display:none;">
+          <div class="polly-q-header">아주 좋은 질문이 들어왔어요!</div>
+          <div class="polly-q-text" id="pollyQText"></div>
+        </div>
+
         <!-- Poli -->
         <img src="{% static 'assets/images/poli.png' %}" class="stage-poli" alt="폴리">
 
@@ -101,11 +107,9 @@
           <button type="button" class="btn-debate-primary" id="btnNext" onclick="sendAction('next')">▶ 다음 단계</button>
           <button type="button" class="btn-debate-secondary" id="btnExtra" onclick="sendAction('extra')">💬 추가 토론</button>
           <button type="button" class="btn-debate-ask" id="btnAskPro"
-                  data-bs-toggle="modal" data-bs-target="#askModal"
-                  onclick="setAskTarget('pro')">🐾 찬이에게 질문</button>
+                  onclick="openAskModal('pro')">🐾 찬이에게 질문</button>
           <button type="button" class="btn-debate-ask" id="btnAskCon"
-                  data-bs-toggle="modal" data-bs-target="#askModal"
-                  onclick="setAskTarget('con')">✕ 반이에게 질문</button>
+                  onclick="openAskModal('con')">✕ 반이에게 질문</button>
         </div>
 
         <!-- User turn input bar (AI vs User) -->
@@ -318,8 +322,11 @@
       </div>
       <div class="modal-body">
         <p style="color:#6b756e;font-size:14px;margin-bottom:12px;">궁금한 점을 자유롭게 물어보세요. 토론 내용을 바탕으로 답변을 도와드려요.</p>
-        <textarea id="askInput" class="debate-textarea"
-                  placeholder="예) 재정 부담은 어떻게 해결할 수 있나요?"></textarea>
+        <textarea id="askTextarea" class="debate-textarea"
+                  placeholder="예) 재정 부담은 어떻게 해결할 수 있나요?"
+                  oninput="updateAskCharCount()" maxlength="600"></textarea>
+        <div class="ask-char-count" id="askCharCount">0 / 500</div>
+        <div id="askWarnMsg" style="display:none;color:#c0392b;font-size:12px;margin-top:4px;"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" data-bs-dismiss="modal"
@@ -333,6 +340,9 @@
 </div>
 
 
+{% endblock %}
+
+{% block script %}
 <!-- ============================================================
      DEBATE PAGE LOGIC
 ============================================================ -->
@@ -460,9 +470,9 @@ async function startDebate(mode, stance, difficulty) {
       _setEl('rightChar',      'src', IMG.mex);
       _setEl('rightCharFinal', 'src', IMG.mex);
     }
-    // Hide ask buttons for the user's own side
-    document.getElementById('btnAskPro').style.display = stance === 'pro' ? 'none' : 'flex';
-    document.getElementById('btnAskCon').style.display = stance === 'con' ? 'none' : 'flex';
+    // Hide both ask buttons in AI vs User mode
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
   }
 
   // Show loading
@@ -609,16 +619,21 @@ function _showActionBar(ev) {
   bar.style.display = 'flex';
   document.getElementById('btnExtra').disabled = ev.extra_available === false;
 
-  // In AI vs User mode hide the irrelevant ask button
+  // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
-    document.getElementById('btnAskPro').style.display = S.stance === 'pro' ? 'none' : 'flex';
-    document.getElementById('btnAskCon').style.display = S.stance === 'con' ? 'none' : 'flex';
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
   }
 }
 
 function _hideActionBar() {
   document.getElementById('actionBar').style.display   = 'none';
   document.getElementById('userTurnBar').style.display = 'none';
+  // 다음 턴 시작 시 폴리 버블 숨기고 말풍선 visibility 복구
+  const b = document.getElementById('pollyQBubble');
+  if (b) b.style.display = 'none';
+  document.getElementById('leftBubble').style.visibility  = 'visible';
+  document.getElementById('rightBubble').style.visibility = 'visible';
 }
 
 /* ── Summary card (mid-debate) ─────────────────────────────── */
@@ -692,18 +707,67 @@ async function submitUserInput() {
   } catch (e) { console.error(e); }
 }
 
-async function submitQuestion() {
-  const text = document.getElementById('askInput').value.trim();
-  if (!text) return;
-  document.getElementById('askInput').value = '';
+/* ── Ask modal open ─────────────────────────────────────────── */
+function openAskModal(target) {
+  S.currentAskTarget = target;
+  const name = target === 'pro' ? '찬이' : '반이';
+  document.getElementById('askModalTitle').textContent = `🤖 ${name}에게 질문`;
+  const ta = document.getElementById('askTextarea');
+  if (ta) { ta.value = ''; }
+  document.getElementById('askCharCount').textContent = '0 / 500';
+  document.getElementById('askCharCount').classList.remove('over');
+  const warn = document.getElementById('askWarnMsg');
+  if (warn) { warn.style.display = 'none'; warn.textContent = ''; }
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('askModal')).show();
+}
 
-  // Dismiss modal
+/* ── Char counter ────────────────────────────────────────────── */
+function updateAskCharCount() {
+  const ta  = document.getElementById('askTextarea');
+  const cnt = document.getElementById('askCharCount');
+  const len = ta.value.length;
+  cnt.textContent = `${len} / 500`;
+  cnt.classList.toggle('over', len > 500);
+}
+
+/* ── Submit question ─────────────────────────────────────────── */
+async function submitQuestion() {
+  const ta   = document.getElementById('askTextarea');
+  const text = ta ? ta.value.trim() : '';
+  const warn = document.getElementById('askWarnMsg');
+
+  if (!text) {
+    if (warn) { warn.textContent = '질문을 입력해주세요.'; warn.style.display = 'block'; }
+    return;
+  }
+  if (text.length > 500) {
+    if (warn) { warn.textContent = '500자 이내로 입력해주세요.'; warn.style.display = 'block'; }
+    return;
+  }
+
+  // 모달 닫기
   bootstrap.Modal.getInstance(document.getElementById('askModal'))?.hide();
+  if (ta) ta.value = '';
+
+  // 기존 말풍선 숨기기
+  document.getElementById('leftBubble').style.visibility  = 'hidden';
+  document.getElementById('rightBubble').style.visibility = 'hidden';
+
+  // 폴리 질문 말풍선 표시 (답변 후에도 유지)
+  const bubble = document.getElementById('pollyQBubble');
+  const qText  = document.getElementById('pollyQText');
+  if (bubble && qText) { qText.textContent = text; bubble.style.display = 'block'; }
+
+  // 기록에 질문 추가
+  addQuestionToRecord(text);
 
   if (MOCK_MODE) {
+    await new Promise(r => setTimeout(r, 1200));
     const side = S.currentAskTarget === 'pro' ? 'left' : 'right';
     const name = S.currentAskTarget === 'pro' ? '찬이' : '반이';
-    _fillBubble(side, `${name}의 답변: 좋은 질문이에요! 이 주제는 다양한 관점을 고려해볼 필요가 있습니다. 찬반 양측의 논거를 함께 검토해보는 것이 중요해요.`, []);
+    // 답변 말풍선만 다시 보이게
+    document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
+    _fillBubble(side, `좋은 질문이에요! 이 주제는 다양한 관점을 고려해볼 필요가 있습니다. 찬반 양측의 논거를 함께 검토해보는 것이 중요해요.`, []);
     return;
   }
 
@@ -716,12 +780,30 @@ async function submitQuestion() {
     const data = await res.json();
     if (data.content) {
       const side = data.participant === 'pro' ? 'left' : 'right';
+      document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
       _fillBubble(side, data.content, data.sources || []);
     }
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    // 에러 시 원래대로 복구
+    document.getElementById('leftBubble').style.visibility  = 'visible';
+    document.getElementById('rightBubble').style.visibility = 'visible';
+  }
 }
 
-/* ── Ask target ────────────────────────────────────────────── */
+/* ── Add question card to record ─────────────────────────────── */
+function addQuestionToRecord(text) {
+  const body = document.getElementById('recordModalBody');
+  if (!body) return;
+  const empty = body.querySelector('.record-empty');
+  if (empty) empty.remove();
+  const card = document.createElement('div');
+  card.className = 'record-q-item';
+  card.innerHTML = `<span class="record-q-badge">질문</span><span class="record-q-text">${_esc(text)}</span>`;
+  body.appendChild(card);
+}
+
+/* ── setAskTarget (legacy — kept for compatibility) ──────────── */
 function setAskTarget(target) {
   S.currentAskTarget = target;
   const name = target === 'pro' ? '찬이' : '반이';
@@ -989,7 +1071,10 @@ window.backToIntroStep1  = backToIntroStep1;
 window.startWithDifficulty = startWithDifficulty;
 window.sendAction        = sendAction;
 window.submitUserInput   = submitUserInput;
+window.openAskModal      = openAskModal;
+window.updateAskCharCount = updateAskCharCount;
 window.submitQuestion    = submitQuestion;
+window.addQuestionToRecord = addQuestionToRecord;
 window.setAskTarget      = setAskTarget;
 
 window.openSource        = openSource;
@@ -998,3 +1083,4 @@ window.closeMemo         = closeMemo;
 window.restartDebate     = restartDebate;
 </script>
 {% endblock %}
+
