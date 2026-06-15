@@ -1,7 +1,7 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
 from django.db import IntegrityError
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 
 from .models import InfoCard, Bookmark, RawData
 from .serializers import (
@@ -100,3 +100,28 @@ class BookmarkDeleteView(generics.DestroyAPIView):
             user_id=self.kwargs["user_id"],
             card_id=self.kwargs["card_id"],
         )
+
+BUS_INFO = {
+    'jobs':      {'num': 1, 'name': '일자리',  'color': '#1e5c32', 'img': 'bus_half_1_transparent.png'},
+    'housing':   {'num': 2, 'name': '주거',    'color': '#0d3f8a', 'img': 'bus_half_2_transparent.png'},
+    'education': {'num': 3, 'name': '교육',    'color': '#94521f', 'img': 'bus_half_3_transparent.png'},
+    'culture':   {'num': 4, 'name': '문화',    'color': '#561f63', 'img': 'bus_half_4_transparent.png'},
+    'welfare':   {'num': 5, 'name': '생활복지', 'color': '#00635a', 'img': 'bus_half_5_transparent.png'},
+    'finance':   {'num': 6, 'name': '금융',    'color': '#937220', 'img': 'bus_half_6_transparent.png'},
+}
+
+def bus_detail_view(request):
+    category = request.GET.get('category', 'jobs')
+    bus = BUS_INFO.get(category, BUS_INFO['jobs'])
+    context = {
+        'category': category,
+        'bus_num': bus['num'],
+        'category_name': bus['name'],
+        'bus_color': bus['color'],
+        'bus_img': bus['img'],
+        'bus_stops': [
+            {'num': v['num'], 'name': v['name'], 'color': v['color'], 'category': k}
+            for k, v in BUS_INFO.items()
+        ],
+    }
+    return render(request, 'buses/bus_detail.html', context)

@@ -22,7 +22,7 @@
         추천 받기
       </a>
 
-      <a class="nav-link nav-tour" href="{% url 'landing' %}">
+      <a class="nav-link nav-tour" href="{% url 'page-bus-stop' %}">
         <i class="bi bi-house-door-fill"></i>
         도시 투어
       </a>
@@ -76,7 +76,7 @@
       document.querySelector('.nav-history').classList.add('active');
     } else if (path.startsWith('/cards')) {
       document.querySelector('.nav-policy').classList.add('active');
-    } else if (path === '/') {
+    } else if (path === '/' || path.startsWith('/bus')) {
       document.querySelector('.nav-tour').classList.add('active');
     }
   });
