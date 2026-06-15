@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from apps.cards.views import bus_detail_view
 
 def page(tpl):
     return TemplateView.as_view(template_name=tpl)
@@ -19,9 +20,7 @@ urlpatterns = [
     path("cards/news/",         page("pages/card_list.html"),        name="page-news-card"),
     path("cards/policy/",       page("pages/card_list.html"),      name="page-policy-card"),
     path("bus/stop/",           page("pages/bus_stop.html"),         name="page-bus-stop"),
-    path("bus/route/",          page("pages/bus_route.html"),        name="page-bus-route"),
-    path("bus/detail/",         page("pages/bus_detail.html"),       name="page-bus-detail"),
-    path("bus/riding/",         page("pages/bus_riding.html"),       name="page-bus-riding"),
+    path("bus/detail/",         bus_detail_view,       name="page-bus-detail"),
     path("debate/",             page("pages/debate.html"),           name="page-debate"),
     path("history/",            page("pages/history.html"),          name="page-history"),
     path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
