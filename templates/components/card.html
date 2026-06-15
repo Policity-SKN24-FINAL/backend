@@ -1,4 +1,27 @@
 {% load static %}
+<style>
+    .debate-shortcut-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 12px;
+        border: none;
+        border-radius: var(--border-radius-full);
+        background: #d94f4f;
+        color: #fff;
+        font-family: inherit;
+        font-size: var(--font-size-xs);
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s, transform .15s;
+        white-space: nowrap;
+    }
+
+    .debate-shortcut-btn:hover {
+        background: #c03a3a;
+        transform: translateY(-1px);
+    }
+</style>
 <!-- ===== detail column ===== -->
 <div class="col-lg-4" id="detailCol">
     <div class="panel-card h-100 p-0 detail-panel">
@@ -14,10 +37,16 @@
         </div>
 
         <div class="detail-pad">
-            <div class="detail-title" id="detailTitle">청년 월세 지원 <span class="badge2">주거</span><button
-                    class="detail-bookmark" id="detailBookmark" type="button" aria-label="북마크" title="북마크에 추가"><i
-                        class="bi bi-bookmark"></i></button></div>
+            <div class="detail-title" id="detailTitle">청년 월세 지원 <button class="detail-bookmark" id="detailBookmark"
+                    type="button" aria-label="북마크" title="북마크에 추가"><i class="bi bi-bookmark"></i></button></div>
             <div class="detail-sub">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:18px;">
+                <div class="sum-category m-0">주거</div>
+
+                <button class="debate-shortcut-btn" type="button"
+                    onclick="(function(){var t=document.querySelector('#tabs .tab:nth-child(3)');if(t)t.click();})()">🗣️
+                    토론하기</button>
+            </div>
 
             <div class="tabs" id="tabs">
                 <div class="tab active">요약</div>
@@ -323,9 +352,28 @@
         var newsTab = document.querySelector('#tabs .news-tab');
         var newsPanel = document.getElementById('tabPanel3');
         newsTab.style.display = isNews ? '' : 'none';
-        newsPanel.style.display = isNews ? '' : 'none';
 
-        var cat = category || document.querySelector('.badge2') && document.querySelector('.badge2').textContent.trim();
+        // Reset all tabs and panels to inactive
+        document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+            p.classList.remove('active');
+            if (p.id === 'tabPanel3') p.style.display = 'none';
+        });
+
+        if (isNews) {
+            // Activate news tab and panel
+            newsTab.classList.add('active');
+            newsPanel.style.display = '';
+            newsPanel.classList.add('active');
+        } else {
+            // Activate first tab (요약) and its panel
+            var firstTab = document.querySelector('#tabs .tab:first-child');
+            var firstPanel = document.getElementById('tabPanel0');
+            if (firstTab) firstTab.classList.add('active');
+            if (firstPanel) firstPanel.classList.add('active');
+        }
+
+        var cat = category || document.querySelector('.sum-category') && document.querySelector('.sum-category').textContent.trim();
         if (cat && CATEGORY_IMAGES[cat]) {
             document.getElementById('detailHeroImg').src = CATEGORY_IMAGES[cat];
         }
