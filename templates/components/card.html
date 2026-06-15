@@ -43,7 +43,7 @@
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:18px;">
                 <div class="sum-category m-0">주거</div>
 
-                <button class="debate-shortcut-btn" type="button"
+                <button class="debate-shortcut-btn" type="button" id="debateShortcutBtn"
                     onclick="(function(){var t=document.querySelector('#tabs .tab:nth-child(3)');if(t)t.click();})()">🗣️
                     토론하기</button>
             </div>
@@ -51,7 +51,7 @@
             <div class="tabs" id="tabs">
                 <div class="tab active">요약</div>
                 <div class="tab">상세 정보</div>
-                <div class="tab">토론하기</div>
+                <div class="tab">찬반의견</div>
                 <div class="tab news-tab" style="display:none;">언론사별 시각</div>
                 <div class="tab">출처 정보</div>
             </div>
@@ -227,7 +227,7 @@
                 </div>
             </div>
 
-            <!-- 토론하기 -->
+            <!-- 찬반의견 -->
             <div class="tab-panel" id="tabPanel2">
 
                 <div
@@ -345,6 +345,37 @@
         '문화': "{% static 'assets/category_cards/문화.png' %}"
     };
 
+    var STANCE_KEYWORDS = {
+        positive: ['긍정', '기대', '평가', '성과', '기여', '혜택', '지원', '강조', '제공', '유연성', '실효성'],
+        negative: ['비판', '경고', '의문', '문제', '반복', '해지율', '부진', '빈번', '부족', '감액', '폐지']
+    };
+
+    function detectStanceBadge(stance) {
+        var pos = 0, neg = 0;
+        STANCE_KEYWORDS.positive.forEach(function (k) { if (stance.includes(k)) pos++; });
+        STANCE_KEYWORDS.negative.forEach(function (k) { if (stance.includes(k)) neg++; });
+        if (neg > pos) return { label: '비판적', color: '#d94f4f', bg: '#fff0f0' };
+        if (pos > neg) return { label: '긍정적', color: '#2a9d5c', bg: '#f0faf5' };
+        return { label: '중립적', color: '#888', bg: '#f5f5f5' };
+    }
+
+    function setPerspectives(data) {
+        var list = document.getElementById('perspectivesList');
+        if (!list || !data || !data.length) return;
+        list.innerHTML = data.map(function (item) {
+            var badge = detectStanceBadge(item.stance);
+            return '<div class="info" style="align-items:flex-start;">' +
+                '<div class="ii" style="font-size:1.1rem;">📰</div>' +
+                '<div style="flex:1;min-width:0;">' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
+                '<div class="il" style="margin:0;">' + item.media + '</div>' +
+                '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;color:' + badge.color + ';background:' + badge.bg + ';">' + badge.label + '</span>' +
+                '</div>' +
+                '<div class="iv" style="line-height:1.65;">' + item.stance + '</div>' +
+                '</div></div>';
+        }).join('');
+    }
+
     function setCardType(type, category) {
         var isNews = type === 'news';
         document.getElementById('cardPanelTitleText').textContent = isNews ? '뉴스 카드' : '정책 카드';
@@ -352,6 +383,10 @@
         var newsTab = document.querySelector('#tabs .news-tab');
         var newsPanel = document.getElementById('tabPanel3');
         newsTab.style.display = isNews ? '' : 'none';
+
+        var debateTab = document.querySelector('#tabs .tab:nth-child(3)');
+        if (debateTab) debateTab.style.display = isNews ? 'none' : '';
+
 
         // Reset all tabs and panels to inactive
         document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });

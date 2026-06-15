@@ -1461,6 +1461,22 @@
     });
   });
 
+  // ---- perspectives data store (keyed by data-policy value) ----
+  var PERSPECTIVES_STORE = {
+    '행복주택 공급 확대': [
+      {"media": "economytalk", "stance": "economytalk은 KB금융그룹의 최근 성과를 중립적 시각에서 보도하며 포용금융 및 사회공헌 활동을 통한 사회적 가치 창출에 주목하고 있다. KB금융그룹이 청년과 중소기업 지원을 통해 사회적 가치를 실현하고 있으며, 다양한 사회공헌 활동으로 지역 균형 발전에 기여하고 있음을 강조한다."},
+      {"media": "view", "stance": "view는 청년미래적금이라는 정책금융상품을 중립적으로 소개하며, 이 상품이 청년층의 자산 형성을 어떻게 돕는지를 세부적으로 설명하고 있다. 정부 기여금과 이자 면제 등 다양한 혜택을 제공하며 청년미래적금이 청년들에게 더 나은 재정적 기회를 제공한다고 평가한다."},
+      {"media": "gukjenews", "stance": "gukjenews는 청년미래적금의 출시 및 금융위원회의 목표를 중립적으로 전달하며, 청년들의 자산 형성을 촉진하기 위한 정부의 노력을 긍정적으로 평가하고 있다. 특히 병역 이행자에 대한 특별한 혜택과 소득 수준에 따른 금리 혜택이 차별화된 지원임을 강조한다."},
+      {"media": "서울경제", "stance": "서울경제는 청년도약계좌의 마감 소식을 전하면서, 이 계좌가 청년들에게 목돈 마련의 기회를 제공했다는 점에 중립적인 입장을 보인다. 정부가 제공하는 높은 수익률과 목돈 마련이라는 기회에도 불구하고 청년층의 참여에 대한 반응을 분석한다."},
+      {"media": "womaneconomy", "stance": "womaneconomy는 청년미래적금의 출시에 대해 비판적 시각을 드러낸다. 높은 금리에 비해 청년들이 자금 부족으로 인해 가입을 망설이고 있다는 점, 그리고 높은 중도해지율 등 과거 유사 정책에서 발생한 문제가 반복될 가능성에 대해 경고하고 있다."},
+      {"media": "greened", "stance": "greened는 청년미래적금이 청년층의 자산 형성을 지원하는 방향으로 변화하며, 일정 부분 긍정적인 입장을 보인다. 만기 단축과 자유적립식의 유연성 강화가 정책의 실효성을 높일 것이라는 기대를 표명하며, 실제 만기 달성률이 향후 중요한 지표임을 강조한다."},
+      {"media": "biz", "stance": "biz는 청년형 ISA 출시에 대해 비판적인 입장을 드러내며, 청년도약계좌의 높은 중도해지율과 경제적 비리로 인해 새로운 정책의 실효성에 의문을 제기한다. 또 예산이 충분히 활용되지 않고 이월되는 문제와 정치적 변화로 인한 정책 변경의 빈번함도 비판의 대상이 되고 있다."},
+      {"media": "뉴스핌", "stance": "뉴스핌은 정부의 예산 구조조정을 중립적으로 전달하며, 여러 재정사업의 감액 및 폐지 의사를 보도하고 있다. 성과 부진 또는 유사·중복으로 판단되는 사업들을 조정하는 것은 지출 효율화를 위한 조치로 평가할 수 있으며, 내년 예산 요구와 성과 계획에 어떻게 반영될지 관심을 나타낸다."},
+      {"media": "파이낸셜뉴스", "stance": "파이낸셜뉴스는 청년도약계좌의 종료 소식에 대해 중립적인 입장을 견지하며, 이 상품이 청년층에게 제공해 온 혜택과 그 종료에 따른 변화에 대해 보도하고 있다. 기존 가입자들은 만기까지 혜택을 유지할 수 있다는 점을 강조하면서, 청년미래적금의 출시가 예정되어 있다는 사실도 전달한다."},
+      {"media": "globale", "stance": "globale는 청년도약계좌의 신규 가입 종료 소식을 중립적으로 전하며, 이 상품이 청년층에게 현금의 비과세 혜택을 제공해준 것을 긍정적으로 평가한다. 이어서, 청년미래적금으로 청년층의 자산형성을 돕기 위한 대책들이 마련되고 있는 상황을 소개한다."}
+    ]
+  };
+
   // ---- recommendation -> update detail title ----
   document.querySelectorAll('.reco-item').forEach(function (r) {
     r.addEventListener('click', function () {
@@ -1474,6 +1490,9 @@
       var title = document.getElementById('detailTitle');
       title.firstChild.textContent = name + ' ';
       setCardType(type, categoryId);
+      if (type === 'news' && typeof setPerspectives === 'function') {
+        setPerspectives(PERSPECTIVES_STORE[name] || []);
+      }
       var detailCol = document.getElementById('detailCol');
       var chatCol = document.getElementById('chatCol');
       detailCol.classList.remove('d-none');
