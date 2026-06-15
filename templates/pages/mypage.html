@@ -11,7 +11,7 @@
     <!-- sidebar -->
     <div class="col-lg-3" style="font-family: Pretendard">
       <aside class="mp-side" style="margin: 80px 0px 0px;">
-        <div class="crest"><img src="{% static 'base_templates/assets/badge_p.png' %}" alt="PoliCity"></div>
+        <div class="crest"><img src="{% static 'assets/badge_p.png' %}" alt="PoliCity"></div>
         <div class="mp-title"><span class="spark">✦</span>마이페이지<span class="spark">✦</span></div>
         <nav class="mp-nav" id="mpNav">
           <a href="#" class="active" data-view="profile" style="font-family: Pretendard"><i class="bi bi-person"></i>회원정보 관리</a>
@@ -26,7 +26,7 @@
 
     <!-- ============ VIEW: 회원정보 관리 ============ -->
     <section class="mp-view" data-view="profile">
-        <img class="twinkle" src="{% static 'base_templates/assets/shine.png' %}" style="top:6px; right:18%;" alt="">
+        <img class="twinkle" src="{% static 'assets/shine.png' %}" style="top:6px; right:18%;" alt="">
   
         <h1 class="page-title" style="justify-content:center; gap:10px; letter-spacing:1.5px;"><span class="spark">✦</span>회원정보 관리<span class="spark">✦</span></h1>
         
@@ -36,7 +36,7 @@
         <div class="panel-card mb-4 profile-card">
           <div class="profile-head">
             <div class="profile-avatar">
-              <img id="profileAvatar" src="{% static 'base_templates/assets/boy.png' %}" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;">
+              <img id="profileAvatar" src="{% static 'assets/boy.png' %}" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;">
             </div>
 
             <div class="name-edit" id="nameEdit">
@@ -107,12 +107,12 @@
         <div class="panel-card mb-4">
           <h3 class="mini-title"><i class="bi bi-hash"></i>관심사 키워드 수정 <span style="font-weight:600;color:var(--text-muted);font-size:var(--font-size-sm);">(최대 3개 선택)</span></h3>
           <div class="kw-grid" id="kwGrid">
-            <div class="kw-chip" data-kw="job" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/job.png' %}" alt="">일자리<span class="check"><i class="bi bi-check"></i></span></div>
-            <div class="kw-chip" data-kw="housing" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/housing.png' %}" alt="">주거<span class="check"><i class="bi bi-check"></i></span></div>
-            <div class="kw-chip" data-kw="education"><img class="kwi" src="{% static 'base_templates/assets/education.png' %}" alt="">교육<span class="check"><i class="bi bi-check"></i></span></div>
-            <div class="kw-chip" data-kw="culture"><img class="kwi" src="{% static 'base_templates/assets/culture.png' %}" alt="">문화<span class="check"><i class="bi bi-check"></i></span></div>
-            <div class="kw-chip" data-kw="finance" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/finance.png' %}" alt="">금융<span class="check"><i class="bi bi-check"></i></span></div>
-            <div class="kw-chip" data-kw="welfare" style="font-family: Pretendard"><img class="kwi" src="{% static 'base_templates/assets/welfare.png' %}" alt="">생활복지<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="job" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/job.png' %}" alt="">일자리<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="housing" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/housing.png' %}" alt="">주거<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="education"><img class="kwi" src="{% static 'assets/education.png' %}" alt="">교육<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="culture"><img class="kwi" src="{% static 'assets/culture.png' %}" alt="">문화<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="finance" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/finance.png' %}" alt="">금융<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="welfare" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/welfare.png' %}" alt="">생활복지<span class="check"><i class="bi bi-check"></i></span></div>
           </div>
           <p class="help-note">※ 최대 3개까지 선택할 수 있습니다.</p>
         </div>
@@ -141,7 +141,7 @@
           </div>
           <div class="col-lg-5">
             <div class="panel-card text-center h-100 d-flex flex-column align-items-center justify-content-center" style="border-color:#cbe2d4;">
-              <img src="{% static 'base_templates/assets/bear_warn.png' %}" alt="폴리" style="width:200px;height:auto;margin-bottom:10px;">
+              <img src="{% static 'assets/bear_warn.png' %}" alt="폴리" style="width:200px;height:auto;margin-bottom:10px;">
               <div style="font-weight:900;color:var(--text-primary);font-size:var(--font-size-xl);">정말 떠나시나요?</div>
               <div style="color:var(--text-muted);font-weight:600;margin-top:4px;">탈퇴 전에 다시 한 번 확인해주세요!</div>
             </div>
@@ -199,7 +199,7 @@
                 <div class="d-grid gap-3 bm-grid">
                   <label class="bm-item" data-cat="housing">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/housing.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/housing.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">청년·신혼부부 주거지원 확대</div>
                       <div class="bm-desc">청년·신혼부부의 안정적인 주거를 위해 임대료 지원 및 공공주택 공급을 확대합니다.</div>
@@ -209,7 +209,7 @@
                   </label>
                   <label class="bm-item" data-cat="education">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/education.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/education.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">AI 인재 양성 지원 사업</div>
                       <div class="bm-desc">미래 산업을 이끌 AI 핵심 인재 양성을 위해 교육과정과 장학금, 인턴십을 지원합니다.</div>
@@ -219,7 +219,7 @@
                   </label>
                   <label class="bm-item" data-cat="welfare">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/welfare.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/welfare.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">맞춤형 돌봄 서비스 강화</div>
                       <div class="bm-desc">아이부터 어르신까지 생애주기별 맞춤 돌봄 서비스를 확대하여 더 나은 삶을 지원합니다.</div>
@@ -229,7 +229,7 @@
                   </label>
                   <label class="bm-item" data-cat="finance">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/finance.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/finance.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">소상공인 금융 지원 확대</div>
                       <div class="bm-desc">소상공인의 경영 안정을 위해 저금리 대출 og 보증 지원을 확대합니다.</div>
@@ -239,7 +239,7 @@
                   </label>
                   <label class="bm-item" data-cat="job">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/job.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">청년 일자리 도약 장려금</div>
                       <div class="bm-desc">미취업 청년의 취업을 돕기 위해 채용 기업에 장려금을 지원하고 직무 교육을 연계합니다.</div>
@@ -249,7 +249,7 @@
                   </label>
                   <label class="bm-item" data-cat="culture">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/culture.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/culture.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">생활문화센터 확충 사업</div>
                       <div class="bm-desc">지역 주민 누구나 가까운 곳에서 문화·예술을 즐길 수 있도록 생활문화센터를 늘립니다.</div>
@@ -259,7 +259,7 @@
                   </label>
                   <label class="bm-item" data-cat="housing">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/housing.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/housing.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">신혼부부 전세자금 대출 확대</div>
                       <div class="bm-desc">신혼부부의 주거비 부담을 덜기 위해 전세자금 대출 한도를 늘리고 금리를 우대합니다.</div>
@@ -269,7 +269,7 @@
                   </label>
                   <label class="bm-item" data-cat="job">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/job.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">디지털 직업훈련 바우처</div>
                       <div class="bm-desc">디지털 전환에 대응할 수 있도록 구직자에게 직업훈련 비용을 바우처로 지원합니다.</div>
@@ -286,7 +286,7 @@
                 <div class="d-grid gap-3 bm-grid">
                   <label class="bm-item" data-cat="job">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/job.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/job.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">청년 일자리 예산, 내년 더 늘어난다</div>
                       <div class="bm-desc">정부가 청년 고용 활성화를 위해 일자리 예산을 확대한다고 밝히며 여러 입장이 엇갈립니다.</div>
@@ -296,7 +296,7 @@
                   </label>
                   <label class="bm-item" data-cat="culture">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/culture.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/culture.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">청년 문화비 소득공제 논의 본격화</div>
                       <div class="bm-desc">공연·도서 등 문화비 소득공제 확대 방안을 두고 찬반 의견이 이어지고 있습니다.</div>
@@ -306,7 +306,7 @@
                   </label>
                   <label class="bm-item" data-cat="welfare">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/welfare.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/welfare.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">돌봄 사각지대 해소 대책 발표</div>
                       <div class="bm-desc">정부가 1인 가구와 고령층을 위한 돌봄 사각지대 해소 대책을 내놓으며 관심이 모입니다.</div>
@@ -316,7 +316,7 @@
                   </label>
                   <label class="bm-item" data-cat="finance">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/finance.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/finance.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">기준금리 동결… 가계 부담 영향은</div>
                       <div class="bm-desc">한국은행이 기준금리를 동결하면서 가계 대출과 물가에 미칠 영향에 이목이 쏠립니다.</div>
@@ -326,7 +326,7 @@
                   </label>
                   <label class="bm-item" data-cat="education">
                     <input type="checkbox" class="bm-check">
-                    <div class="thumb"><img src="{% static 'base_templates/assets/education.png' %}" alt=""></div>
+                    <div class="thumb"><img src="{% static 'assets/education.png' %}" alt=""></div>
                     <div class="bm-body">
                       <div class="bm-title">대학 등록금 부담 완화 방안 추진</div>
                       <div class="bm-desc">국가장학금 확대와 등록금 동결을 두고 대학가와 정부의 논의가 이어지고 있습니다.</div>
@@ -346,7 +346,7 @@
               <h3 class="mini-title mb-3"><i class="bi bi-eye-fill"></i>선택한 카드 미리보기</h3>
               <div class="d-flex gap-3 align-items-start mb-3">
                 <div class="thumb" style="width:78px;height:78px;border-radius:var(--border-radius-md);overflow:hidden;flex:0 0 auto;border:1px solid var(--border-color);background:linear-gradient(180deg,#eaf6ef,#d9eede);">
-                  <img id="pvCardImg" src="{% static 'base_templates/assets/housing.png' %}" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px;">
+                  <img id="pvCardImg" src="{% static 'assets/housing.png' %}" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px;">
                 </div>
                 <div>
                   <div id="pvCardTitle" style="font-weight:800;color:var(--text-primary);">청년·신혼부부 주거지원 확대</div>
@@ -371,11 +371,11 @@
                   </g>
                 </svg>
                 <div class="center"><i class="bi bi-bookmark-fill"></i></div>
-                <button class="node" data-cat="job" style="left:50%;top:4px;transform:translateX(-50%);"><img class="ni" src="{% static 'base_templates/assets/job.png' %}" alt="">일자리 <span class="cnt">2</span></button>
-                <button class="node" data-cat="housing" style="left:0;top:60px;"><img class="ni" src="{% static 'base_templates/assets/housing.png' %}" alt="">주거 <span class="cnt">2</span></button>
-                <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'base_templates/assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
-                <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'base_templates/assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
-                <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'base_templates/assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
+                <button class="node" data-cat="job" style="left:50%;top:4px;transform:translateX(-50%);"><img class="ni" src="{% static 'assets/job.png' %}" alt="">일자리 <span class="cnt">2</span></button>
+                <button class="node" data-cat="housing" style="left:0;top:60px;"><img class="ni" src="{% static 'assets/housing.png' %}" alt="">주거 <span class="cnt">2</span></button>
+                <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
+                <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
+                <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
                 <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);">생활복지 1</button>
               </div>
               <div class="cluster-cap" id="clusterCap"><span class="cap-empty"><i class="bi bi-hand-index"></i> 분야를 누르면 담긴 카드 제목이 여기에 표시돼요.</span></div>
@@ -390,14 +390,14 @@
 
 <!-- ===== ground scene ===== -->
 <div class="ground">
-  <img class="plaza" src="{% static 'base_templates/assets/plaza_trim.png' %}" alt="">
+  <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
 </div>
 {% endblock %}
 
 {% block script %}
 <!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
-<script src="{% static 'base_templates/js/scenery.js' %}"></script>
-<script src="{% static 'base_templates/js/regions.js' %}"></script>
+<script src="{% static 'js/scenery.js' %}"></script>
+<script src="{% static 'js/regions.js' %}"></script>
 <script>
   // 페이지 로드 시 헤더의 '마이페이지' 메뉴 활성화
   document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
@@ -466,7 +466,7 @@
     var tg = document.getElementById('genderToggle');
     var avatar = document.getElementById('profileAvatar');
     // 경로 인식을 위해 절대 경로로 안전하게 교체
-    var srcByGender = { male: '/static/base_templates/assets/boy.png', female: '/static/base_templates/assets/girl.png', other: '/static/base_templates/assets/poli_profile.png' };
+    var srcByGender = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '/static/assets/poli_profile.png' };
     if (!tg) return;
     tg.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-gender]');

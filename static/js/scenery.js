@@ -14,7 +14,7 @@
     ];
     rows.forEach(function (r) {
       var c = document.createElement('img');
-      c.src = 'assets/cloud.png';
+      c.src = '/static/assets/cloud.png';
       c.alt = '';
       c.className = 'cloud';
       c.style.top = r.top + '%';

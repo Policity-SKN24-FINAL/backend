@@ -1,0 +1,25 @@
+.site-footer {
+    border-top: 1px solid #e8d9c0;
+    text-align: center;
+    padding: 16px;
+    font-size: 13px;
+    color: #7a6a55;
+}
+
+.site-footer__nav {
+    margin-bottom: 6px;
+}
+
+.site-footer__link {
+    color: #5a4a35;
+    text-decoration: none;
+    margin: 0 16px;
+}
+
+.site-footer__divider {
+    color: #c0a880;
+}
+
+.site-footer__copy {
+    margin: 0;
+}
