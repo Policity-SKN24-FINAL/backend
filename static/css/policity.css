@@ -190,6 +190,13 @@ img {
   gap: 2px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .main-nav .nav-link {
   display: inline-flex;
   align-items: center;

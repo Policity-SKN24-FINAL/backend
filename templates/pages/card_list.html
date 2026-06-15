@@ -21,6 +21,10 @@
     .type-tab {
         flex: 1;
         max-width: 200px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         padding: 14px 0;
         font-size: var(--font-size-xl);
         font-weight: 800;
@@ -234,8 +238,8 @@
 
     <!-- ── type tabs ── -->
     <div class="type-tabs pt-3">
-        <button class="type-tab active" data-type="policy">정책 카드</button>
-        <button class="type-tab" data-type="news">뉴스 카드</button>
+        <a href="/cards/policy/" class="type-tab{% if request.path == '/cards/policy/' %} active{% endif %}" data-type="policy">정책 카드</a>
+        <a href="/cards/news/" class="type-tab{% if request.path == '/cards/news/' %} active{% endif %}" data-type="news">뉴스 카드</a>
     </div>
 
     <!-- ── category filter ── -->
@@ -645,7 +649,7 @@
 {% block script %}
 <script>
     (function () {
-        const PAGE_SIZE = 10;
+        const PAGE_SIZE = 12;
 
         const typeTabs = document.querySelectorAll('.type-tab');
         const chips = document.querySelectorAll('.filter-chip');
@@ -653,7 +657,7 @@
         const emptyEl = document.getElementById('emptyState');
         const pagiBar = document.getElementById('pagiBar');
 
-        let activeType = 'policy';
+        let activeType = window.location.pathname.includes('/news/') ? 'news' : 'policy';
         let activeCat = 'all';
         let currentPage = 1;
 
