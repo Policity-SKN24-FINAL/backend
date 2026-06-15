@@ -218,14 +218,14 @@
             <button type="button" class="intro-btn" style="background:#f2f8f3;border-color:#bfe3cf;" onclick="startWithDifficulty('easy')">
               <span class="intro-btn-icon">⭐</span>
               <span class="intro-btn-label">
-                <b class="pro jua">이지 (Easy)</b>
+                <b class="pro jua">Easy</b>
                 <small>핵심 개념을 쉽게 배워요</small>
               </span>
             </button>
             <button type="button" class="intro-btn" style="background:#fff8f0;border-color:#f0d2a0;" onclick="startWithDifficulty('hard')">
               <span class="intro-btn-icon">🔥</span>
               <span class="intro-btn-label">
-                <b style="font-size:18px;color:#c0730a;" class="jua">하드 (Hard)</b>
+                <b style="font-size:18px;color:#c0730a;" class="jua">Hard</b>
                 <small>심화 논점으로 깊이 토론해요</small>
               </span>
             </button>
@@ -403,7 +403,7 @@ function backToIntroStep1() {
 function startWithDifficulty(diff) {
   S.difficulty = diff;
   const badge = document.getElementById('diffBadge');
-  if (badge) badge.textContent = diff === 'easy' ? '이지' : '하드';
+  if (badge) badge.textContent = diff === 'easy' ? 'Easy' : 'Hard';
   startDebate('aiuser', _selectedStance, diff);
 }
 
