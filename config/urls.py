@@ -24,9 +24,9 @@ urlpatterns = [
     path("bus/riding/",         page("pages/bus_riding.html"),       name="page-bus-riding"),
     path("debate/",             page("pages/debate.html"),           name="page-debate"),
     path("history/",            page("pages/history.html"),          name="page-history"),
-    path("mypage/profile/",     page("pages/mypage_profile.html"),   name="page-mypage-profile"),
-    path("mypage/bookmark/",    page("pages/mypage_bookmark.html"),  name="page-mypage-bookmark"),
-    path("mypage/withdraw/",    page("pages/mypage_withdraw.html"),  name="page-mypage-withdraw"),
+    path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
+    path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
+    path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
 
     # ── API routes ────────────────────────────────────────────────────────────
     path("cards/",          include("apps.cards.urls")),
