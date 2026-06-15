@@ -15,17 +15,39 @@
   <link rel="stylesheet" href="{% static 'css/footer.css' %}">
 
   {% block styles %}{% endblock %}
+  {% block extra_css %}{% endblock %}
 </head>
 <body style="padding-bottom: 80px;">
 
-  {% include 'components/header.html' %}
+<script>
+window.URLS = {
+  landing:        "{% url 'landing' %}",
+  login:          "{% url 'page-login' %}",
+  signup:         "{% url 'page-signup' %}",
+  terms:          "{% url 'page-terms' %}",
+  privacy:        "{% url 'page-privacy' %}",
+  newsCard:       "{% url 'page-news-card' %}",
+  policyCard:     "{% url 'page-policy-card' %}",
+  busStop:        "{% url 'page-bus-stop' %}",
+  busRoute:       "{% url 'page-bus-route' %}",
+  busDetail:      "{% url 'page-bus-detail' %}",
+  busRiding:      "{% url 'page-bus-riding' %}",
+  debate:         "{% url 'page-debate' %}",
+  history:        "{% url 'page-history' %}",
+  mypageProfile:  "{% url 'page-mypage-profile' %}",
+  mypageBookmark: "{% url 'page-mypage-bookmark' %}",
+  mypageWithdraw: "{% url 'page-mypage-withdraw' %}",
+};
+</script>
 
-  {% block content %}{% endblock %}
+{% include 'components/header.html' %}
 
-  {% include 'components/footer.html' %}
+{% block content %}{% endblock %}
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bundle.min.js"></script>
-  {% block script %}{% endblock %}
+{% include 'components/footer.html' %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block script %}{% endblock %}
 
 </body>
 </html>
