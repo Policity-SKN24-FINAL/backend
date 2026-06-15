@@ -34,8 +34,8 @@
           <i class="bi bi-chevron-down caret"></i>
         </a>
         <div class="nav-menu">
-          <a href="#"><i class="bi bi-journal-bookmark-fill"></i>정책 카드</a>
-          <a href="#"><i class="bi bi-newspaper"></i>뉴스 카드</a>
+          <a href="cards/policy/"><i class="bi bi-journal-bookmark-fill"></i>정책 카드</a>
+          <a href="cards/news/"><i class="bi bi-newspaper"></i>뉴스 카드</a>
         </div>
       </div>
 
@@ -65,9 +65,9 @@
 </header>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', function () {
     const path = window.location.pathname;
-    document.querySelectorAll('.main-nav .nav-link').forEach(function(link) {
+    document.querySelectorAll('.main-nav .nav-link').forEach(function (link) {
       link.classList.remove('active');
     });
     if (path.startsWith('/mypage')) {

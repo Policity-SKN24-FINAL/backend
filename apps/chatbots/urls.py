@@ -6,6 +6,5 @@ from .views import ChatView, RecommendationsView, chatbot_test
 urlpatterns = [
     path("recommendations/", RecommendationsView.as_view(), name="chatbot-recommendations"),
     path("chat/",       ChatView.as_view(),            name="chatbot-chat"),
-    
     path("test/",            chatbot_test,                  name="chatbot-test"),  # dev only
 ]

@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoliCity · 정책 카드</title>
+
+    <!-- Pretendard (brand typeface from design system) -->
+    <style>
+      /*
+Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard.
+https://github.com/orioncactus/pretendard
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+*/
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 900;
+        font-display: swap;
+        src: local('Pretendard Black'), url("86c41e2e-af8c-42e8-a61c-c1f7442311c3") format('woff2'), url("eb212612-e8c4-4b80-99fc-81b93ae94694") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 800;
+        font-display: swap;
+        src: local('Pretendard ExtraBold'), url("a498b2c0-1572-4a06-93a3-39e97fc22a0a") format('woff2'), url("c05b5d84-5786-4be8-b17f-5368c5427484") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 700;
+        font-display: swap;
+        src: local('Pretendard Bold'), url("42213a09-a56a-4fd7-be2f-d482aaf1a8bb") format('woff2'), url("6048af53-cc69-4972-a313-38f715ee8bc0") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 600;
+        font-display: swap;
+        src: local('Pretendard SemiBold'), url("ae8af2d7-33df-4852-a785-deb98820c562") format('woff2'), url("79fcc951-c986-4e0d-9b74-52bafbfd77ae") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 500;
+        font-display: swap;
+        src: local('Pretendard Medium'), url("4bbc245a-1a9d-41bf-ae51-07965aae7aad") format('woff2'), url("0b13596d-156d-4f71-bfa0-78b084c7faf0") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 400;
+        font-display: swap;
+        src: local('Pretendard Regular'), url("96cc57e9-9c6f-481f-ada4-be0521a8e92f") format('woff2'), url("cc89156a-2c92-4b5f-bd66-14cb8bf5bcec") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 300;
+        font-display: swap;
+        src: local('Pretendard Light'), url("9e703af9-e9cc-4358-aca4-019701b8cc58") format('woff2'), url("5978c623-c41b-437e-a810-11887cc1ce83") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 200;
+        font-display: swap;
+        src: local('Pretendard ExtraLight'), url("fc765fab-f2a5-4a6e-8e61-ac326320d9c5") format('woff2'), url("a096d5a1-7bec-4776-84e9-694ce6985880") format('woff');
+      }
+
+      @font-face {
+        font-family: 'Pretendard';
+        font-weight: 100;
+        font-display: swap;
+        src: local('Pretendard Thin'), url("6fb3d3bf-b775-47d9-a2e6-ffce2394b9a9") format('woff2'), url("adfe2502-cb68-4031-9888-a3897144370d") format('woff');
+      }
+    </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+
+    <style>
+      /* === design-system tokens (variables.css) === */
+      :root {
+        /* brand */
+        --color-primary: #1e5c32;
+        --color-primary-hover: #154424;
+        --color-primary-light: #2e7d52;
+        --color-secondary: #52b788;
+        --color-accent: #8fc441;
+        --color-accent-dark: #6d9c2e;
+
+        /* semantic */
+        --color-danger: #e63946;
+        --color-danger-light: #fdecea;
+        --color-warning: #f4a261;
+        --color-info: #4895ef;
+        --color-success: #2d9e5f;
+
+        /* backgrounds */
+        --bg-page: linear-gradient(155deg, #c4e4f5 0%, #d8eee6 45%, #e6f4ec 100%);
+        --bg-card: #ffffff;
+        --bg-card-hover: #f7fcf9;
+        --bg-sidebar: #f2faf5;
+        --bg-sidebar-active: #daf2e6;
+        --bg-header: rgba(255, 255, 255, 0.97);
+        --bg-input: #f8fdfb;
+        --bg-tag: #e8f5ee;
+
+        /* text */
+        --text-primary: #1a2e1e;
+        --text-secondary: #3d5c48;
+        --text-muted: #7a9585;
+        --text-placeholder: #aabfb2;
+        --text-white: #ffffff;
+        --text-link: #1e5c32;
+        --text-link-hover: #154424;
+
+        /* borders + radii */
+        --border-color: #c8dfd1;
+        --border-color-focus: #52b788;
+        --border-radius-xs: 4px;
+        --border-radius-sm: 8px;
+        --border-radius-md: 12px;
+        --border-radius-lg: 18px;
+        --border-radius-xl: 24px;
+        --border-radius-2xl: 32px;
+        --border-radius-full: 9999px;
+
+        /* shadows */
+        --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.06);
+        --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.09);
+        --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.11);
+        --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.14);
+        --shadow-card: 0 2px 12px rgba(30, 92, 50, 0.08);
+        --shadow-card-hover: 0 6px 24px rgba(30, 92, 50, 0.16);
+
+        /* typography */
+        --font-family: 'Pretendard', 'Pretendard Variable', -apple-system, system-ui, sans-serif;
+        --font-size-xs: 11px;
+        --font-size-sm: 12px;
+        --font-size-base: 13px;
+        --font-size-md: 14px;
+        --font-size-lg: 15px;
+        --font-size-xl: 17px;
+        --font-size-2xl: 20px;
+        --font-size-3xl: 24px;
+        --font-size-4xl: 30px;
+        --font-size-5xl: 38px;
+        --line-height-base: 1.5;
+        --line-height-relaxed: 1.7;
+
+        /* layout */
+        --content-max-width: 1320px;
+        --z-header: 200;
+
+        /* nav category color (policy) */
+        --nav-policy-color: #1565c0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        font-family: var(--font-family);
+        color: var(--text-primary);
+        background: var(--bg-page);
+        background-attachment: fixed;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-base);
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      /* background scenery */
+      .sky {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .cloud {
+        position: absolute;
+        opacity: .92;
+        image-rendering: pixelated;
+        will-change: transform;
+      }
+
+      @keyframes drift {
+        from {
+          transform: translateX(-180px);
+        }
+
+        to {
+          transform: translateX(calc(100vw + 180px));
+        }
+      }
+
+      .flora {
+        position: fixed;
+        bottom: -6px;
+        z-index: 1;
+        pointer-events: none;
+        image-rendering: auto;
+        height: auto;
+        will-change: transform;
+      }
+
+      .flora.left {
+        left: -10px;
+        width: clamp(220px, 26vw, 400px);
+      }
+
+      .flora.right {
+        right: -10px;
+        width: clamp(220px, 26vw, 400px);
+      }
+
+      .lamp {
+        position: fixed;
+        bottom: -4px;
+        left: clamp(14px, 7vw, 120px);
+        z-index: 2;
+        width: clamp(54px, 6vw, 82px);
+        height: auto;
+        pointer-events: none;
+        filter: drop-shadow(0 6px 6px rgba(23, 58, 41, .18));
+        will-change: transform;
+      }
+
+      /* ============ card / panel system ============ */
+      .panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-xl);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+      }
+
+      .panel>.panel-in {
+        background: var(--bg-card);
+        height: 100%;
+      }
+
+      .panel-title {
+        text-align: center;
+        font-weight: 800;
+        font-size: var(--font-size-2xl);
+        color: var(--text-primary);
+        letter-spacing: -.3px;
+        padding: 20px 16px 14px;
+      }
+
+      .panel-title .spark {
+        color: var(--color-secondary);
+        font-size: 13px;
+        margin: 0 10px;
+      }
+
+      /* ============ image placeholder slots (swap in real assets) ============ */
+      .imgslot {
+        background: linear-gradient(180deg, #eaf6ef, #d9eede);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        font-weight: 700;
+        font-size: 10px;
+        text-align: center;
+        line-height: 1.4;
+        letter-spacing: .2px;
+        overflow: hidden;
+      }
+
+      .pixframe {
+        border-radius: var(--border-radius-md);
+        flex: 0 0 auto;
+      }
+
+      .pixframe>.imgslot {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(180deg, #eaf6ef, #d9eede);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+      }
+
+      /* ============ header ============ */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: var(--z-header);
+        background: var(--bg-header);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 4px 0 rgba(30, 92, 50, .04);
+      }
+
+      .nav-inner {
+        max-width: var(--content-max-width);
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 40px;
+      }
+
+      .logo {
+        flex: 0 0 auto;
+        font-weight: 900;
+        font-size: 24px;
+        color: var(--color-primary);
+        letter-spacing: -.5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: 10px;
+      }
+
+      .logo .flag {
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--color-secondary);
+        padding: 3px 8px;
+        border-radius: var(--border-radius-full);
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: 8px;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+        font-size: var(--font-size-lg);
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 10px 14px;
+        position: relative;
+        border-radius: var(--border-radius-sm);
+        transition: color .15s, background .15s;
+      }
+
+      .nav-item .ic {
+        font-size: 17px;
+        line-height: 1;
+      }
+
+      .nav-item::after {
+        content: "";
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 4px;
+        height: 3px;
+        background: var(--color-primary);
+        border-radius: 2px;
+        transform: scaleX(0);
+        transform-origin: center;
+        transition: transform .22s ease;
+      }
+
+      .nav-item:hover {
+        color: var(--text-primary);
+      }
+
+      .nav-item:hover::after {
+        transform: scaleX(.5);
+      }
+
+      .nav-item.active {
+        color: var(--color-primary);
+        font-weight: 700;
+      }
+
+      .nav-item.active::after {
+        transform: scaleX(1);
+      }
+
+      /* boxed/outlined active pill */
+      .nav-item.boxed {
+        padding: 9px 16px;
+      }
+
+      .nav-item.boxed.active {
+        background: var(--bg-sidebar-active);
+        color: var(--color-primary-hover);
+        border-radius: var(--border-radius-full);
+      }
+
+      .nav-item.boxed.active::after {
+        display: none;
+      }
+
+      .userbox {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        cursor: pointer;
+        padding: 6px 12px 6px 8px;
+        background: var(--bg-sidebar);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-full);
+      }
+
+      .userbox .panel {
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+      }
+
+      .userbox .ub-in {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0;
+      }
+
+      .userbox .greet {
+        font-size: var(--font-size-md);
+        font-weight: 700;
+        line-height: 1.5;
+        color: var(--text-primary);
+      }
+
+      .userbox .chev {
+        color: var(--text-muted);
+        font-size: 11px;
+      }
+
+      /* ============ buttons ============ */
+      .pbtn {
+        font-family: inherit;
+        font-size: var(--font-size-md);
+        cursor: pointer;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        border-radius: var(--border-radius-md);
+        transition: transform .15s ease, box-shadow .15s ease;
+      }
+
+      .pbtn>span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 10px 20px;
+        border-radius: var(--border-radius-md);
+        font-weight: 700;
+        letter-spacing: 0;
+      }
+
+      .pbtn.fill>span {
+        background: var(--color-primary);
+        color: #fff;
+        box-shadow: 0 3px 0 rgba(21, 68, 36, .35);
+      }
+
+      .pbtn.fill:hover>span {
+        background: var(--color-primary-hover);
+      }
+
+      .pbtn.outline>span {
+        background: #fff;
+        color: var(--color-primary);
+        border: 1.5px solid var(--color-primary);
+      }
+
+      .pbtn.outline:hover>span {
+        background: var(--bg-sidebar-active);
+        color: var(--color-primary-hover);
+      }
+
+      .pbtn:hover {
+        transform: translateY(-1px);
+      }
+
+      .pbtn:active {
+        transform: translateY(2px);
+      }
+
+      .pbtn.block {
+        width: 100%;
+      }
+
+      .pbtn.block>span {
+        padding: 15px 20px;
+        font-size: var(--font-size-xl);
+        font-weight: 800;
+      }
+
+      /* ============ layout ============ */
+      main {
+        position: relative;
+        z-index: 10;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 26px 22px 70px;
+      }
+
+      .stage {
+        display: flex;
+        gap: 22px;
+        align-items: stretch;
+        height: calc(100vh - 130px);
+      }
+
+      .col-cat {
+        flex: 0 0 260px;
+      }
+
+      .col-chat {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .col-detail {
+        flex: 0 0 440px;
+        transition: flex .25s ease, opacity .25s ease;
+      }
+
+      .stage.detail-hidden .col-detail {
+        display: none;
+      }
+
+      /* ============ category list ============ */
+      .cat-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 6px 16px 20px;
+      }
+
+      .cat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 14px;
+        cursor: pointer;
+        background: #fff;
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        font-size: 16px;
+        font-weight: 700;
+        transition: background .15s, color .15s, border-color .15s, transform .15s;
+      }
+
+      .cat .ic {
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .cat .arrow {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--color-primary);
+        opacity: 0;
+        transition: opacity .15s;
+      }
+
+      .cat:hover {
+        background: var(--bg-sidebar);
+        color: var(--text-primary);
+        border-color: var(--color-secondary);
+        transform: translateX(2px);
+      }
+
+      .cat.active {
+        background: var(--bg-sidebar-active);
+        color: var(--color-primary-hover);
+        border-color: var(--color-secondary);
+        font-weight: 800;
+      }
+
+      .cat.active .arrow {
+        opacity: 1;
+      }
+
+      /* ============ chat ============ */
+      .chat-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .chat-head .pixframe {
+        width: 44px;
+        height: 44px;
+      }
+
+      .chat-head .ch-title {
+        font-weight: 800;
+        font-size: var(--font-size-xl);
+        color: var(--text-primary);
+      }
+
+      .col-chat>.panel {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .col-chat>.panel>.panel-in {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .chat-body {
+        padding: 22px 22px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        flex: 1 1 0;
+        overflow-y: auto;
+        min-height: 0;
+      }
+
+      .msg {
+        display: flex;
+        gap: 10px;
+        max-width: 86%;
+      }
+
+      .msg .pixframe {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--border-radius-full);
+      }
+
+      .msg .pixframe>.imgslot {
+        border-radius: var(--border-radius-full);
+      }
+
+      .msg .meta {
+        font-size: var(--font-size-xs);
+        color: var(--text-placeholder);
+        margin-top: 6px;
+      }
+
+      .msg .name {
+        font-size: var(--font-size-sm);
+        font-weight: 700;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .bubble {
+        background: var(--bg-sidebar);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        border-bottom-left-radius: 4px;
+        padding: 11px 14px;
+        font-size: var(--font-size-base);
+        line-height: 1.6;
+        color: var(--text-primary);
+      }
+
+      .msg.me {
+        margin-left: auto;
+        flex-direction: row-reverse;
+        align-items: flex-start;
+      }
+
+      .msg.me .bubble {
+        background: var(--color-secondary);
+        border-color: var(--color-secondary);
+        color: #fff;
+        border-bottom-left-radius: 14px;
+        border-bottom-right-radius: 4px;
+      }
+
+      .msg.me .end {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      .msg.bot .end {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      /* recommendation card */
+      .reco {
+        margin-top: 2px;
+      }
+
+      .reco-in {
+        padding: 16px 16px 18px;
+      }
+
+      .reco-title {
+        text-align: center;
+        font-weight: 800;
+        font-size: var(--font-size-lg);
+        color: var(--text-primary);
+        margin-bottom: 14px;
+      }
+
+      .reco-title .spark {
+        color: var(--color-secondary);
+        margin: 0 8px;
+        font-size: 11px;
+      }
+
+      .reco-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px;
+        cursor: pointer;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-lg);
+        margin-bottom: 12px;
+        transition: transform .15s, box-shadow .15s, border-color .15s;
+      }
+
+      .reco-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .reco-item:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover);
+        border-color: var(--color-secondary);
+      }
+
+      .reco-item .num {
+        flex: 0 0 auto;
+        font-size: 13px;
+        font-weight: 800;
+        color: #fff;
+        background: var(--color-primary);
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+      }
+
+      .reco-item .pixframe {
+        width: 50px;
+        height: 50px;
+      }
+
+      .reco-item .rt {
+        font-size: var(--font-size-md);
+        font-weight: 800;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+      }
+
+      .reco-item .rd {
+        font-size: var(--font-size-sm);
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      .reco-item .go {
+        margin-left: auto;
+        color: var(--color-secondary);
+        font-size: 16px;
+        flex: 0 0 auto;
+      }
+
+      /* chat input */
+      .chat-input {
+        padding: 14px 20px 8px;
+      }
+
+      .ci-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg-input);
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--border-radius-full);
+        padding: 6px 8px 6px 18px;
+        transition: border-color .15s, box-shadow .15s;
+      }
+
+      .ci-row:focus-within {
+        border-color: var(--border-color-focus);
+        box-shadow: 0 0 0 3px rgba(82, 183, 136, .18);
+      }
+
+      .ci-row input {
+        flex: 1 1 auto;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-family: inherit;
+        font-size: var(--font-size-md);
+        color: var(--text-primary);
+        padding: 8px 0;
+      }
+
+      .ci-row input::placeholder {
+        color: var(--text-placeholder);
+      }
+
+      .ci-attach {
+        color: var(--text-muted);
+        font-size: 17px;
+        cursor: pointer;
+      }
+
+      .ci-send {
+        flex: 0 0 auto;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+        background: transparent;
+        border-radius: 50%;
+        transition: transform .15s;
+      }
+
+      .ci-send span {
+        display: flex;
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-primary);
+        color: #fff;
+        border-radius: 50%;
+        font-size: 16px;
+        box-shadow: 0 2px 0 rgba(21, 68, 36, .35);
+      }
+
+      .ci-send:hover {
+        transform: translateY(-1px);
+      }
+
+      .ci-send:hover span {
+        background: var(--color-primary-hover);
+      }
+
+      .chat-foot {
+        text-align: center;
+        font-size: var(--font-size-xs);
+        color: var(--text-placeholder);
+        padding: 12px 18px 16px;
+      }
+
+      /* ============ detail card ============ */
+      .detail-head {
+        position: relative;
+      }
+
+      .detail-close {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        cursor: pointer;
+        color: var(--text-muted);
+        font-size: 18px;
+        line-height: 1;
+        width: 30px;
+        height: 30px;
+        border-radius: var(--border-radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background .15s, color .15s;
+      }
+
+      .detail-close:hover {
+        background: var(--color-danger-light);
+        color: var(--color-danger);
+      }
+
+      .detail-hero {
+        width: calc(100% - 32px);
+        height: 200px;
+        margin: 4px 16px 0;
+        border-radius: var(--border-radius-lg);
+        border: 1px solid var(--border-color);
+        background: linear-gradient(180deg, #eaf6ef, #d9eede);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .detail-pad {
+        padding: 18px 22px 22px;
+      }
+
+      .detail-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-weight: 900;
+        font-size: var(--font-size-3xl);
+        color: var(--text-primary);
+        letter-spacing: -.5px;
+        margin-bottom: 10px;
+      }
+
+      .detail-title .badge2 {
+        font-size: var(--font-size-sm);
+        font-weight: 700;
+        color: var(--color-primary);
+        background: var(--bg-tag);
+        padding: 5px 11px;
+        border-radius: var(--border-radius-full);
+        letter-spacing: 0;
+      }
+
+      .detail-bookmark {
+        margin-left: auto;
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+        border: 1.5px solid var(--border-color);
+        background: #fff;
+        color: var(--color-primary);
+        font-size: 18px;
+        cursor: pointer;
+        transition: background .15s, border-color .15s, color .15s;
+      }
+
+      .detail-bookmark:hover {
+        background: var(--bg-sidebar);
+        border-color: var(--color-secondary);
+      }
+
+      .detail-bookmark.on {
+        background: var(--bg-sidebar-active);
+        border-color: var(--color-secondary);
+        color: var(--color-primary-hover);
+      }
+
+      .detail-sub {
+        font-size: var(--font-size-md);
+        line-height: 1.7;
+        color: var(--text-muted);
+        margin-bottom: 18px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1.5px solid var(--border-color);
+        margin-bottom: 18px;
+      }
+
+      .tab {
+        flex: 1 1 0;
+        text-align: center;
+        cursor: pointer;
+        font-size: var(--font-size-md);
+        font-weight: 600;
+        color: var(--text-muted);
+        padding: 10px 4px 12px;
+        position: relative;
+        transition: color .15s;
+        white-space: nowrap;
+      }
+
+      .tab::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -1.5px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--color-primary);
+        transform: scaleX(0);
+        transition: transform .2s;
+      }
+
+      .tab:hover {
+        color: var(--text-primary);
+      }
+
+      .tab.active {
+        color: var(--color-primary);
+        font-weight: 700;
+      }
+
+      .tab.active::after {
+        transform: scaleX(1);
+      }
+
+      .info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-bottom: 24px;
+      }
+
+      .info {
+        display: flex;
+        gap: 14px;
+      }
+
+      .info .ii {
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        background: var(--bg-tag);
+        border-radius: var(--border-radius-md);
+      }
+
+      .info .il {
+        font-size: var(--font-size-md);
+        font-weight: 700;
+        color: var(--text-secondary);
+        margin-bottom: 5px;
+      }
+
+      .info .iv {
+        font-size: var(--font-size-base);
+        line-height: 1.6;
+        color: var(--text-primary);
+      }
+
+      /* ============ footer ============ */
+      footer {
+        position: relative;
+        z-index: 10;
+        text-align: center;
+        padding: 20px 16px 36px;
+        font-size: var(--font-size-md);
+        color: var(--text-muted);
+      }
+
+      .foot-links {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+      }
+
+      .foot-links a {
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 600;
+        padding: 0 16px;
+        transition: color .15s;
+      }
+
+      .foot-links a:hover {
+        color: var(--color-primary);
+      }
+
+      .foot-links a:not(:last-child) {
+        border-right: 2px solid var(--border-color);
+      }
+
+      .copy {
+        color: var(--text-placeholder);
+        font-size: var(--font-size-sm);
+      }
+
+      /* ============ responsive ============ */
+      @media (max-width:1140px) {
+        .stage {
+          flex-wrap: wrap;
+        }
+
+        .col-cat {
+          flex: 1 1 240px;
+        }
+
+        .col-chat {
+          flex: 1 1 380px;
+          order: 3;
+        }
+
+        .col-detail {
+          flex: 1 1 360px;
+          order: 2;
+        }
+      }
+
+      @media (max-width:860px) {
+        nav {
+          display: none;
+        }
+
+        .stage {
+          flex-direction: column;
+        }
+
+        .col-cat,
+        .col-chat,
+        .col-detail {
+          flex: 1 1 auto;
+          width: 100%;
+        }
+
+        .col-chat {
+          order: 2;
+        }
+
+        .col-detail {
+          order: 3;
+        }
+
+        .userbox .greet {
+          display: none;
+        }
+
+        .nav-inner {
+          padding: 10px 16px;
+        }
+
+        .detail-hero {
+          height: 170px;
+        }
+      }
+
+      @media (max-width:520px) {
+        .logo {
+          font-size: 21px;
+        }
+
+        .msg {
+          max-width: 100%;
+        }
+
+        main {
+          padding: 18px 12px 56px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+
+
+
+    <!-- sky + clouds -->
+    <div class="sky" id="sky"></div>
+
+    <!-- ground scenery and site header/footer are provided server-side in the app;
+         omitted from this offline standalone export -->
+
+
+    <!-- main -->
+    <main>
+      <div class="stage">
+
+        <!-- ===== category column ===== -->
+        <section class="col-cat">
+          <div class="panel" style="height:100%;">
+            <div class="panel-in">
+              <div class="panel-title"><span class="spark">✦</span>카테고리<span class="spark">✦</span></div>
+              <div class="cat-list" id="catList">
+                <div class="cat"><span class="ic">💼</span>일자리<span class="arrow">▶</span></div>
+                <div class="cat active"><span class="ic">🏠</span>주거<span class="arrow">▶</span></div>
+                <div class="cat"><span class="ic">🎓</span>교육<span class="arrow">▶</span></div>
+                <div class="cat"><span class="ic">🎨</span>문화<span class="arrow">▶</span></div>
+                <div class="cat"><span class="ic">🪙</span>금융<span class="arrow">▶</span></div>
+                <div class="cat"><span class="ic">🤲</span>생활복지<span class="arrow">▶</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== chat column ===== -->
+        <section class="col-chat">
+          <div class="panel" style="height:100%;">
+            <div class="panel-in">
+              <div class="chat-head">
+                <div class="pixframe">
+                  <div class="imgslot">🤖<br>poly</div>
+                </div>
+                <div class="ch-title">폴리(Poly)와 정책 이야기 중이에요!</div>
+              </div>
+
+              <div class="chat-body" id="chatBody">
+
+                <!-- user message -->
+                <div class="msg me">
+                  <div class="pixframe">
+                    <div class="imgslot">user<br>avatar</div>
+                  </div>
+                  <div class="end">
+                    <div class="bubble">청년 월세 지원 정책 알려줘!</div>
+                    <div class="meta">오전 10:30</div>
+                  </div>
+                </div>
+
+                <!-- bot message -->
+                <div class="msg bot">
+                  <div class="pixframe">
+                    <div class="imgslot">곰<br>poly</div>
+                  </div>
+                  <div class="end">
+                    <div class="name">폴리</div>
+                    <div class="bubble">좋아! 청년 주거 안정을 위한 정책들을 알려줄게!<br>아래 추천 정책들을 확인해봐!</div>
+                    <div class="meta">오전 10:30</div>
+                  </div>
+                </div>
+
+                <!-- recommendation card -->
+                <article class="panel reco">
+                  <div class="panel-in reco-in">
+                    <div class="reco-title"><span class="spark">✦</span>폴리의 추천 정책 카드<span class="spark">✦</span></div>
+
+                    <div class="reco-item" data-policy="청년 월세 지원">
+                      <div class="num">01</div>
+                      <div class="pixframe">
+                        <div class="imgslot">house</div>
+                      </div>
+                      <div>
+                        <div class="rt">청년 월세 지원</div>
+                        <div class="rd">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
+                      </div>
+                      <div class="go"><i class="bi bi-bookmark"></i></div>
+                    </div>
+
+                    <div class="reco-item" data-policy="청년 전세 대출 이자 지원">
+                      <div class="num">02</div>
+                      <div class="pixframe">
+                        <div class="imgslot">news</div>
+                      </div>
+                      <div>
+                        <div class="rt">청년 전세 대출 이자 지원</div>
+                        <div class="rd">전세 자금 마련을 위한 대출 이자 비용을 지원해주는 정책이에요.</div>
+                      </div>
+                      <div class="go"><i class="bi bi-bookmark"></i></div>
+                    </div>
+
+                    <div class="reco-item" data-policy="행복주택 공급 확대">
+                      <div class="num">03</div>
+                      <div class="pixframe">
+                        <div class="imgslot">bldg</div>
+                      </div>
+                      <div>
+                        <div class="rt">행복주택 공급 확대</div>
+                        <div class="rd">청년·신혼·고령자 등을 위한 행복주택을 확대 공급해요.</div>
+                      </div>
+                      <div class="go"><i class="bi bi-bookmark"></i></div>
+                    </div>
+                  </div>
+                </article>
+
+              </div>
+
+              <div class="chat-input">
+                <div class="ci-row">
+                  <input id="chatInput" type="text" placeholder="궁금한 정책을 질문해보세요!" aria-label="질문 입력">
+                  <span class="ci-attach" title="첨부">📎</span>
+                  <button class="ci-send" id="sendBtn" aria-label="보내기"><span>➤</span></button>
+                </div>
+                <div class="chat-foot">폴리는 AI로 생성된 답변을 제공하며, 중요한 결정은 공식 정보를 확인해 주세요.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== detail column ===== -->
+        <section class="col-detail" id="detailCol">
+          <div class="panel" style="height:100%;">
+            <div class="panel-in">
+              <div class="detail-head">
+                <div class="panel-title"><span class="spark">✦</span>정책 카드<span class="spark">✦</span></div>
+                <div class="detail-close" id="detailClose" title="닫기">✕</div>
+              </div>
+
+              <div class="detail-hero">policy illustration</div>
+
+              <div class="detail-pad">
+                <div class="detail-title" id="detailTitle">청년 월세 지원 <span class="badge2">주거</span><button
+                    class="detail-bookmark" id="detailBookmark" type="button" aria-label="북마크" title="북마크에 추가"><i
+                      class="bi bi-bookmark"></i></button></div>
+                <div class="detail-sub">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
+
+                <div class="tabs" id="tabs">
+                  <div class="tab active">요약</div>
+                  <div class="tab">상세 정보</div>
+                  <div class="tab">관련 뉴스</div>
+                  <div class="tab">출처 정보</div>
+                </div>
+
+                <div class="info-list">
+                  <div class="info">
+                    <div class="ii">👤</div>
+                    <div>
+                      <div class="il">지원 대상</div>
+                      <div class="iv">만 19세 ~ 34세 이하 무주택 청년 중 기준 중위소득 60% 이하인 자</div>
+                    </div>
+                  </div>
+                  <div class="info">
+                    <div class="ii">₩</div>
+                    <div>
+                      <div class="il">지원 금액</div>
+                      <div class="iv">월 최대 20만원씩 최대 12개월 지원 (연 최대 240만원)</div>
+                    </div>
+                  </div>
+                  <div class="info">
+                    <div class="ii">📅</div>
+                    <div>
+                      <div class="il">지원 기간</div>
+                      <div class="iv">최대 12개월 (재신청을 통해 연장 가능)</div>
+                    </div>
+                  </div>
+                  <div class="info">
+                    <div class="ii">📋</div>
+                    <div>
+                      <div class="il">신청 방법</div>
+                      <div class="iv">복지로 홈페이지 또는 주민센터 방문 신청</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- site footer is provided server-side in the app; omitted from this offline export -->
+
+    <script>
+      // ---- nav active ----
+      document.querySelectorAll('#nav .nav-item').forEach(function (it) {
+        it.addEventListener('click', function () {
+          document.querySelectorAll('#nav .nav-item').forEach(function (n) { n.classList.remove('active'); });
+          it.classList.add('active');
+        });
+      });
+
+      // ---- category select ----
+      document.querySelectorAll('#catList .cat').forEach(function (c) {
+        c.addEventListener('click', function () {
+          document.querySelectorAll('#catList .cat').forEach(function (x) { x.classList.remove('active'); });
+          c.classList.add('active');
+        });
+      });
+
+      // ---- detail tabs ----
+      document.querySelectorAll('#tabs .tab').forEach(function (t) {
+        t.addEventListener('click', function () {
+          document.querySelectorAll('#tabs .tab').forEach(function (x) { x.classList.remove('active'); });
+          t.classList.add('active');
+        });
+      });
+
+      // ---- recommendation -> update detail title ----
+      document.querySelectorAll('.reco-item').forEach(function (r) {
+        r.addEventListener('click', function () {
+          var name = r.getAttribute('data-policy');
+          var title = document.getElementById('detailTitle');
+          title.firstChild.textContent = name + ' ';
+          document.querySelector('.stage').classList.remove('detail-hidden');
+        });
+      });
+
+      // ---- close detail ----
+      document.getElementById('detailClose').addEventListener('click', function () {
+        document.querySelector('.stage').classList.add('detail-hidden');
+      });
+
+      // ---- detail bookmark toggle ----
+      (function () {
+        var b = document.getElementById('detailBookmark');
+        if (!b) return;
+        b.addEventListener('click', function () {
+          b.classList.toggle('on');
+          b.querySelector('i').className = b.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
+        });
+      })();
+
+      // ---- chat send ----
+      function getTime() {
+        var now = new Date();
+        var hh = now.getHours(); var mm = String(now.getMinutes()).padStart(2, '0');
+        var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
+        return ampm + ' ' + h12 + ':' + mm;
+      }
+
+      function appendUserMsg(text) {
+        var body = document.getElementById('chatBody');
+        var msg = document.createElement('div');
+        msg.className = 'msg me';
+        msg.innerHTML = '<div class="pixframe"><div class="imgslot">user<br>avatar</div></div>'
+          + '<div class="end"><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
+        msg.querySelector('.bubble').textContent = text;
+        body.appendChild(msg);
+        body.scrollTop = body.scrollHeight;
+        return body;
+      }
+
+      function appendBotMsg(text) {
+        var body = document.getElementById('chatBody');
+        var msg = document.createElement('div');
+        msg.className = 'msg bot';
+        msg.innerHTML = '<div class="pixframe"><div class="imgslot">곰<br>poly</div></div>'
+          + '<div class="end"><div class="name">폴리</div><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
+        msg.querySelector('.bubble').textContent = text;
+        body.appendChild(msg);
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function getCsrfToken() {
+        var name = 'csrftoken';
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+          var c = cookies[i].trim();
+          if (c.startsWith(name + '=')) return decodeURIComponent(c.slice(name.length + 1));
+        }
+        return '';
+      }
+
+      function sendMsg() {
+        var input = document.getElementById('chatInput');
+        var text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+
+        appendUserMsg(text);
+
+        fetch('/api/chatbots/chat/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+          },
+          body: JSON.stringify({ message: text }),
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            var reply = data.answer || data.message || data.detail || JSON.stringify(data);
+            appendBotMsg(reply);
+          })
+          .catch(function (err) {
+            appendBotMsg('오류가 발생했어요. 잠시 후 다시 시도해줘! (' + err.message + ')');
+          });
+      }
+
+      document.getElementById('sendBtn').addEventListener('click', sendMsg);
+      document.getElementById('chatInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') sendMsg();
+      });
+    </script>
+
+    <!-- Bootstrap JS (responsive utilities / future components) -->
+    <script src="fe4d5001-101f-44b1-a53b-ec86c670a175"></script>
+
+    <script>
+      // ---------- drifting clouds ----------
+      // (cloud/ground scenery uses server-side static images; disabled in the standalone export)
+
+      // ---------- parallax ground ----------
+      (function () {
+        var L = document.querySelector('.flora.left');
+        var R = document.querySelector('.flora.right');
+        var lamp = document.querySelector('.lamp');
+        if (!L && !R && !lamp) return;
+        var ticking = false;
+        window.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            var y = window.scrollY * 0.12;
+            if (L) L.style.transform = 'translateY(' + y + 'px)';
+            if (R) R.style.transform = 'translateY(' + y + 'px)';
+            if (lamp) lamp.style.transform = 'translateY(' + (y * 0.7) + 'px)';
+            ticking = false;
+          });
+        }, { passive: true });
+      })();
+    </script>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"></script>
+  </body>
+
+</html>
