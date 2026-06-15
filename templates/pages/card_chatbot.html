@@ -1154,7 +1154,7 @@
     </div>
 
     <!-- ===== chat column ===== -->
-    <div class="col-lg-6">
+    <div class="col-lg-10" id="chatCol">
       <div class="panel-card h-100 p-0 chat-panel">
         <div class="chat-head">
           <div class="pixframe" style="width:44px;height:44px;">
@@ -1475,7 +1475,7 @@
       title.firstChild.textContent = name + ' ';
       setCardType(type, categoryId);
       var detailCol = document.getElementById('detailCol');
-      var chatCol = detailCol.previousElementSibling;
+      var chatCol = document.getElementById('chatCol');
       detailCol.classList.remove('d-none');
       chatCol.classList.remove('col-lg-10');
       chatCol.classList.add('col-lg-6');
@@ -1485,7 +1485,7 @@
   // ---- close detail ----
   document.getElementById('detailClose').addEventListener('click', function () {
     var detailCol = document.getElementById('detailCol');
-    var chatCol = detailCol.previousElementSibling;
+    var chatCol = document.getElementById('chatCol');
     detailCol.classList.add('d-none');
     chatCol.classList.remove('col-lg-6');
     chatCol.classList.add('col-lg-10');
