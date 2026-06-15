@@ -40,11 +40,6 @@
         </div>
       </div>
 
-      <a class="nav-link nav-debate" href="{% url 'page-debate' %}">
-        <i class="bi bi-chat-dots-fill"></i>
-        토론 광장
-      </a>
-
       <a class="nav-link nav-mypage" href="{% url 'page-mypage-profile' %}">
         <i class="bi bi-person-fill"></i>
         마이페이지
@@ -79,8 +74,6 @@
       document.querySelector('.nav-mypage').classList.add('active');
     } else if (path.startsWith('/history')) {
       document.querySelector('.nav-history').classList.add('active');
-    } else if (path.startsWith('/debate')) {
-      document.querySelector('.nav-debate').classList.add('active');
     } else if (path.startsWith('/cards')) {
       document.querySelector('.nav-policy').classList.add('active');
     } else if (path === '/') {
