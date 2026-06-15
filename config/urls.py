@@ -7,16 +7,14 @@ urlpatterns = [
     path("admin/", admin.site.urls),
 
     # 페이지
-    path("",         TemplateView.as_view(template_name="pages/index.html"),   name="landing"),
+    path("",         TemplateView.as_view(template_name="pages/landing.html"),   name="landing"),
     path("mypage/",  TemplateView.as_view(template_name="pages/mypage.html"),  name="mypage"),
     path("history/", TemplateView.as_view(template_name="pages/history.html"), name="history"),
     path("history/", TemplateView.as_view(template_name="pages/history.html"), name="header-test"),
     path("terms/",   TemplateView.as_view(template_name="pages/terms.html"),   name="terms"),
     path("privacy/", TemplateView.as_view(template_name="pages/privacy.html"), name="privacy"),
-
-    # 임시 (팀원이 실제 뷰로 교체 예정)
-    path("login/",   TemplateView.as_view(template_name="pages/index.html"),   name="login"),
-    path("signup/",  TemplateView.as_view(template_name="pages/index.html"),   name="signup"),
+    path("accounts/login/",   TemplateView.as_view(template_name="pages/login.html"),   name="login"),
+    path("signup/",  TemplateView.as_view(template_name="pages/signup.html"),   name="signup"),
 
     # API
     path("cards/",             include("apps.cards.urls")),
