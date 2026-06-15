@@ -1,0 +1,81 @@
+{% load static %}
+
+<!-- ===== header ===== -->
+<header class="site-header">
+  <div class="nav-inner">
+
+    <!-- 로고 -->
+    <a class="brand-logo" href="{% url 'landing' %}">
+      <img src="{% static 'assets/logo.png' %}" alt="PoliCity">
+    </a>
+
+    <!-- 모바일 메뉴 버튼 -->
+    <button class="nav-toggle" type="button" aria-label="메뉴">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <!-- 가운데 메뉴 -->
+    <nav class="main-nav">
+      <a class="nav-link nav-tour" href="{% url 'landing' %}">
+        <i class="bi bi-house-door-fill"></i>
+        도시 투어
+      </a>
+
+      <div class="nav-dropdown">
+        <a class="nav-link nav-policy" href="#">
+          <i class="bi bi-card-list"></i>
+          정보 카드
+          <i class="bi bi-chevron-down caret"></i>
+        </a>
+
+        <div class="nav-menu">
+          <a href="#">
+            <i class="bi bi-journal-bookmark-fill"></i>
+            정책 카드
+          </a>
+          <a href="#">
+            <i class="bi bi-newspaper"></i>
+            뉴스 카드
+          </a>
+        </div>
+      </div>
+
+      <a class="nav-link nav-mypage" href="{% url 'mypage' %}">
+        <i class="bi bi-person-fill"></i>
+        마이페이지
+      </a>
+
+      <a class="nav-link nav-history" href="{% url 'header-test' %}">
+        <i class="bi bi-clock-history"></i>
+        히스토리
+      </a>
+    </nav>
+
+    <!-- 오른쪽 버튼 -->
+    <div class="header-actions">
+      <a class="header-btn header-login-btn" href="{% url 'login' %}">
+        로그인
+      </a>
+      <a class="header-btn header-signup-btn" href="{% url 'signup' %}">
+        회원가입
+      </a>
+    </div>
+
+  </div>
+</header>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const path = window.location.pathname;
+    document.querySelectorAll('.main-nav .nav-link').forEach(function(link) {
+      link.classList.remove('active');
+    });
+    if (path.startsWith('/mypage')) {
+      document.querySelector('.nav-mypage').classList.add('active');
+    } else if (path.startsWith('/history')) {
+      document.querySelector('.nav-history').classList.add('active');
+    } else if (path === '/') {
+      document.querySelector('.nav-tour').classList.add('active');
+    }
+  });
+</script>
