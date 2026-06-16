@@ -236,6 +236,8 @@ class ChatHistoryDetailView(APIView):
         def serialize_msg(msg: ChatMessage) -> dict[str, Any]:
             cards = [
                 {
+                    "chat_msg_card_id": link.chat_msg_card_id,
+                    "is_selected":   link.is_selected,
                     "card_id":       link.card.pk,
                     "category_id":   link.card.category_id,
                     "category_name": link.card.category.category_name,
@@ -280,6 +282,43 @@ class ChatHistoryDetailView(APIView):
         session.is_delete = 1
         session.save(update_fields=["is_delete"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  PATCH /chat/cards/<chat_msg_card_id>/select/
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ChatMsgCardSelectView(APIView):
+    """
+    PATCH /chat/cards/<chat_msg_card_id>/select/  → mark a recommended card as selected.
+
+    Sets CHAT_MSG_CARDS.is_selected = 1 for the given row, scoped to the
+    requesting user's own chat sessions.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request: Request, chat_msg_card_id: int) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        link = ChatMsgCard.objects.filter(
+            chat_msg_card_id=chat_msg_card_id,
+            chat_message__chat_session__user=user,
+        ).first()
+        if link is None:
+            return Response({"detail": "Card not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if link.is_selected != 1:
+            link.is_selected = 1
+            link.save(update_fields=["is_selected"])
+
+        return Response(
+            {"chat_msg_card_id": link.chat_msg_card_id, "is_selected": link.is_selected},
+            status=status.HTTP_200_OK,
+        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -391,10 +430,11 @@ class RecommendationsView(APIView):
                 output=", ".join(str(c.pk) for c in ordered_cards),
                 is_memory=0,
             )
-            ChatMsgCard.objects.bulk_create([
+            created_links = ChatMsgCard.objects.bulk_create([
                 ChatMsgCard(chat_message=msg, card=card, is_selected=0)
                 for card in ordered_cards
             ])
+            link_map = {link.card_id: link for link in created_links}
 
         # ── 5. Return to frontend ────────────────────────────────────────────
         return Response(
@@ -402,6 +442,8 @@ class RecommendationsView(APIView):
                 "chat_session_id": session.chat_session_id,
                 "cards": [
                     {
+                        "chat_msg_card_id": link_map[card.pk].chat_msg_card_id,
+                        "is_selected":   link_map[card.pk].is_selected,
                         "card_id":       card.pk,
                         "category_id":   card.category_id,
                         "category_name": card.category.category_name,
@@ -486,6 +528,16 @@ class ChatView(APIView):
                 user=user,
                 session_title=user_query[:50],
             )
+
+        # Rename auto-generated recommendation titles once the user actually
+        # speaks — the first real message is a much more useful label than
+        # the generic "추천 카드 (...)" title set by RecommendationsView.
+        has_real_message = ChatMessage.objects.filter(
+            chat_session=session
+        ).exclude(input="").exists()
+        if not has_real_message and session.session_title != user_query[:50]:
+            session.session_title = user_query[:50]
+            session.save(update_fields=["session_title"])
 
         # ── 2. Load chat history from ChatMessages ───────────────────────────
         recent_msgs = (
