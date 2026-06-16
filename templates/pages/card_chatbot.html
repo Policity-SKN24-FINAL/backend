@@ -1227,45 +1227,10 @@
           </div>
 
           <!-- recommendation card -->
-          <article class="panel-card reco p-1">
+          <article class="panel-card reco p-1" id="recoCard">
             <div class="reco-in">
               <div class="reco-title"><span class="spark">✦</span>폴리의 추천 정책 카드<span class="spark">✦</span></div>
-
-              <div class="reco-item" data-policy="청년 월세 지원" data-category="주거" data-type="policy">
-                <div class="num">01</div>
-                <div class="pixframe" style="width:50px;height:50px;">
-                  <div class="imgslot">house</div>
-                </div>
-                <div>
-                  <div class="rt">청년 월세 지원</div>
-                  <div class="rd">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
-                </div>
-                <!-- <div class="go"><i class="bi bi-bookmark"></i></div> -->
-              </div>
-
-              <div class="reco-item" data-policy="청년 전세 대출 이자 지원" data-category="주거" data-type="policy">
-                <div class="num">02</div>
-                <div class="pixframe" style="width:50px;height:50px;">
-                  <div class="imgslot">news</div>
-                </div>
-                <div>
-                  <div class="rt">청년 전세 대출 이자 지원</div>
-                  <div class="rd">전세 자금 마련을 위한 대출 이자 비용을 지원해주는 정책이에요.</div>
-                </div>
-                <!-- <div class="go"><i class="bi bi-bookmark"></i></div> -->
-              </div>
-
-              <div class="reco-item" data-policy="행복주택 공급 확대" data-category="주거" data-type="news">
-                <div class="num">03</div>
-                <div class="pixframe" style="width:50px;height:50px;">
-                  <div class="imgslot">bldg</div>
-                </div>
-                <div>
-                  <div class="rt">행복주택 공급 확대</div>
-                  <div class="rd">청년·신혼·고령자 등을 위한 행복주택을 확대 공급해요.</div>
-                </div>
-                <!-- <div class="go"><i class="bi bi-bookmark"></i></div> -->
-              </div>
+              <div class="reco-items" id="recoItems"></div>
             </div>
           </article>
 
@@ -1504,7 +1469,67 @@
     document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
     document.getElementById('chatBody').innerHTML = '';
     isNewChat = true;
+    fetchRecommendations();
   });
+
+  // ---- card recommendations ----
+  var RECO_ICONS = ['house', 'news', 'bldg', 'job', 'edu'];
+
+  function ensureRecoCard() {
+    var card = document.getElementById('recoCard');
+    if (card) return card;
+    var body = document.getElementById('chatBody');
+    card = document.createElement('article');
+    card.className = 'panel-card reco p-1';
+    card.id = 'recoCard';
+    card.innerHTML =
+      '<div class="reco-in">' +
+      '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 정책 카드<span class="spark">✦</span></div>' +
+      '<div class="reco-items" id="recoItems"></div>' +
+      '</div>';
+    body.appendChild(card);
+    return card;
+  }
+
+  function renderRecoItems(cards) {
+    console.log("renderRecoItems cards-", cards)
+    ensureRecoCard();
+    var wrap = document.getElementById('recoItems');
+    wrap.innerHTML = '';
+    cards.forEach(function (card, i) {
+      var item = document.createElement('div');
+      item.className = 'reco-item';
+      item.setAttribute('data-policy', card.card_title);
+      item.setAttribute('data-category', card.category_id || '');
+      item.setAttribute('data-type', card.type || 'policy');
+      item.innerHTML =
+        '<div class="num">' + String(i + 1).padStart(2, '0') + '</div>' +
+        '<div class="pixframe" style="width:50px;height:50px;"><div class="imgslot">' + (RECO_ICONS[i % RECO_ICONS.length]) + '</div></div>' +
+        '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+      wrap.appendChild(item);
+      bindRecoItem(item);
+    });
+  }
+
+  function fetchRecommendations() {
+    // TODO: replace dummy request body once real session data is wired up
+    fetch('/api/chatbots/recommendations/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken(),
+        'Authorization': 'Bearer {{ jwt_access }}'
+      },
+      body: JSON.stringify({ last_20_msgs: null }),
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        renderRecoItems(data.cards || []);
+      })
+      .catch(function (err) {
+        console.error('추천 카드를 불러오지 못했어요.', err);
+      });
+  }
 
   function addHistoryItem(title) {
     var now = new Date();
@@ -1579,7 +1604,7 @@
   };
 
   // ---- recommendation -> update detail title ----
-  document.querySelectorAll('.reco-item').forEach(function (r) {
+  function bindRecoItem(r) {
     r.addEventListener('click', function () {
       // Mark selected item, clear others
       document.querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('active'); });
@@ -1597,7 +1622,9 @@
       detailCol.classList.remove('d-none');
       updateLayout();
     });
-  });
+  }
+
+  fetchRecommendations();
 
   // ---- close detail ----
   document.getElementById('detailClose').addEventListener('click', function () {
@@ -1703,7 +1730,11 @@
 
     fetch('/api/chatbots/chat/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken(),
+        'Authorization': 'Bearer {{ jwt_access }}'
+      },
       body: JSON.stringify({ message: messageBody }),
     })
       .then(function (res) { return res.json(); })

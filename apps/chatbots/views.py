@@ -52,17 +52,52 @@ logger = logging.getLogger(__name__)
 def chatbot_test(request):
     # 1. Get the logged-in user
     user = request.user
-    
+
     # 2. Generate the JWT access token
     jwt_access_token = str(AccessToken.for_user(user))
-    
+
     # 3. Pass it to the template context
     context = {
         "jwt_access": jwt_access_token
     }
-    
+
     # 4. Render the MVT template
     return render(request, "chatbot_test.html", context)
+
+
+def chatbot_page(request):
+    """
+    Temporary bypass: real login isn't wired up yet, so this auto-provisions
+    a dev auth.User + matching apps.users.User (+ one interest category) and
+    mints a JWT for it, instead of redirecting to /accounts/login/.
+    """
+    from django.contrib.auth.models import User as AuthUser
+    from apps.users.models import Category, UserInterest
+
+    dev_email = "dev@policity.local"
+
+    auth_user, _ = AuthUser.objects.get_or_create(
+        username=dev_email,
+        defaults={"email": dev_email},
+    )
+
+    service_user, created = ServiceUser.objects.get_or_create(
+        email=dev_email,
+        defaults={
+            "password": "!",
+            "nickname": "dev",
+            "age": 25,
+            "gender": ServiceUser.Gender.OTHER,
+        },
+    )
+
+    if not UserInterest.objects.filter(user=service_user).exists():
+        category = Category.objects.first()
+        if category:
+            UserInterest.objects.create(user=service_user, category=category)
+
+    jwt_access_token = str(AccessToken.for_user(auth_user))
+    return render(request, "pages/card_chatbot.html", {"jwt_access": jwt_access_token})
 
         
 
@@ -77,6 +112,10 @@ def _resolve_service_user(auth_user) -> ServiceUser:
 # e.g. LLM_SERVER_URL = "http://llm-server:8001"
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
+
+# Recommendations currently live on a separate FastAPI host.
+RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
+CHAT_URL = f"{LLM_SERVER_URL}/chat/message"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -148,14 +187,17 @@ class RecommendationsView(APIView):
 
         # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
-            llm_resp = _post_llm(
-                "/chat/recommendations",
-                {
-                    "user_id": user.pk,
-                    "target_categories": category_names,
-                    "last_20_msgs": last_20_msgs,
-                },
-            )
+            with httpx.Client(timeout=LLM_TIMEOUT) as client:
+                resp = client.post(
+                    RECOMMENDATIONS_URL,
+                    json={
+                        "user_id": user.pk,
+                        "target_categories": category_names,
+                        "last_20_msgs": last_20_msgs,
+                    },
+                )
+            resp.raise_for_status()
+            llm_resp = resp.json()
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -171,9 +213,9 @@ class RecommendationsView(APIView):
 
         # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
         # The Qdrant point payload should contain a "card_id" field that matches
-        # the primary key in the InfoCard MySQL table.
+        # the primary key in the InfoCard MySQL table. Only the top 3 hits are used.
         card_ids: list[int] = []
-        qdrant_hits = llm_resp.get("results", [])
+        qdrant_hits = llm_resp.get("results", [])[:3]
         for hit in qdrant_hits:
             payload = hit.get("payload") or {}
             raw_card_id = payload.get("card_id")
@@ -212,9 +254,17 @@ class RecommendationsView(APIView):
                 "chat_session_id": session.chat_session_id,
                 "cards": [
                     {
-                        "card_id": card.pk,
-                        "title":   getattr(card, "title", str(card)),
-                        # add more card fields here as needed
+                        "card_id":       card.pk,
+                        "category_id":   card.category_id,
+                        "type":          card.type,
+                        "card_title":    card.card_title,
+                        "intro":         card.intro,
+                        "summary":       card.summary,
+                        "core_content":  card.core_content,
+                        "perspectives":  card.perspectives,
+                        "debate_topic":  card.debate_topic,
+                        "created_at":    card.created_at,
+                        "updated_at":    card.updated_at,
                     }
                     for card in ordered_cards
                 ],
