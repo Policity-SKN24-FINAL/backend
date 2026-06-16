@@ -581,21 +581,20 @@ function _handleEvent(ev) {
   }
 }
 
+/* ── Typewriter 설정 ───────────────────────────────────────── */
+const TW_CHUNK = 2;   // 틱당 글자 수
+const TW_MS    = 25;  // 틱 간격(ms) → 약 80자/초
+const _twTimer = { left: null, right: null };  // 진행 중 타이머 핸들
+
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
   const { participant, content, sources = [] } = ev;
-
   if (participant === 'pro') {
     _fillBubble('left',  content, sources);
-    S.proSources = sources;
-    if (sources.length) document.getElementById('leftSourceBtn').style.display = 'flex';
   } else if (participant === 'con') {
     _fillBubble('right', content, sources);
-    S.conSources = sources;
-    if (sources.length) document.getElementById('rightSourceBtn').style.display = 'flex';
   } else if (participant === 'user') {
-    const side = S.stance === 'pro' ? 'left' : 'right';
-    _fillBubble(side, content, []);
+    _fillBubble(S.stance === 'pro' ? 'left' : 'right', content, []);
   }
 }
 
@@ -610,18 +609,51 @@ function _charInfo(side) {
   }
 }
 
-function _fillBubble(side, text, _sources) {
-  const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
-  const ps = text.split('\n').filter(l => l.trim());
-  el.innerHTML = ps.map(p => `<p>${_esc(p)}</p>`).join('');
+function _fillBubble(side, text, sources) {
+  const el    = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  const btnId = side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn';
 
-  // 대화 기록 저장
-  const info = _charInfo(side);
-  _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, round: S.round });
-  _renderRecords();
+  // 이전 타이핑 애니메이션 취소
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+
+  const ps = text.split('\n').filter(l => l.trim());
+  el.innerHTML = '';
+  const pEls = ps.map(() => {
+    const p = document.createElement('p');
+    el.appendChild(p);
+    return p;
+  });
+
+  let pIdx = 0, cIdx = 0;
+
+  function tick() {
+    if (pIdx >= ps.length) {
+      // 애니메이션 완료 → 출처 버튼 표시 + 기록 저장
+      if (sources && sources.length) {
+        if (side === 'left')  S.proSources = sources;
+        if (side === 'right') S.conSources = sources;
+        const btn = document.getElementById(btnId);
+        if (btn) btn.style.display = 'flex';
+      }
+      const info = _charInfo(side);
+      _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, round: S.round });
+      _renderRecords();
+      return;
+    }
+    const para = ps[pIdx];
+    const end  = Math.min(cIdx + TW_CHUNK, para.length);
+    pEls[pIdx].textContent = para.substring(0, end);
+    if (end >= para.length) { pIdx++; cIdx = 0; }
+    else                    { cIdx = end; }
+    _twTimer[side] = setTimeout(tick, TW_MS);
+  }
+
+  tick();
 }
 
 function _loadingBubble(side) {
+  // 진행 중 타이핑 취소 후 로딩 표시
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> AI 발언 생성 중...</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
