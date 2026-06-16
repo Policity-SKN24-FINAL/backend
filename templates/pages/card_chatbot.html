@@ -1117,7 +1117,7 @@
 
 <!-- ===== main ===== -->
 <main class="page-wrap w-100 px-0">
-  <h1 class="page-title pt-3" style="justify-content:center; gap:10px; letter-spacing:1.5px;"><span
+  <h1 class="page-title page-title pt-4 pb-3" style="justify-content:center; gap:10px; letter-spacing:1.5px;"><span
       class="spark">✦</span>폴리와 카드 대화하기 <span class="spark">✦</span></h1>
 
 
@@ -1371,6 +1371,7 @@
 {% endblock %}
 
 {% block script %}
+<script src="{% static 'js/scenery.js' %}"></script>
 <script>
   // ---- text selection → floating copy button ----
   var selCopyBtn = document.getElementById('selCopyBtn');
