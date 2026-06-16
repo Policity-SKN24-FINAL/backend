@@ -474,9 +474,11 @@ async function startDebate(mode, stance, difficulty) {
       _lc.src  = IMG.meo;  _lc.className  = 'stage-char stage-char-left';
       _lcf.src = IMG.meo;  _lcf.className  = 'stage-char-final stage-char-left-final';
     } else {
-      // me_x.png(1122×1402) = bani와 동일 비율 → CSS 기본값(23%/18%) 그대로
-      _setEl('rightChar',      'src', IMG.mex);
-      _setEl('rightCharFinal', 'src', IMG.mex);
+      // me_x.png(1122×1402, fill 84%w) → stage-char-right-mex(22%)로 me_o 발 위치 맞춤
+      const _rc  = document.getElementById('rightChar');
+      const _rcf = document.getElementById('rightCharFinal');
+      _rc.src  = IMG.mex;  _rc.className  = 'stage-char stage-char-right-mex';
+      _rcf.src = IMG.mex;  _rcf.className = 'stage-char-final stage-char-right-mex-final';
     }
     // Hide both ask buttons in AI vs User mode
     document.getElementById('btnAskPro').style.display = 'none';
@@ -901,8 +903,10 @@ function restartDebate() {
   const _rlcf = document.getElementById('leftCharFinal');
   _rlc.src  = IMG.chani;  _rlc.className  = 'stage-char stage-char-chani';
   _rlcf.src = IMG.chani;  _rlcf.className = 'stage-char-final stage-char-chani-final';
-  _setEl('rightChar',      'src', IMG.bani);
-  _setEl('rightCharFinal', 'src', IMG.bani);
+  const _rrc  = document.getElementById('rightChar');
+  const _rrcf = document.getElementById('rightCharFinal');
+  _rrc.src  = IMG.bani;  _rrc.className  = 'stage-char stage-char-right';
+  _rrcf.src = IMG.bani;  _rrcf.className = 'stage-char-final stage-char-right-final';
 
   // Show both ask buttons
   document.getElementById('btnAskPro').style.display = 'flex';

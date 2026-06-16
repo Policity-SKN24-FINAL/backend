@@ -22,6 +22,7 @@ urlpatterns = [
     path("bus/stop/",           page("pages/bus_stop.html"),         name="page-bus-stop"),
     path("bus/detail/",         bus_detail_view,       name="page-bus-detail"),
     path("debate/",             page("pages/debate.html"),           name="page-debate"),
+    path("debate/test-female/", page("pages/debate_female.html"),    name="page-debate-female"),
     path("history/",            page("pages/history.html"),          name="page-history"),
     path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
     path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
