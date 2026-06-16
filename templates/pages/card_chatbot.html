@@ -1134,48 +1134,7 @@
             <i class="bi bi-pencil-square"></i>
           </button>
         </div>
-        <div class="history-list" id="historyList">
-          <div class="history-item active">
-            <i class="bi bi-chat-left-text history-ic"></i>
-            <div class="history-info">
-              <div class="history-name">청년 월세 지원 정책</div>
-              <div class="history-date">오늘 10:30</div>
-            </div>
-            <button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>
-          </div>
-          <div class="history-item">
-            <i class="bi bi-chat-left-text history-ic"></i>
-            <div class="history-info">
-              <div class="history-name">행복주택 신청 방법</div>
-              <div class="history-date">어제 14:12</div>
-            </div>
-            <button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>
-          </div>
-          <div class="history-item">
-            <i class="bi bi-chat-left-text history-ic"></i>
-            <div class="history-info">
-              <div class="history-name">청년 전세 대출 이자</div>
-              <div class="history-date">6월 10일</div>
-            </div>
-            <button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>
-          </div>
-          <div class="history-item">
-            <i class="bi bi-chat-left-text history-ic"></i>
-            <div class="history-info">
-              <div class="history-name">일자리 지원 사업 종류</div>
-              <div class="history-date">6월 8일</div>
-            </div>
-            <button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>
-          </div>
-          <div class="history-item">
-            <i class="bi bi-chat-left-text history-ic"></i>
-            <div class="history-info">
-              <div class="history-name">교육비 지원 정책</div>
-              <div class="history-date">6월 5일</div>
-            </div>
-            <button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>
-          </div>
-        </div>
+        <div class="history-list" id="historyList"></div>
       </div>
     </div>
 
@@ -1392,22 +1351,47 @@
   // ---- delete modal ----
   var deleteModal = document.getElementById('deleteModal');
   var pendingDeleteItem = null;
+  var pendingDeleteSessionId = null;
 
-  function openDeleteModal(item) {
+  function openDeleteModal(item, sessionId) {
     pendingDeleteItem = item;
+    pendingDeleteSessionId = sessionId;
     deleteModal.style.display = 'flex';
   }
 
   function closeDeleteModal() {
     pendingDeleteItem = null;
+    pendingDeleteSessionId = null;
     deleteModal.style.display = 'none';
   }
 
   document.getElementById('deleteModalCancel').addEventListener('click', closeDeleteModal);
 
   document.getElementById('deleteModalConfirm').addEventListener('click', function () {
-    if (pendingDeleteItem) pendingDeleteItem.remove();
+    var item = pendingDeleteItem;
+    var sessionId = pendingDeleteSessionId;
     closeDeleteModal();
+    if (!sessionId) {
+      if (item) item.remove();
+      return;
+    }
+    fetch('/api/chatbots/history/' + sessionId + '/', {
+      method: 'DELETE',
+      headers: {
+        'X-CSRFToken': getCsrfToken(),
+        'Authorization': 'Bearer {{ jwt_access }}'
+      },
+    })
+      .then(function () {
+        if (item) item.remove();
+        if (String(currentSessionId) === String(sessionId)) {
+          currentSessionId = null;
+          document.getElementById('chatBody').innerHTML = '';
+          isNewChat = true;
+          fetchRecommendations();
+        }
+      })
+      .catch(function (err) { console.error('대화를 삭제하지 못했어요.', err); });
   });
 
   // Close modal when clicking the backdrop
@@ -1415,20 +1399,119 @@
     if (e.target === deleteModal) closeDeleteModal();
   });
 
-  // ---- history list: select & delete (delegated) ----
+  // ---- history list: load from server, select, delete (delegated) ----
+  var currentSessionId = null;
+
+  function formatHistoryDate(isoString) {
+    var d = new Date(isoString);
+    var now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var yest = new Date(now); yest.setDate(now.getDate() - 1);
+    var hh = d.getHours(); var mm = String(d.getMinutes()).padStart(2, '0');
+    var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
+    var timeStr = ampm + ' ' + h12 + ':' + mm;
+    if (sameDay) return '오늘 ' + timeStr;
+    if (d.toDateString() === yest.toDateString()) return '어제 ' + timeStr;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function renderHistoryList(sessions) {
+    var list = document.getElementById('historyList');
+    list.innerHTML = '';
+    sessions.forEach(function (s) {
+      var item = document.createElement('div');
+      item.className = 'history-item' + (s.chat_session_id === currentSessionId ? ' active' : '');
+      item.setAttribute('data-session-id', s.chat_session_id);
+      item.innerHTML =
+        '<i class="bi bi-chat-left-text history-ic"></i>' +
+        '<div class="history-info">' +
+        '<div class="history-name"></div>' +
+        '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
+        '</div>' +
+        '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
+      item.querySelector('.history-name').textContent = s.session_title;
+      list.appendChild(item);
+    });
+  }
+
+  function fetchHistoryList() {
+    fetch('/api/chatbots/history/', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer {{ jwt_access }}' },
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) { renderHistoryList(data.sessions || []); })
+      .catch(function (err) { console.error('대화 목록을 불러오지 못했어요.', err); });
+  }
+
+  function renderHistoryCardItems(card) {
+    var item = document.createElement('div');
+    item.className = 'reco-item';
+    item.setAttribute('data-card-id', card.card_id);
+    RECO_CARD_STORE[card.card_id] = card;
+    item.innerHTML =
+      '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : card.type) + '</div>' +
+      '<div class="sum-category m-0">' + card.category_name + '</div>' +
+      '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+    bindRecoItem(item);
+    return item;
+  }
+
+  function loadSessionMessages(sessionId) {
+    fetch('/api/chatbots/history/' + sessionId + '/', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer {{ jwt_access }}' },
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        currentSessionId = data.chat_session_id;
+        isNewChat = false;
+        var body = document.getElementById('chatBody');
+        body.innerHTML = '';
+
+        (data.messages || []).forEach(function (msg) {
+          if (msg.input) appendUserMsg(msg.input);
+          if (msg.output) appendBotMsg(msg.output);
+          if (msg.cards && msg.cards.length) {
+            var card = document.createElement('article');
+            card.className = 'panel-card reco p-1';
+            card.id = 'recoCard';
+            card.innerHTML =
+              '<div class="reco-in">' +
+              '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+              '<div class="reco-items"></div>' +
+              '</div>';
+            var wrap = card.querySelector('.reco-items');
+            msg.cards.forEach(function (c) { wrap.appendChild(renderHistoryCardItems(c)); });
+            body.appendChild(card);
+          }
+        });
+        body.scrollTop = body.scrollHeight;
+
+        document.querySelectorAll('#historyList .history-item').forEach(function (x) {
+          x.classList.toggle('active', x.getAttribute('data-session-id') === String(sessionId));
+        });
+      })
+      .catch(function (err) { console.error('대화 내용을 불러오지 못했어요.', err); });
+  }
+
   document.getElementById('historyList').addEventListener('click', function (e) {
     var delBtn = e.target.closest('.history-del');
+    var item = e.target.closest('.history-item');
     if (delBtn) {
       e.stopPropagation();
-      openDeleteModal(delBtn.closest('.history-item'));
+      openDeleteModal(item, item ? item.getAttribute('data-session-id') : null);
       return;
     }
-    var item = e.target.closest('.history-item');
     if (item) {
+      var sessionId = item.getAttribute('data-session-id');
       document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
       item.classList.add('active');
+      loadSessionMessages(sessionId);
     }
   });
+
+  fetchHistoryList();
 
   // ---- history column toggle ----
   var historyCol = document.getElementById('historyCol');
@@ -1468,6 +1551,7 @@
   document.getElementById('newChatBtn').addEventListener('click', function () {
     document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
     document.getElementById('chatBody').innerHTML = '';
+    currentSessionId = null;
     isNewChat = true;
     fetchRecommendations();
   });
@@ -1530,32 +1614,13 @@
     })
       .then(function (res) { return res.json(); })
       .then(function (data) {
+        currentSessionId = data.chat_session_id || null;
         renderRecoItems(data.cards || []);
+        fetchHistoryList();
       })
       .catch(function (err) {
         console.error('추천 카드를 불러오지 못했어요.', err);
       });
-  }
-
-  function addHistoryItem(title) {
-    var now = new Date();
-    var hh = now.getHours(); var mm = String(now.getMinutes()).padStart(2, '0');
-    var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
-    var timeStr = '오늘 ' + ampm + ' ' + h12 + ':' + mm;
-
-    var item = document.createElement('div');
-    item.className = 'history-item active';
-    item.innerHTML =
-      '<i class="bi bi-chat-left-text history-ic"></i>' +
-      '<div class="history-info">' +
-      '<div class="history-name">' + title + '</div>' +
-      '<div class="history-date">' + timeStr + '</div>' +
-      '</div>' +
-      '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
-
-    var list = document.getElementById('historyList');
-    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
-    list.insertBefore(item, list.firstChild);
   }
 
   // ---- nav dropdown ----
@@ -1702,11 +1767,8 @@
     charCounter.style.color = 'var(--text-placeholder)';
     input.value = '';
 
-    if (isNewChat) {
-      var label = text.length > 16 ? text.slice(0, 16) + '…' : text;
-      addHistoryItem(label);
-      isNewChat = false;
-    }
+    var wasNewChat = isNewChat;
+    isNewChat = false;
 
     var currentQuote = quotedText;
     // Clear quote bar
@@ -1729,12 +1791,14 @@
         'X-CSRFToken': getCsrfToken(),
         'Authorization': 'Bearer {{ jwt_access }}'
       },
-      body: JSON.stringify({ user_query: messageBody }),
+      body: JSON.stringify({ user_query: messageBody, chat_session_id: currentSessionId }),
     })
       .then(function (res) { return res.json(); })
       .then(function (data) {
+        currentSessionId = data.chat_session_id || currentSessionId;
         var reply = data.answer || data.message || data.detail || JSON.stringify(data);
         appendBotMsg(reply);
+        if (wasNewChat) fetchHistoryList();
       })
       .catch(function (err) {
         appendBotMsg('오류가 발생했어요. 잠시 후 다시 시도해줘! (' + err.message + ')');

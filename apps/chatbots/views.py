@@ -135,6 +135,154 @@ def _post_llm(path: str, payload: dict) -> dict[str, Any]:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+#  GET /chat/history  &  GET/DELETE /chat/history/<id>
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ChatHistoryListView(APIView):
+    """
+    List the requesting user's chat sessions (most recently updated first),
+    for rendering the history sidebar.
+
+    Response
+    --------
+    {
+        "sessions": [
+            {
+                "chat_session_id": 42,
+                "session_title": "청년 월세 지원 정책",
+                "created_at": "...",
+                "updated_at": "..."
+            },
+            ...
+        ]
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        sessions = (
+            ChatSession.objects.filter(user=user, is_delete=0)
+            .order_by("-updated_at")
+        )
+
+        return Response(
+            {
+                "sessions": [
+                    {
+                        "chat_session_id": s.chat_session_id,
+                        "session_title":   s.session_title,
+                        "created_at":      s.created_at,
+                        "updated_at":      s.updated_at,
+                    }
+                    for s in sessions
+                ],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChatHistoryDetailView(APIView):
+    """
+    GET    /chat/history/<chat_session_id>/  → full message log for a session
+    DELETE /chat/history/<chat_session_id>/  → soft-delete a session
+
+    GET response
+    ------------
+    {
+        "chat_session_id": 42,
+        "session_title": "청년 월세 지원 정책",
+        "messages": [
+            {
+                "chat_msg_id": 88,
+                "input": "...",
+                "output": "...",
+                "is_memory": 1,
+                "created_at": "...",
+                "cards": [ { "card_id": 7, "card_title": "...", ... }, ... ]
+            },
+            ...
+        ]
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _get_session(self, request: Request, chat_session_id: int) -> ChatSession | None:
+        user = _resolve_service_user(request.user)
+        return ChatSession.objects.filter(
+            chat_session_id=chat_session_id, user=user, is_delete=0
+        ).first()
+
+    def get(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        messages = (
+            ChatMessage.objects.filter(chat_session=session)
+            .order_by("created_at")
+            .prefetch_related("recommended_cards__card__category")
+        )
+
+        def serialize_msg(msg: ChatMessage) -> dict[str, Any]:
+            cards = [
+                {
+                    "card_id":       link.card.pk,
+                    "category_id":   link.card.category_id,
+                    "category_name": link.card.category.category_name,
+                    "type":          link.card.type,
+                    "card_title":    link.card.card_title,
+                    "intro":         link.card.intro,
+                    "summary":       link.card.summary,
+                    "core_content":  link.card.core_content,
+                    "perspectives":  link.card.perspectives,
+                    "debate_topic":  link.card.debate_topic,
+                    "created_at":    link.card.created_at,
+                    "updated_at":    link.card.updated_at,
+                }
+                for link in msg.recommended_cards.all()
+            ]
+            return {
+                "chat_msg_id": msg.chat_msg_id,
+                "input":       msg.input,
+                "output":      msg.output,
+                "is_memory":   msg.is_memory,
+                "created_at":  msg.created_at,
+                "cards":       cards,
+            }
+
+        return Response(
+            {
+                "chat_session_id": session.chat_session_id,
+                "session_title":   session.session_title,
+                "messages":        [serialize_msg(m) for m in messages],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        session.is_delete = 1
+        session.save(update_fields=["is_delete"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 #  POST /chat/recommendations
 # ─────────────────────────────────────────────────────────────────────────────
 
