@@ -1729,7 +1729,7 @@
         'X-CSRFToken': getCsrfToken(),
         'Authorization': 'Bearer {{ jwt_access }}'
       },
-      body: JSON.stringify({ message: messageBody }),
+      body: JSON.stringify({ user_query: messageBody }),
     })
       .then(function (res) { return res.json(); })
       .then(function (data) {
