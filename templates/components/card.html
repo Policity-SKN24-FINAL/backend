@@ -396,10 +396,11 @@
         });
 
         if (isNews) {
-            // Activate news tab and panel
-            newsTab.classList.add('active');
-            newsPanel.style.display = '';
-            newsPanel.classList.add('active');
+            // Activate first tab (요약) by default for news cards too
+            var firstTab = document.querySelector('#tabs .tab:first-child');
+            var firstPanel = document.getElementById('tabPanel0');
+            if (firstTab) firstTab.classList.add('active');
+            if (firstPanel) firstPanel.classList.add('active');
         } else {
             // Activate first tab (요약) and its panel
             var firstTab = document.querySelector('#tabs .tab:first-child');
