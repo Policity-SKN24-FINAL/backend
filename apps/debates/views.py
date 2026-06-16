@@ -324,6 +324,24 @@ class DebateMessageCallbackView(View):
         return JsonResponse({"ok": True}, status=201)
 
 
+# ── 토론용 카드 정보 (인증 불필요 — 카드 공개 정보) ─────────────────────────────
+
+class DebateCardInfoView(View):
+    """GET /api/debates/card-info/<card_id>/ — 토론 페이지 제목 로딩용"""
+    def get(self, request, card_id):
+        try:
+            card = InfoCard.objects.only(
+                "card_id", "card_title", "debate_topic"
+            ).get(card_id=card_id)
+        except InfoCard.DoesNotExist:
+            return JsonResponse({"error": "카드를 찾을 수 없습니다."}, status=404)
+        return JsonResponse({
+            "card_id":      card.card_id,
+            "card_title":   card.card_title,
+            "debate_topic": card.debate_topic,
+        })
+
+
 # ── 테스트 페이지 ─────────────────────────────────────────────────────────────
 
 def test_page(request):

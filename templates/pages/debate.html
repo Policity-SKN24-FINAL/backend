@@ -364,7 +364,7 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
   const cardId = params.get('card_id');
   if (!cardId) return;
   try {
-    const res  = await fetch(`/api/cards/${cardId}/`);
+    const res  = await fetch(`/api/debates/card-info/${cardId}/`);
     if (!res.ok) return;
     const data = await res.json();
     const topic = (data.debate_topic || data.card_title || '').trim();
@@ -652,8 +652,8 @@ function _showActionBar(ev) {
   const btnExtra = document.getElementById('btnExtra');
   btnExtra.disabled    = remaining <= 0;
   btnExtra.textContent = remaining > 0
-    ? `💬 추가 토론 (${remaining}회 남음)`
-    : '💬 추가 토론 (소진)';
+    ? `💬 추가 토론 (${remaining})`
+    : '💬 추가 토론';
 
   // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
