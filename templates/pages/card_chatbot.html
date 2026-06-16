@@ -247,6 +247,32 @@
     flex: 0 0 auto;
   }
 
+  .history-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    background: #fff;
+    color: var(--color-primary);
+    font-size: 16px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s, transform .15s;
+    flex: 0 0 auto;
+  }
+
+  .history-toggle-btn:hover {
+    background: var(--bg-sidebar-active);
+    border-color: var(--color-secondary);
+    color: var(--color-primary-hover);
+  }
+
+  #historyCol.collapsed {
+    display: none;
+  }
+
   .chat-head .pixframe {
     width: 44px;
     height: 44px;
@@ -1090,7 +1116,7 @@
 
 
 <!-- ===== main ===== -->
-<main class="page-wrap w-100">
+<main class="page-wrap w-100 px-0">
   <h1 class="page-title pt-3" style="justify-content:center; gap:10px; letter-spacing:1.5px;"><span
       class="spark">✦</span>폴리와 카드 대화하기 <span class="spark">✦</span></h1>
 
@@ -1100,7 +1126,7 @@
   <div class="row g-3 chat-stage">
 
     <!-- ===== history column ===== -->
-    <div class="col-lg-2" id="historyCol">
+    <div class="col-lg-2 collapsed" id="historyCol">
       <div class="panel-card h-100 p-0 history-panel">
         <div class="history-head">
           <span class="history-title">대화 목록</span>
@@ -1154,9 +1180,12 @@
     </div>
 
     <!-- ===== chat column ===== -->
-    <div class="col-lg-10" id="chatCol">
+    <div class="col-lg-12" id="chatCol">
       <div class="panel-card h-100 p-0 chat-panel">
         <div class="chat-head">
+          <button class="history-toggle-btn" id="historyToggleBtn" title="대화 목록 토글" aria-label="대화 목록 토글">
+            <i class="bi bi-layout-sidebar"></i>
+          </button>
           <div class="pixframe" style="width:44px;height:44px;">
             <div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>
           </div>
@@ -1435,6 +1464,29 @@
     }
   });
 
+  // ---- history column toggle ----
+  var historyCol = document.getElementById('historyCol');
+  var chatCol = document.getElementById('chatCol');
+  var detailCol = document.getElementById('detailCol');
+
+  function updateLayout() {
+    var historyVisible = !historyCol.classList.contains('collapsed');
+    var detailVisible = !detailCol.classList.contains('d-none');
+
+    chatCol.classList.remove('col-lg-12', 'col-lg-10', 'col-lg-8', 'col-lg-6');
+    if (historyVisible && !detailVisible) chatCol.classList.add('col-lg-10');
+    else if (historyVisible && detailVisible) chatCol.classList.add('col-lg-6');
+    else if (!historyVisible && !detailVisible) chatCol.classList.add('col-lg-12');
+    else chatCol.classList.add('col-lg-8');
+  }
+
+  document.getElementById('historyToggleBtn').addEventListener('click', function () {
+    historyCol.classList.toggle('collapsed');
+    updateLayout();
+  });
+
+  updateLayout();
+
   // ---- new chat button ----
   var isNewChat = false;
 
@@ -1532,21 +1584,15 @@
       if (type === 'news' && typeof setPerspectives === 'function') {
         setPerspectives(PERSPECTIVES_STORE[name] || []);
       }
-      var detailCol = document.getElementById('detailCol');
-      var chatCol = document.getElementById('chatCol');
       detailCol.classList.remove('d-none');
-      chatCol.classList.remove('col-lg-10');
-      chatCol.classList.add('col-lg-6');
+      updateLayout();
     });
   });
 
   // ---- close detail ----
   document.getElementById('detailClose').addEventListener('click', function () {
-    var detailCol = document.getElementById('detailCol');
-    var chatCol = document.getElementById('chatCol');
     detailCol.classList.add('d-none');
-    chatCol.classList.remove('col-lg-6');
-    chatCol.classList.add('col-lg-10');
+    updateLayout();
   });
 
   // ---- detail bookmark toggle ----
