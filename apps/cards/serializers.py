@@ -1,3 +1,4 @@
+import json
 from rest_framework import serializers
 from .models import InfoCard, RawData, Bookmark
 
@@ -21,9 +22,11 @@ class RawDataSerializer(serializers.ModelSerializer):
 
 
 class InfoCardDetailSerializer(serializers.ModelSerializer):
-    """카드 상세 — 요약/핵심내용/다양한입장/토론주제/원문링크 포함."""
+    """카드 상세 — summary/perspectives를 JSON 파싱해서 반환."""
 
     category_name = serializers.CharField(source="category.category_name", read_only=True)
+    summary       = serializers.SerializerMethodField()
+    perspectives  = serializers.SerializerMethodField()
     sources       = serializers.SerializerMethodField()
 
     class Meta:
@@ -34,14 +37,29 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
             "type",
             "card_title",
             "intro",
-            "summary",
-            "core_content",
-            "perspectives",
-            "debate_topic",
+            "summary",       # dict (파싱됨)
+            "core_content",  # 순수 텍스트
+            "perspectives",  # list (파싱됨)
+            "debate_topic",  # 뉴스 카드만 값 있음, 정책 카드는 null
             "created_at",
             "updated_at",
             "sources",
         ]
+
+    def _parse_json(self, value):
+        """JSON 문자열 → dict/list 변환. 실패 시 원본 문자열 반환."""
+        if not value:
+            return None
+        try:
+            return json.loads(value)
+        except (json.JSONDecodeError, TypeError):
+            return value
+
+    def get_summary(self, obj):
+        return self._parse_json(obj.summary)
+
+    def get_perspectives(self, obj):
+        return self._parse_json(obj.perspectives)
 
     def get_sources(self, obj):
         raw_datas = RawData.objects.filter(category_id=obj.category_id)

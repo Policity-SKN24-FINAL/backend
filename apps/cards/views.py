@@ -2,8 +2,10 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, render
+from django.contrib.auth.decorators import login_required
 
 from .models import InfoCard, Bookmark, RawData
+from apps.users.models import Category
 from .serializers import (
     InfoCardListSerializer,
     InfoCardDetailSerializer,
@@ -11,13 +13,11 @@ from .serializers import (
 )
 
 
-# ── 카드 목록 ──────────────────────────────────────────────────────────────────
+# ── API: 카드 목록 ─────────────────────────────────────────────────────────────
 
 class InfoCardListView(generics.ListAPIView):
     """
-    GET /api/cards/
-    카드 목록 — 카테고리별/타입별 필터링
-
+    GET /cards/api/
     Query params:
         type        : "news" | "policy"
         category_id : int
@@ -35,23 +35,22 @@ class InfoCardListView(generics.ListAPIView):
         return qs.order_by("-created_at")
 
 
-# ── 카드 상세 ──────────────────────────────────────────────────────────────────
+# ── API: 카드 상세 ─────────────────────────────────────────────────────────────
 
 class InfoCardDetailView(generics.RetrieveAPIView):
     """
-    GET /api/cards/<card_id>/
-    카드 목록 클릭, 챗봇 추천 카드 클릭 모두 이 엔드포인트 사용
+    GET /cards/api/<card_id>/
     """
     queryset         = InfoCard.objects.select_related("category")
     serializer_class = InfoCardDetailSerializer
     lookup_field     = "card_id"
 
 
-# ── 카드 bulk 조회 ─────────────────────────────────────────────────────────────
+# ── API: 카드 bulk 조회 ────────────────────────────────────────────────────────
 
 class InfoCardBulkListView(generics.ListAPIView):
     """
-    GET /api/cards/bulk/?ids=1,2,3
+    GET /cards/api/bulk/?ids=1,2,3
     챗봇에서 여러 카드 ID를 한 번에 조회할 때 사용
     """
     serializer_class = InfoCardListSerializer
@@ -67,12 +66,12 @@ class InfoCardBulkListView(generics.ListAPIView):
         ).order_by("-created_at")
 
 
-# ── 북마크 ────────────────────────────────────────────────────────────────────
+# ── API: 북마크 ───────────────────────────────────────────────────────────────
 
 class BookmarkListCreateView(generics.ListCreateAPIView):
     """
-    GET  /api/cards/bookmarks/<user_id>/
-    POST /api/cards/bookmarks/<user_id>/
+    GET  /cards/api/bookmarks/<user_id>/
+    POST /cards/api/bookmarks/<user_id>/
     """
     serializer_class = BookmarkSerializer
 
@@ -89,7 +88,7 @@ class BookmarkListCreateView(generics.ListCreateAPIView):
 
 class BookmarkDeleteView(generics.DestroyAPIView):
     """
-    DELETE /api/cards/bookmarks/<user_id>/cards/<card_id>/
+    DELETE /cards/api/bookmarks/<user_id>/cards/<card_id>/
     """
     queryset     = Bookmark.objects.all()
     lookup_field = "pk"
@@ -101,6 +100,9 @@ class BookmarkDeleteView(generics.DestroyAPIView):
             card_id=self.kwargs["card_id"],
         )
 
+
+# ── 페이지 뷰 ─────────────────────────────────────────────────────────────────
+
 BUS_INFO = {
     'jobs':      {'num': 1, 'name': '일자리',  'color': '#1e5c32', 'img': 'bus_half_1_transparent.png'},
     'housing':   {'num': 2, 'name': '주거',    'color': '#0d3f8a', 'img': 'bus_half_2_transparent.png'},
@@ -110,18 +112,68 @@ BUS_INFO = {
     'finance':   {'num': 6, 'name': '금융',    'color': '#937220', 'img': 'bus_half_6_transparent.png'},
 }
 
-def bus_detail_view(request):
-    category = request.GET.get('category', 'jobs')
-    bus = BUS_INFO.get(category, BUS_INFO['jobs'])
+
+@login_required(login_url='/login/')
+def card_list_view(request):
+    """
+    GET /cards/
+    Query params:
+        type : "news" | "policy"  (기본값: policy)
+    """
+    card_type  = request.GET.get('type', 'policy')
+    category   = request.GET.get('category_id')
+
+    qs = InfoCard.objects.select_related('category').filter(type=card_type)
+    if category:
+        qs = qs.filter(category_id=category)
+    cards = qs.order_by('-created_at')
+
+    categories = Category.objects.all().order_by('category_id')
+
     context = {
-        'category': category,
-        'bus_num': bus['num'],
-        'category_name': bus['name'],
-        'bus_color': bus['color'],
-        'bus_img': bus['img'],
+        'card_type':  card_type,
+        'cards':      cards,
+        'categories': categories,
+    }
+    return render(request, 'cards/card_list.html', context)
+
+
+@login_required(login_url='/login/')
+def bus_stop_view(request):
+    """
+    GET /cards/bus/
+    """
+    bus_list = [
+        {'key': k, 'num': v['num'], 'name': v['name'], 'color': v['color'], 'img': v['img']}
+        for k, v in BUS_INFO.items()
+    ]
+    return render(request, 'cards/bus_stop.html', {'bus_list': bus_list})
+
+
+@login_required(login_url='/login/')
+def bus_detail_view(request):
+    """
+    GET /cards/bus/detail/
+    Query params:
+        category : jobs | housing | education | culture | welfare | finance  (기본값: jobs)
+    """
+    category_key = request.GET.get('category', 'jobs')
+    bus          = BUS_INFO.get(category_key, BUS_INFO['jobs'])
+
+    cards = InfoCard.objects.select_related('category').filter(
+        category__category_name=bus['name']
+    ).order_by('-created_at')[:3]
+
+    context = {
+        'category':      category_key,
+        'bus_num':        bus['num'],
+        'category_name':  bus['name'],
+        'bus_color':      bus['color'],
+        'bus_img':        bus['img'],
         'bus_stops': [
             {'num': v['num'], 'name': v['name'], 'color': v['color'], 'category': k}
             for k, v in BUS_INFO.items()
         ],
+        'cards': cards,
     }
-    return render(request, 'buses/bus_detail.html', context)
+    return render(request, 'cards/bus_detail.html', context)
