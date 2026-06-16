@@ -27,7 +27,50 @@
         <div class="table-responsive">
           <table class="poli-table hist-table" id="chatTable">
             <thead><tr><th class="sel-col"></th><th>대화 제목</th><th>마지막 활동</th><th class="center">관리</th></tr></thead>
-            <tbody id="chatTbody"></tbody>
+            <tbody>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark policy" title="정책 카드"><i class="bi bi-journal-bookmark-fill"></i></span>청년·신혼부부 주거지원 확대</span></td>
+                <td class="when">2026.05.31 10:22</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark news" title="뉴스 카드"><i class="bi bi-newspaper"></i></span>청년 일자리 예산, 내년 더 늘어난다</span></td>
+                <td class="when">2026.05.30 18:47</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark policy" title="정책 카드"><i class="bi bi-journal-bookmark-fill"></i></span>AI 인재 양성 지원 사업</span></td>
+                <td class="when">2026.05.29 15:30</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark news" title="뉴스 카드"><i class="bi bi-newspaper"></i></span>청년 문화비 소득공제 논의 본격화</span></td>
+                <td class="when">2026.05.28 09:16</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark policy" title="정책 카드"><i class="bi bi-journal-bookmark-fill"></i></span>소상공인 금융 지원 확대</span></td>
+                <td class="when">2026.05.27 21:05</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark news" title="뉴스 카드"><i class="bi bi-newspaper"></i></span>기준금리 동결… 가계 부담 영향은</span></td>
+                <td class="when">2026.05.26 14:08</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic"><span class="src-mark policy" title="정책 카드"><i class="bi bi-journal-bookmark-fill"></i></span>맞춤형 돌봄 서비스 강화</span></td>
+                <td class="when">2026.05.25 20:41</td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+            </tbody>
           </table>
         </div>
         <div class="hist-pager"></div>
@@ -50,9 +93,70 @@
         </div>
         <div class="table-responsive">
           <table class="poli-table hist-table" id="debateTable">
-            <thead><tr><th class="sel-col"></th><th>토론 주제</th><th>참여 일시</th><th class="center">상태</th><th class="center">관리</th></tr></thead>
-            <tbody id="debateTbody"></tbody>
+            <thead><tr><th class="sel-col"></th><th>토론 주제</th><th>참여 일시</th><th>모드</th><th class="center">상태</th><th class="center">관리</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">최저임금 인상, 우리 경제에 도움이 될까?</span></td>
+                <td class="when">2026.05.31 10:15</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/boy.png' %}" alt="USER"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/chani_o.png' %}" alt="찬이"></span></span></td>
+                <td class="text-center"><span class="pill pill-progress" style="font-size:12px;"><i class="bi bi-hourglass-split"></i>진행중</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-play-fill"></i>이어하기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">주 4.5일제, 도입해야 할까?</span></td>
+                <td class="when">2026.05.30 17:40</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/chani_o.png' %}" alt="찬이"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/bani_x_av2.png' %}" alt="반이"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">플라스틱 규제 강화, 찬성 vs 반대</span></td>
+                <td class="when">2026.05.29 14:05</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/bani_x_av2.png' %}" alt="반이"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/boy.png' %}" alt="USER"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">기본소득 도입, 실현 가능할까?</span></td>
+                <td class="when">2026.05.28 11:22</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/boy.png' %}" alt="USER"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/chani_o.png' %}" alt="찬이"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">재생에너지 확대, 비용보다 편익이 클까?</span></td>
+                <td class="when">2026.05.27 19:33</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/chani_o.png' %}" alt="찬이"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/bani_x_av2.png' %}" alt="반이"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">반려동물 보유세, 필요한가?</span></td>
+                <td class="when">2026.05.26 16:20</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/bani_x_av2.png' %}" alt="반이"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/boy.png' %}" alt="USER"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+              <tr>
+                <td class="sel-col"><input type="checkbox" class="row-check"></td>
+                <td><span class="topic">대학 무상교육, 도입할 만한가?</span></td>
+                <td class="when">2026.05.25 13:02</td>
+                <td><span class="vs-cell"><span class="ava"><img src="{% static 'assets/boy.png' %}" alt="USER"></span><span class="vs">vs</span><span class="ava"><img src="{% static 'assets/chani_o.png' %}" alt="찬이"></span></span></td>
+                <td class="text-center"><span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span></td>
+                <td><div class="actions"><button class="btn-poli-outline"><i class="bi bi-eye"></i>다시 보기</button><button class="btn-icon"><i class="bi bi-trash3"></i></button></div></td>
+              </tr>
+            </tbody>
           </table>
+        </div>
+        <div class="hist-pager"></div>
+        <p class="table-note text-center mt-3">※ 삭제된 히스토리는 복구할 수 없습니다.</p>
+      </div>
     </div>
 
     <div class="col-lg-3" style="margin-top: 80px;">
@@ -60,19 +164,44 @@
 
       <div class="panel-card tight mb-4" id="chatPreview">
         <div style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;margin-bottom:4px;">선택한 대화 미리보기</div>
-        <div id="cpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">대화를 선택해주세요</div>
-        <div class="table-note mb-3" id="cpDate"></div>
-        <div class="pv-card" id="cpBody"></div>
+        <div id="cpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">청년·신혼부부 주거지원 확대</div>
+        <div class="table-note mb-3" id="cpDate"><span class="src-mark policy"><i class="bi bi-journal-bookmark-fill"></i></span> 정책 카드 · 2026.05.31 10:22</div>
+        <div class="pv-card" id="cpBody">
+          <div class="chat-line">
+            <div class="cava"><img src="{% static 'assets/poli_profile.png' %}" alt=""></div>
+            <div class="bubble ai">안녕! 나는 폴리야.<br>'청년·신혼부부 주거지원 확대' 카드에 대해 같이 이야기해보자!</div>
+          </div>
+          <div class="chat-line me">
+            <div class="cava"><img src="{% static 'assets/boy.png' %}" alt=""></div>
+            <div class="bubble me">이 정책으로 받을 수 있는 지원이 뭐가 있어?</div>
+          </div>
+          <div class="chat-line">
+            <div class="cava"><img src="{% static 'assets/poli_profile.png' %}" alt=""></div>
+            <div class="bubble ai">임대료 지원과 공공주택 공급 확대가 핵심이에요. 청년·신혼부부라면 소득 기준에 따라 전세자금 대출 우대도 받을 수 있어요.</div>
+          </div>
+        </div>
       </div>
 
       <div class="panel-card tight" id="debatePreview">
         <div style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;margin-bottom:4px;">선택한 토론 미리보기</div>
-        <div id="dpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">토론을 선택해주세요</div>
-        <div class="table-note mb-3" id="dpDate"></div>
-        <div class="vs-block mb-3" id="dpVs"></div>
+        <div id="dpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">최저임금 인상, 우리 경제에 도움이 될까?</div>
+        <div class="table-note mb-3" id="dpDate">2026.05.31 10:15 · USER vs 찬이</div>
+        <div class="vs-block mb-3" id="dpVs">
+          <div class="vs-side agree">
+            <div class="who"><img src="{% static 'assets/chani_o.png' %}" alt=""><span style="color:var(--nav-policy-color);">찬이</span></div>
+            <div class="stance">긍정 측</div>
+            <div class="reason">내수 활성화와 소득 증가 효과</div>
+          </div>
+          <div class="vs-mid">VS</div>
+          <div class="vs-side disagree">
+            <div class="who"><img src="{% static 'assets/boy.png' %}" alt=""><span style="color:var(--nav-news-color);">USER</span></div>
+            <div class="stance">신중 측</div>
+            <div class="reason">고용 감소와 기업 부담 증가 우려</div>
+          </div>
+        </div>
         <div class="d-flex align-items-center justify-content-between" style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;">
-          <span>상태 <span id="dpStatus" class="pill ms-1"></span></span>
-          <span id="dpRound"></span>
+          <span>상태 <span id="dpStatus" class="pill pill-progress ms-1"><i class="bi bi-hourglass-split"></i>진행중</span></span>
+          <span id="dpRound">라운드 2 / 5</span>
         </div>
       </div>
     </div>
@@ -88,257 +217,83 @@
 {% block script %}
 <script src="{% static 'js/scenery.js' %}"></script>
 <script>
+  // 페이지 로드 시 헤더의 '히스토리' 메뉴 활성화
   document.querySelector('.main-nav .nav-history')?.classList.add('active');
 
-  // 로그인 체크 (로그인 연동 완료 후 주석 해제)
-  var ACCESS_TOKEN = localStorage.getItem('access') || 'temp_token';
-  var USER_ID      = localStorage.getItem('user_id') || '1';
-  var NICKNAME     = localStorage.getItem('policity_nickname') || '나';
-  // if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
-
-  // 날짜 포맷
-  function fmtDate(iso) {
-    var d = new Date(iso);
-    return d.getFullYear() + '.' +
-      String(d.getMonth()+1).padStart(2,'0') + '.' +
-      String(d.getDate()).padStart(2,'0') + ' ' +
-      String(d.getHours()).padStart(2,'0') + ':' +
-      String(d.getMinutes()).padStart(2,'0');
-  }
-
-  // =====================================================================
-  // 채팅 히스토리
-  // =====================================================================
-  var chatSessions = [];
-
-  function renderChatRow(s) {
-    var typeIcon = s.card_type === 'news'
-      ? '<span class="src-mark news" title="뉴스 카드"><i class="bi bi-newspaper"></i></span>'
-      : '<span class="src-mark policy" title="정책 카드"><i class="bi bi-journal-bookmark-fill"></i></span>';
-    return '<tr data-session-id="' + s.chat_session_id + '">' +
-      '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
-      '<td><span class="topic">' + typeIcon + s.session_title + '</span></td>' +
-      '<td class="when">' + fmtDate(s.updated_at) + '</td>' +
-      '<td><div class="actions">' +
-        '<button class="btn-poli-outline btn-resume-chat"><i class="bi bi-play-fill"></i>이어하기</button>' +
-        '<button class="btn-icon btn-delete-chat"><i class="bi bi-trash3"></i></button>' +
-      '</div></td>' +
-    '</tr>';
-  }
-
-  function loadChatHistory() {
-    fetch('/api/chatbots/sessions/', {
-      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-    })
-    .then(function(res) {
-      if (res.status === 401) { window.location.href = '/login/'; return; }
-      return res.json();
-    })
-    .then(function(data) {
-      if (!data) return;
-      chatSessions = data;
-      var tbody = document.getElementById('chatTbody');
-      if (!data.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center" style="padding:28px;color:var(--text-muted);">채팅 히스토리가 없습니다.</td></tr>';
-      } else {
-        tbody.innerHTML = data.map(renderChatRow).join('');
+  // row delete (single)
+  document.querySelectorAll('.btn-icon').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tr = b.closest('tr');
+      var card = tr.closest('.hist-card');
+      if (confirm('정말 삭제하시겠습니까? 삭제된 히스토리는 복구할 수 없습니다.')) {
+        tr.remove();
+        if (card && card._paginate) card._paginate();
       }
-      var card = tbody.closest('.hist-card');
-      if (card && card._paginate) card._paginate();
-    })
-    .catch(function(e) { console.error('채팅 히스토리 로드 실패', e); });
-  }
-
-  // 채팅 행 클릭: 이어하기 / 삭제 / 미리보기
-  document.getElementById('chatTbody').addEventListener('click', function(e) {
-    var tr = e.target.closest('tr');
-    if (!tr || tr.classList.contains('empty-row')) return;
-    var sessionId = tr.dataset.sessionId;
-
-    // 이어하기
-    if (e.target.closest('.btn-resume-chat')) {
-      window.location.href = '/chat/?session_id=' + sessionId;
-      return;
-    }
-    // 삭제
-    if (e.target.closest('.btn-delete-chat')) {
-      if (!confirm('정말 삭제하시겠습니까? 삭제된 히스토리는 복구할 수 없습니다.')) return;
-      fetch('/api/chatbots/sessions/' + sessionId + '/', {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-      }).then(function() { loadChatHistory(); });
-      return;
-    }
-    // 행 클릭 → 미리보기
-    var table = tr.closest('.hist-table');
-    if (table && table.classList.contains('selecting')) return;
-    document.querySelectorAll('#chatTbody tr').forEach(function(r) { r.classList.remove('selected'); });
-    tr.classList.add('selected');
-    var s = chatSessions.find(function(x) { return String(x.chat_session_id) === sessionId; });
-    if (!s) return;
-    var typeLabel = s.card_type === 'news'
-      ? '<span class="src-mark news"><i class="bi bi-newspaper"></i></span> 뉴스 카드'
-      : '<span class="src-mark policy"><i class="bi bi-journal-bookmark-fill"></i></span> 정책 카드';
-    document.getElementById('cpTitle').textContent = s.session_title;
-    document.getElementById('cpDate').innerHTML = typeLabel + ' · ' + fmtDate(s.updated_at);
-    document.getElementById('cpBody').innerHTML =
-      '<div class="chat-line"><div class="cava"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-      '<div class="bubble ai">이어서 대화를 시작하려면 <b>이어하기</b>를 눌러주세요.</div></div>';
+    });
   });
 
-  // =====================================================================
-  // 토론 히스토리
-  // =====================================================================
-  var debateSessions = [];
-
-  function renderDebateRow(s) {
-    var statusHtml = s.is_done
-      ? '<span class="pill pill-done"><i class="bi bi-check-circle-fill"></i>완료</span>'
-      : '<span class="pill pill-progress"><i class="bi bi-hourglass-split"></i>진행중</span>';
-    var actionBtn = s.is_done
-      ? '<button class="btn-poli-outline btn-replay-debate"><i class="bi bi-eye"></i>다시 보기</button>'
-      : '<button class="btn-poli-outline btn-resume-debate"><i class="bi bi-play-fill"></i>이어하기</button>';
-    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '">' +
-      '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
-      '<td><span class="topic">' + (s.debate_topic || s.card_title) + '</span></td>' +
-      '<td class="when">' + fmtDate(s.created_at) + '</td>' +
-      '<td class="text-center">' + statusHtml + '</td>' +
-      '<td><div class="actions">' + actionBtn +
-        '<button class="btn-icon btn-delete-debate"><i class="bi bi-trash3"></i></button>' +
-      '</div></td>' +
-    '</tr>';
-  }
-
-  function loadDebateHistory() {
-    fetch('/api/debates/history/?user_id=' + USER_ID)
-    .then(function(res) { return res.json(); })
-    .then(function(data) {
-      if (!data) return;
-      debateSessions = data.sessions || [];
-      var tbody = document.getElementById('debateTbody');
-      if (!debateSessions.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="5" class="text-center" style="padding:28px;color:var(--text-muted);">토론 히스토리가 없습니다.</td></tr>';
-      } else {
-        tbody.innerHTML = debateSessions.map(renderDebateRow).join('');
-      }
-      var card = tbody.closest('.hist-card');
-      if (card && card._paginate) card._paginate();
-    })
-    .catch(function(e) { console.error('토론 히스토리 로드 실패', e); });
-  }
-
-  // 토론 행 클릭
-  document.getElementById('debateTbody').addEventListener('click', function(e) {
-    var tr = e.target.closest('tr');
-    if (!tr || tr.classList.contains('empty-row')) return;
-    var sessionId = tr.dataset.sessionId;
-    var isDone    = tr.dataset.isDone === 'true';
-
-    // 이어하기
-    if (e.target.closest('.btn-resume-debate')) {
-      window.location.href = '/debate/?session_id=' + sessionId;
-      return;
-    }
-    // 다시 보기
-    if (e.target.closest('.btn-replay-debate')) {
-      window.location.href = '/debate/?session_id=' + sessionId + '&readonly=true';
-      return;
-    }
-    // 삭제
-    if (e.target.closest('.btn-delete-debate')) {
-      if (!confirm('정말 삭제하시겠습니까? 삭제된 히스토리는 복구할 수 없습니다.')) return;
-      fetch('/api/debates/' + sessionId + '/delete/', { method: 'DELETE' })
-        .then(function() { loadDebateHistory(); });
-      return;
-    }
-    // 행 클릭 → 미리보기
-    var table = tr.closest('.hist-table');
-    if (table && table.classList.contains('selecting')) return;
-    document.querySelectorAll('#debateTbody tr').forEach(function(r) { r.classList.remove('selected'); });
-    tr.classList.add('selected');
-    var s = debateSessions.find(function(x) { return String(x.debate_session_id) === sessionId; });
-    if (!s) return;
-    document.getElementById('dpTitle').textContent = s.debate_topic || s.card_title;
-    document.getElementById('dpDate').textContent  = fmtDate(s.created_at);
-    document.getElementById('dpVs').innerHTML = '';
-    var dpStatus = document.getElementById('dpStatus');
-    var dpRound  = document.getElementById('dpRound');
-    if (s.is_done) {
-      dpStatus.className = 'pill pill-done ms-1';
-      dpStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i>완료';
-    } else {
-      dpStatus.className = 'pill pill-progress ms-1';
-      dpStatus.innerHTML = '<i class="bi bi-hourglass-split"></i>진행중';
-    }
-    dpRound.textContent = '라운드 ' + s.current_round + ' / 4';
-  });
-
-  // =====================================================================
-  // 페이지네이션 + 선택/삭제 (공통)
-  // =====================================================================
+  // history table: pagination + select/delete (per card)
   var ROWS_PER_PAGE = 4;
   document.querySelectorAll('.hist-card').forEach(function (card) {
-    var tbody     = card.querySelector('tbody');
-    var table     = card.querySelector('.hist-table');
-    var pager     = card.querySelector('.hist-pager');
-    var tools     = card.querySelector('.hist-tools');
+    var tbody = card.querySelector('tbody');
+    var table = card.querySelector('.hist-table');
+    var pager = card.querySelector('.hist-pager');
+    var tools = card.querySelector('.hist-tools');
     var selectBtn = tools.querySelector('[data-act="select"]');
-    var clearBtn  = tools.querySelector('[data-act="clear"]');
-    var actions   = tools.querySelector('[data-actions]');
-    var countEl   = actions.querySelector('.bm-count b');
-    var allBtn    = actions.querySelector('[data-act="all"]');
-    var delBtn    = actions.querySelector('[data-act="delete"]');
+    var clearBtn = tools.querySelector('[data-act="clear"]');
+    var actions = tools.querySelector('[data-actions]');
+    var countEl = actions.querySelector('.bm-count b');
+    var allBtn = actions.querySelector('[data-act="all"]');
+    var delBtn = actions.querySelector('[data-act="delete"]');
     var cancelBtn = actions.querySelector('[data-act="cancel"]');
-    var page      = 0;
-    var colspan   = table.querySelectorAll('thead th').length;
-    var isChat    = card.dataset.hist === 'chat';
+    var page = 0;
+    var colspan = table.querySelectorAll('thead th').length;
 
-    function rows() {
-      return Array.prototype.slice.call(tbody.querySelectorAll('tr')).filter(function(r) {
-        return !r.classList.contains('empty-row');
-      });
-    }
+    function rows() { return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-row], tr:not(.empty-row)')).filter(function (r) { return !r.classList.contains('empty-row'); }); }
 
     function renderPager() {
-      var rs    = rows();
+      var rs = rows();
       var pages = Math.max(1, Math.ceil(rs.length / ROWS_PER_PAGE));
       if (page >= pages) page = pages - 1;
-      rs.forEach(function(r, i) { r.classList.toggle('d-none', Math.floor(i / ROWS_PER_PAGE) !== page); });
+      rs.forEach(function (r, i) { r.classList.toggle('d-none', Math.floor(i / ROWS_PER_PAGE) !== page); });
       pager.innerHTML = '';
       if (pages <= 1) return;
       var prev = document.createElement('button');
       prev.innerHTML = '<i class="bi bi-chevron-left"></i>'; prev.disabled = page === 0;
-      prev.addEventListener('click', function() { page--; renderPager(); });
+      prev.addEventListener('click', function () { page--; renderPager(); });
       pager.appendChild(prev);
-      for (var p = 0; p < pages; p++) (function(p) {
+      for (var p = 0; p < pages; p++) (function (p) {
         var b = document.createElement('button');
         b.textContent = p + 1; b.className = p === page ? 'active' : '';
-        b.addEventListener('click', function() { page = p; renderPager(); });
+        b.addEventListener('click', function () { page = p; renderPager(); });
         pager.appendChild(b);
       })(p);
       var next = document.createElement('button');
       next.innerHTML = '<i class="bi bi-chevron-right"></i>'; next.disabled = page === pages - 1;
-      next.addEventListener('click', function() { page++; renderPager(); });
+      next.addEventListener('click', function () { page++; renderPager(); });
       pager.appendChild(next);
     }
     card._paginate = renderPager;
+    renderPager();
 
-    function updateCount() { countEl.textContent = tbody.querySelectorAll('.row-check:checked').length; }
+    function updateCount() {
+      countEl.textContent = tbody.querySelectorAll('.row-check:checked').length;
+    }
     function setMode(on) {
       table.classList.toggle('selecting', on);
       selectBtn.classList.toggle('d-none', on);
       clearBtn.classList.toggle('d-none', on);
       actions.classList.toggle('d-none', !on);
       if (!on) {
-        tbody.querySelectorAll('.row-check').forEach(function(c) { c.checked = false; });
-        tbody.querySelectorAll('tr').forEach(function(r) { r.classList.remove('row-checked'); });
+        tbody.querySelectorAll('.row-check').forEach(function (c) { c.checked = false; });
+        tbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('row-checked'); });
       }
       updateCount();
     }
-    selectBtn.addEventListener('click', function() { setMode(true); });
-    cancelBtn.addEventListener('click', function() { setMode(false); });
+    selectBtn.addEventListener('click', function () { setMode(true); });
+    cancelBtn.addEventListener('click', function () { setMode(false); });
 
-    tbody.addEventListener('click', function(e) {
+    tbody.addEventListener('click', function (e) {
       if (!table.classList.contains('selecting')) return;
       if (e.target.closest('button')) return;
       var tr = e.target.closest('tr');
@@ -350,59 +305,151 @@
       updateCount();
     });
 
-    allBtn.addEventListener('click', function() {
-      var visible = rows().filter(function(r) { return !r.classList.contains('d-none'); });
-      var boxes   = visible.map(function(r) { return r.querySelector('.row-check'); });
-      var allOn   = boxes.every(function(b) { return b.checked; });
-      boxes.forEach(function(b) { b.checked = !allOn; b.closest('tr').classList.toggle('row-checked', !allOn); });
+    allBtn.addEventListener('click', function () {
+      var visible = rows().filter(function (r) { return !r.classList.contains('d-none'); });
+      var boxes = visible.map(function (r) { return r.querySelector('.row-check'); });
+      var allOn = boxes.every(function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !allOn; b.closest('tr').classList.toggle('row-checked', !allOn); });
       updateCount();
     });
 
-    // 선택 삭제
-    delBtn.addEventListener('click', function() {
+    delBtn.addEventListener('click', function () {
       var checked = tbody.querySelectorAll('.row-check:checked');
       if (!checked.length) { alert('삭제할 항목을 선택해주세요.'); return; }
-      if (!confirm(checked.length + '개의 히스토리를 삭제하시겠습니까?')) return;
-      var trs = Array.prototype.map.call(checked, function(c) { return c.closest('tr'); });
-      var promises = trs.map(function(tr) {
-        var sid = tr.dataset.sessionId;
-        if (isChat) {
-          return fetch('/api/chatbots/sessions/' + sid + '/', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-          });
-        } else {
-          return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
-        }
-      });
-      Promise.all(promises).then(function() {
-        setMode(false);
-        if (isChat) loadChatHistory(); else loadDebateHistory();
-      });
+      if (!confirm(checked.length + '개의 히스토리를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.')) return;
+      checked.forEach(function (c) { c.closest('tr').remove(); });
+      setMode(false);
+      if (!rows().length) tbody.innerHTML = '<tr class="empty-row"><td colspan="' + colspan + '" class="text-center text-muted-2" style="padding:28px;">삭제된 히스토리가 없습니다.</td></tr>';
+      renderPager();
     });
 
-    // 전체 삭제
-    clearBtn.addEventListener('click', function() {
+    clearBtn.addEventListener('click', function () {
       if (!rows().length) return;
-      if (!confirm('전체 히스토리를 삭제하시겠습니까?')) return;
-      var trs      = rows();
-      var promises = trs.map(function(tr) {
-        var sid = tr.dataset.sessionId;
-        if (isChat) {
-          return fetch('/api/chatbots/sessions/' + sid + '/', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-          });
-        } else {
-          return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
-        }
-      });
-      Promise.all(promises).then(function() {
-        if (isChat) loadChatHistory(); else loadDebateHistory();
-      });
+      if (!confirm('전체 히스토리를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.')) return;
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="' + colspan + '" class="text-center text-muted-2" style="padding:28px;">삭제된 히스토리가 없습니다.</td></tr>';
+      renderPager();
     });
   });
 
-  // 페이지 진입 시 데이터 로드
-  loadChatHistory();
-  loadDebateHistory();
+  // ===== detail preview: clicking a row updates the right panel =====
+  (function () {
+    function esc(s) { return s; }
+    function bubble(who, html) {
+      var ava = who === 'me' ? 'assets/boy.png' : 'assets/poli_profile.png';
+      return '<div class="chat-line ' + (who === 'me' ? 'me' : '') + '">' +
+             '<div class="cava"><img src="/static/base_templates/' + ava + '" alt=""></div>' +
+             '<div class="bubble ' + (who === 'me' ? 'me' : 'ai') + '">' + html + '</div></div>';
+    }
+    var CHAT = {
+      '청년·신혼부부 주거지원 확대': { date: '2026.05.31 10:22', src: 'policy', lines: [
+        ['ai', "안녕! 나는 폴리야.<br>'청년·신혼부부 주거지원 확대' 카드에 대해 같이 이야기해보자!"],
+        ['me', '이 정책으로 받을 수 있는 지원이 뭐가 있어?'],
+        ['ai', '임대료 지원과 공공주택 공급 확대가 핵심이에요. 청년·신혼부부라면 소득 기준에 따라 전세자금 대출 우대도 받을 수 있어요.'] ] },
+      '청년 일자리 예산, 내년 더 늘어난다': { date: '2026.05.30 18:47', src: 'news', lines: [
+        ['me', '이 뉴스 핵심만 정리해줄 수 있어?'],
+        ['ai', '정부가 청년 고용 활성화를 위해 내년 일자리 예산을 늘린다는 내용이에요. 채용 장려금과 직업훈련 확대가 포함돼요.'],
+        ['me', '반대하는 입장도 있어?'],
+        ['ai', '재정 부담과 효과 지속성을 우려하는 목소리도 있어요. 그래서 찬반이 갈리는 이슈랍니다.'] ] },
+      'AI 인재 양성 지원 사업': { date: '2026.05.29 15:30', src: 'policy', lines: [
+        ['me', 'AI 인재 양성 사업은 누가 지원받을 수 있어?'],
+        ['ai', '대학생·구직자·재직자까지 폭넓게 대상이에요. 교육과정, 장학금, 인턴십을 함께 지원한답니다.'] ] },
+      '청년 문화비 소득공제 논의 본격화': { date: '2026.05.28 09:16', src: 'news', lines: [
+        ['me', '문화비 소득공제가 뭐야?'],
+        ['ai', '공연·도서 같은 문화비를 연말정산에서 공제해주는 제도예요. 대상 확대를 두고 논의가 이어지고 있어요.'] ] },
+      '소상공인 금융 지원 확대': { date: '2026.05.27 21:05', src: 'policy', lines: [
+        ['me', '소상공인 금융 지원은 어떻게 받아?'],
+        ['ai', '저금리 대출과 보증 지원이 핵심이에요. 매출 규모와 업종에 따라 한도와 금리가 달라진답니다.'] ] },
+      '기준금리 동결… 가계 부담 영향은': { date: '2026.05.26 14:08', src: 'news', lines: [
+        ['me', '기준금리 동결이면 내 대출 이자는 어떻게 돼?'],
+        ['ai', '당장 큰 변화는 없지만, 변동금리 대출은 시장금리에 따라 움직여요. 물가와 다음 회의 결정을 지켜봐야 해요.'] ] },
+      '맞춤형 돌봄 서비스 강화': { date: '2026.05.25 20:41', src: 'policy', lines: [
+        ['me', '맞춤형 돌봄 서비스는 누구를 위한 거야?'],
+        ['ai', '아이부터 어르신까지 생애주기별로 돌봄을 지원하는 정책이에요. 가구 상황에 맞춰 서비스가 연계된답니다.'] ] }
+    };
+    function srcLabel(src) {
+      return src === 'news'
+        ? '<span class="src-mark news"><i class="bi bi-newspaper"></i></span> 뉴스 카드'
+        : '<span class="src-mark policy"><i class="bi bi-journal-bookmark-fill"></i></span> 정책 카드';
+    }
+
+    var cpTitle = document.getElementById('cpTitle');
+    var cpDate = document.getElementById('cpDate');
+    var cpBody = document.getElementById('cpBody');
+    var chatTbody = document.querySelector('#chatTable tbody');
+    if (chatTbody) chatTbody.addEventListener('click', function (e) {
+      var table = e.target.closest('.hist-table');
+      if (table && table.classList.contains('selecting')) return;
+      if (e.target.closest('button') || e.target.closest('input')) return;
+      var tr = e.target.closest('tr');
+      if (!tr || tr.classList.contains('empty-row')) return;
+      var key = (tr.querySelector('.topic') || {}).textContent;
+      key = key ? key.trim() : '';
+      var d = CHAT[key];
+      chatTbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('selected'); });
+      tr.classList.add('selected');
+      if (!d) return;
+      cpTitle.textContent = key;
+      cpDate.innerHTML = srcLabel(d.src) + ' · ' + d.date;
+      cpBody.innerHTML = d.lines.map(function (l) { return bubble(l[0], l[1]); }).join('');
+    });
+
+    var DEBATE = {
+      '최저임금 인상, 우리 경제에 도움이 될까?': { date: '2026.05.31 10:15', a: ['찬이','chani_o','긍정 측','내수 활성화와 소득 증가 효과'], b: ['USER','boy','신중 측','고용 감소와 기업 부담 증가 우려'], status: 'progress', round: '라운드 2 / 5' },
+      '주 4.5일제, 도입해야 할까?': { date: '2026.05.30 17:40', a: ['찬이','chani_o','찬성 측','삶의 질·생산성 향상 기대'], b: ['반이','bani_x_av2','반대 측','인건비 부담과 운영 공백 우려'], status: 'done', round: '라운드 5 / 5' },
+      '플라스틱 규제 강화, 찬성 vs 반대': { date: '2026.05.29 14:05', a: ['반이','bani_x_av2','반대 측','산업·소비자 부담 증가'], b: ['USER','boy','찬성 측','환경 보호와 미래 비용 절감'], status: 'done', round: '라운드 4 / 5' },
+      '기본소득 도입, 실현 가능할까?': { date: '2026.05.28 11:22', a: ['USER','boy','찬성 측','소득 안정과 소비 진작'], b: ['찬이','chani_o','신중 측','재원 마련과 지속가능성 문제'], status: 'done', round: '라운드 5 / 5' },
+      '재생에너지 확대, 비용보다 편익이 클까?': { date: '2026.05.27 19:33', a: ['찬이','chani_o','찬성 측','장기적 환경·경제 편익'], b: ['반이','bani_x_av2','신중 측','초기 비용과 전력 안정성'], status: 'done', round: '라운드 5 / 5' },
+      '반려동물 보유세, 필요한가?': { date: '2026.05.26 16:20', a: ['반이','bani_x_av2','반대 측','양육 부담 증가 우려'], b: ['USER','boy','찬성 측','책임 있는 양육 문화 조성'], status: 'done', round: '라운드 4 / 5' },
+      '대학 무상교육, 도입할 만한가?': { date: '2026.05.25 13:02', a: ['USER','boy','찬성 측','교육 기회 평등 확대'], b: ['찬이','chani_o','신중 측','막대한 재정 부담 우려'], status: 'done', round: '라운드 5 / 5' }
+    };
+    var NICKNAME = (function () { try { return localStorage.getItem('policity_nickname'); } catch (e) { return null; } })() || '정책 탐험가';
+    var dpTitle = document.getElementById('dpTitle');
+    var dpDate = document.getElementById('dpDate');
+    var dpVs = document.getElementById('dpVs');
+    var dpStatus = document.getElementById('dpStatus');
+    var dpRound = document.getElementById('dpRound');
+    function sideHtml(s, cls, color) {
+      var label = (s[0] === 'USER') ? NICKNAME : s[0];
+      return '<div class="vs-side ' + cls + '"><div class="who"><img src="/static/assets/' + s[1] + '.png" alt="">' +
+             '<span style="color:' + color + ';">' + label + '</span></div>' +
+             '<div class="stance">' + s[2] + '</div><div class="reason">' + s[3] + '</div></div>';
+    }
+    var debateTbody = document.querySelector('#debateTable tbody');
+    if (debateTbody) debateTbody.addEventListener('click', function (e) {
+      var table = e.target.closest('.hist-table');
+      if (table && table.classList.contains('selecting')) return;
+      if (e.target.closest('button') || e.target.closest('input')) return;
+      var tr = e.target.closest('tr');
+      if (!tr || tr.classList.contains('empty-row')) return;
+      var key = (tr.querySelector('.topic') || {}).textContent;
+      key = key ? key.trim() : '';
+      var d = DEBATE[key];
+      debateTbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('selected'); });
+      tr.classList.add('selected');
+      if (!d) return;
+      dpTitle.textContent = d.title || key;
+      var an = (d.a[0] === 'USER') ? NICKNAME : d.a[0];
+      var bn = (d.b[0] === 'USER') ? NICKNAME : d.b[0];
+      dpDate.textContent = d.date + ' · ' + an + ' vs ' + bn;
+      dpVs.innerHTML = sideHtml(d.a, 'agree', 'var(--nav-policy-color)') +
+                       '<div class="vs-mid">VS</div>' +
+                       sideHtml(d.b, 'disagree', 'var(--nav-news-color)');
+      if (d.status === 'done') {
+        dpStatus.className = 'pill pill-done ms-1';
+        dpStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i>완료';
+      } else {
+        dpStatus.className = 'pill pill-progress ms-1';
+        dpStatus.innerHTML = '<i class="bi bi-hourglass-split"></i>진행중';
+      }
+      dpRound.textContent = d.round;
+    });
+
+    (function () {
+      if (dpDate) dpDate.textContent = '2026.05.31 10:15 · ' + NICKNAME + ' vs 찬이';
+      var u = Array.prototype.slice.call(document.querySelectorAll('#dpVs .who span'))
+        .filter(function (s) { return s.textContent.trim() === 'USER'; });
+      u.forEach(function (s) { s.textContent = NICKNAME; });
+    })();
+  })();
 </script>
 {% endblock %}

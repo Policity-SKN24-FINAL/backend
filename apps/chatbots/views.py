@@ -52,17 +52,52 @@ logger = logging.getLogger(__name__)
 def chatbot_test(request):
     # 1. Get the logged-in user
     user = request.user
-    
+
     # 2. Generate the JWT access token
     jwt_access_token = str(AccessToken.for_user(user))
-    
+
     # 3. Pass it to the template context
     context = {
         "jwt_access": jwt_access_token
     }
-    
+
     # 4. Render the MVT template
     return render(request, "chatbot_test.html", context)
+
+
+def chatbot_page(request):
+    """
+    Temporary bypass: real login isn't wired up yet, so this auto-provisions
+    a dev auth.User + matching apps.users.User (+ one interest category) and
+    mints a JWT for it, instead of redirecting to /accounts/login/.
+    """
+    from django.contrib.auth.models import User as AuthUser
+    from apps.users.models import Category, UserInterest
+
+    dev_email = "dev@policity.local"
+
+    auth_user, _ = AuthUser.objects.get_or_create(
+        username=dev_email,
+        defaults={"email": dev_email},
+    )
+
+    service_user, created = ServiceUser.objects.get_or_create(
+        email=dev_email,
+        defaults={
+            "password": "!",
+            "nickname": "dev",
+            "age": 25,
+            "gender": ServiceUser.Gender.OTHER,
+        },
+    )
+
+    if not UserInterest.objects.filter(user=service_user).exists():
+        category = Category.objects.first()
+        if category:
+            UserInterest.objects.create(user=service_user, category=category)
+
+    jwt_access_token = str(AccessToken.for_user(auth_user))
+    return render(request, "pages/card_chatbot.html", {"jwt_access": jwt_access_token})
 
         
 
@@ -77,6 +112,10 @@ def _resolve_service_user(auth_user) -> ServiceUser:
 # e.g. LLM_SERVER_URL = "http://llm-server:8001"
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
+
+# Recommendations currently live on a separate FastAPI host.
+RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
+CHAT_URL = f"{LLM_SERVER_URL}/chat/message"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -148,14 +187,17 @@ class RecommendationsView(APIView):
 
         # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
-            llm_resp = _post_llm(
-                "/chat/recommendations",
-                {
-                    "user_id": user.pk,
-                    "target_categories": category_names,
-                    "last_20_msgs": last_20_msgs,
-                },
-            )
+            with httpx.Client(timeout=LLM_TIMEOUT) as client:
+                resp = client.post(
+                    RECOMMENDATIONS_URL,
+                    json={
+                        "user_id": user.pk,
+                        "target_categories": category_names,
+                        "last_20_msgs": last_20_msgs,
+                    },
+                )
+            resp.raise_for_status()
+            llm_resp = resp.json()
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -171,9 +213,9 @@ class RecommendationsView(APIView):
 
         # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
         # The Qdrant point payload should contain a "card_id" field that matches
-        # the primary key in the InfoCard MySQL table.
+        # the primary key in the InfoCard MySQL table. Only the top 3 hits are used.
         card_ids: list[int] = []
-        qdrant_hits = llm_resp.get("results", [])
+        qdrant_hits = llm_resp.get("results", [])[:3]
         for hit in qdrant_hits:
             payload = hit.get("payload") or {}
             raw_card_id = payload.get("card_id")
@@ -184,7 +226,7 @@ class RecommendationsView(APIView):
                     logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
 
         # ── 3. Fetch InfoCard rows from MySQL ────────────────────────────────
-        cards_qs = InfoCard.objects.filter(pk__in=card_ids)
+        cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
         # Preserve Qdrant ranking order
         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
@@ -212,9 +254,18 @@ class RecommendationsView(APIView):
                 "chat_session_id": session.chat_session_id,
                 "cards": [
                     {
-                        "card_id": card.pk,
-                        "title":   getattr(card, "title", str(card)),
-                        # add more card fields here as needed
+                        "card_id":       card.pk,
+                        "category_id":   card.category_id,
+                        "category_name": card.category.category_name,
+                        "type":          card.type,
+                        "card_title":    card.card_title,
+                        "intro":         card.intro,
+                        "summary":       card.summary,
+                        "core_content":  card.core_content,
+                        "perspectives":  card.perspectives,
+                        "debate_topic":  card.debate_topic,
+                        "created_at":    card.created_at,
+                        "updated_at":    card.updated_at,
                     }
                     for card in ordered_cards
                 ],
@@ -417,66 +468,3 @@ class ChatView(APIView):
             response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
 
         return Response(response_body, status=status.HTTP_200_OK)
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  GET  /api/chatbots/sessions/         채팅 세션 목록
-#  DELETE /api/chatbots/sessions/<id>/  채팅 세션 삭제 (soft delete)
-# ─────────────────────────────────────────────────────────────────────────────
-
-class ChatSessionListView(APIView):
-    """
-    GET /api/chatbots/sessions/
-    로그인 유저의 채팅 세션 목록 반환 (최신순)
-    """
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request: Request) -> Response:
-        try:
-            user = _resolve_service_user(request.user)
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-        sessions = (
-            ChatSession.objects
-            .filter(user=user, is_delete=0)
-            .order_by("-updated_at")
-        )
-
-        data = []
-        for s in sessions:
-            # 세션에 연결된 카드 정보 (첫 번째 메시지의 추천 카드)
-            first_msg = s.messages.order_by("created_at").first()
-            card_type = None
-            if first_msg:
-                first_card = first_msg.recommended_cards.select_related("card").first()
-                if first_card:
-                    card_type = first_card.card.type
-
-            data.append({
-                "chat_session_id": s.chat_session_id,
-                "session_title":   s.session_title,
-                "card_type":       card_type,  # 'news' | 'policy' | None
-                "updated_at":      s.updated_at.isoformat(),
-            })
-
-        return Response(data, status=status.HTTP_200_OK)
-
-
-class ChatSessionDeleteView(APIView):
-    """
-    DELETE /api/chatbots/sessions/<session_id>/
-    채팅 세션 soft delete
-    """
-    permission_classes = [IsAuthenticated]
-
-    def delete(self, request: Request, session_id: int) -> Response:
-        try:
-            user = _resolve_service_user(request.user)
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-        from django.shortcuts import get_object_or_404
-        session = get_object_or_404(ChatSession, chat_session_id=session_id, user=user)
-        session.is_delete = 1
-        session.save(update_fields=["is_delete"])
-        return Response({"ok": True}, status=status.HTTP_200_OK)

@@ -48,21 +48,7 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
         return RawDataSerializer(raw_datas, many=True).data
 
 
-class BookmarkCardSerializer(serializers.ModelSerializer):
-    """북마크 응답에 포함될 카드 정보."""
-    category_name = serializers.CharField(source="category.category_name", read_only=True)
-
-    class Meta:
-        model  = InfoCard
-        fields = ["card_id", "category_name", "type", "card_title", "intro"]
-
-
 class BookmarkSerializer(serializers.ModelSerializer):
-    card = BookmarkCardSerializer(read_only=True)
-    card_id = serializers.PrimaryKeyRelatedField(
-        queryset=InfoCard.objects.all(), source="card", write_only=True
-    )
-
     class Meta:
         model  = Bookmark
-        fields = ["id", "user", "card", "card_id", "created_at"]
+        fields = "__all__"
