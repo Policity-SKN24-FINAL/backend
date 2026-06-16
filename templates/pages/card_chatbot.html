@@ -155,14 +155,17 @@
   .history-list,
   .chat-body,
   .detail-pad {
-    scrollbar-width: thin;                          /* Firefox */
-    scrollbar-color: rgba(0, 0, 0, .08) transparent; /* Firefox */
+    scrollbar-width: thin;
+    /* Firefox */
+    scrollbar-color: rgba(0, 0, 0, .08) transparent;
+    /* Firefox */
   }
 
   .history-list::-webkit-scrollbar,
   .chat-body::-webkit-scrollbar,
   .detail-pad::-webkit-scrollbar {
-    width: 3px;                   /* Chrome / Safari / new Edge */
+    width: 3px;
+    /* Chrome / Safari / new Edge */
   }
 
   .history-list::-webkit-scrollbar-track,
@@ -1323,6 +1326,7 @@
 
 {% block script %}
 <script src="{% static 'js/scenery.js' %}"></script>
+<script src="{% static 'js/chatbot_card_panel.js' %}"></script>
 <script>
   // ---- text selection → floating copy button ----
   var selCopyBtn = document.getElementById('selCopyBtn');
@@ -1536,6 +1540,8 @@
       document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
       item.classList.add('active');
       loadSessionMessages(sessionId);
+      CardPanel.close();
+      updateLayout();
     }
   });
 
@@ -1712,12 +1718,7 @@
         }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
       }
 
-      var title = document.getElementById('detailTitle');
-      title.firstChild.textContent = card.card_title + ' ';
-      setCardType(card.type, card.category_id);
-      if (typeof setSummary === 'function') setSummary(card);
-      if (typeof setCoreContent === 'function') setCoreContent(card);
-      if (typeof applyPerspectives === 'function') applyPerspectives(card);
+      CardPanel.open(cardId, '{{ jwt_access }}');
       detailCol.classList.remove('d-none');
       updateLayout();
     });
