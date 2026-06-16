@@ -1473,11 +1473,20 @@
     var historyVisible = !historyCol.classList.contains('collapsed');
     var detailVisible = !detailCol.classList.contains('d-none');
 
-    chatCol.classList.remove('col-lg-12', 'col-lg-10', 'col-lg-8', 'col-lg-6');
-    if (historyVisible && !detailVisible) chatCol.classList.add('col-lg-10');
-    else if (historyVisible && detailVisible) chatCol.classList.add('col-lg-6');
-    else if (!historyVisible && !detailVisible) chatCol.classList.add('col-lg-12');
-    else chatCol.classList.add('col-lg-8');
+    chatCol.classList.remove('col-lg-12', 'col-lg-10', 'col-lg-8', 'col-lg-7', 'col-lg-6');
+    detailCol.classList.remove('col-lg-5', 'col-lg-4');
+
+    if (historyVisible && !detailVisible) {
+      chatCol.classList.add('col-lg-10');
+    } else if (historyVisible && detailVisible) {
+      chatCol.classList.add('col-lg-6');
+      detailCol.classList.add('col-lg-4');
+    } else if (!historyVisible && !detailVisible) {
+      chatCol.classList.add('col-lg-12');
+    } else {
+      chatCol.classList.add('col-lg-7');
+      detailCol.classList.add('col-lg-5');
+    }
   }
 
   document.getElementById('historyToggleBtn').addEventListener('click', function () {
