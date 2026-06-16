@@ -356,7 +356,26 @@
 ============================================================ -->
 <script>
 /* ── Mock Mode ─────────────────────────────────────────────── */
-const MOCK_MODE = true;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
+const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
+
+/* ── Card info 초기 로딩 ─────────────────────────────────────── */
+(async function _initCardInfo() {
+  const params = new URLSearchParams(window.location.search);
+  const cardId = params.get('card_id');
+  if (!cardId) return;
+  try {
+    const res  = await fetch(`/api/cards/${cardId}/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const topic = (data.debate_topic || data.card_title || '').trim();
+    if (!topic) return;
+    const els = [
+      document.getElementById('topicLabel'),
+      document.getElementById('introTopicLabel'),
+    ];
+    els.forEach(el => { if (el) el.textContent = topic; });
+  } catch (_) {}
+})();
 
 const MOCK_DATA = {
   rounds: [
@@ -625,9 +644,16 @@ function _showActionBar(ev) {
     return;
   }
   // user_choice: show action buttons
-  const bar = document.getElementById('actionBar');
+  const bar     = document.getElementById('actionBar');
   bar.style.display = 'flex';
-  document.getElementById('btnExtra').disabled = ev.extra_available === false;
+  const remaining = (ev.extra_remaining != null)
+    ? ev.extra_remaining
+    : (ev.extra_available ? 1 : 0);
+  const btnExtra = document.getElementById('btnExtra');
+  btnExtra.disabled    = remaining <= 0;
+  btnExtra.textContent = remaining > 0
+    ? `💬 추가 토론 (${remaining}회 남음)`
+    : '💬 추가 토론 (소진)';
 
   // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
@@ -865,10 +891,28 @@ function _showFinal(data) {
   // Populate lists
   const p = data.pro_summary || {};
   const c = data.con_summary || {};
-  _fillList('finalProKey',      p.key_arguments);
-  _fillList('finalGoodRebuttal', p.key_rebuttals || data.good_rebuttal);
-  _fillList('finalConKey',      c.key_arguments);
-  _fillList('finalNeedImprove', c.key_rebuttals || data.need_improve);
+  _fillList('finalProKey', p.key_arguments);
+  _fillList('finalConKey', c.key_arguments);
+
+  // 좌하(fb-bl): AI vs User는 user_feedback, AI vs AI는 상호 반박
+  const uf = data.user_feedback || {};
+  if (S.mode === 'aiuser' && (uf.strong_points || uf.weak_points)) {
+    const area = document.getElementById('finalRebuttalArea');
+    const strongItems = (uf.strong_points || []).map(t => `<li style="margin-bottom:4px;">${_esc(t)}</li>`).join('');
+    const weakItems   = (uf.weak_points   || []).map(t => `<li style="margin-bottom:4px;">${_esc(t)}</li>`).join('');
+    area.innerHTML = `
+      <div class="f4-rebuttal">
+        <span class="f4-rb-tag f4-rb-pro">💪 효과적인 반박</span>
+        <ul style="margin:4px 0 0 0;padding-left:16px;">${strongItems || '<li style="color:#8a948c;">-</li>'}</ul>
+      </div>
+      <div class="f4-rebuttal" style="margin-top:8px;">
+        <span class="f4-rb-tag f4-rb-con">📌 보완이 필요한 부분</span>
+        <ul style="margin:4px 0 0 0;padding-left:16px;">${weakItems || '<li style="color:#8a948c;">-</li>'}</ul>
+      </div>`;
+  } else {
+    _fillList('finalGoodRebuttal', p.key_rebuttals || data.good_rebuttal);
+    _fillList('finalNeedImprove',  c.key_rebuttals || data.need_improve);
+  }
 
   // Record this debate session
   _addRecord();
