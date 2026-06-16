@@ -218,7 +218,7 @@
 /* ── Poli ────────────────────────────────────────── */
 .stage-poli {
   position: absolute;
-  top: 40%; left: 50%;
+  top: 47%; left: 50%;
   width: 19%;
   z-index: 4;
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
@@ -242,14 +242,15 @@
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
 }
 /*
-  픽셀 분석: chani canvas fill=64.7%(하단 30.1% 여백) / me_o=82.7% / bani=90.9% / me_x=85.8%
+  픽셀 분석: chani canvas fill=64.7%(하단 30.1% 여백) / me_o=99.9%w·82.7%h / bani=90.9% / me_x=84.0%w·85.8%h
   발 위치 공식: char_bottom = top% + bottom_fraction × css_width × (canvas_ratio / stage_ratio)
-  기준(me_o@19%): 발 71.2% / chani 발 71.2% 맞추려면 25% 필요 → 별도 클래스
+  기준(me_o@19%): 발 90.6% stage_h / chani@25%: 발 90.7% / me_x@22%: 발 90.7% (매칭)
   Final(bani@18%): 발 57.0% / me_o@15%: 56.4% / chani@20%: 56.6%
 */
-.stage-char-left  { left: 2.5%; width: 19%; }   /* me_o (canvas fill 82.7%) */
-.stage-char-chani { left: 2.5%; width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
-.stage-char-right { right: 2.5%; }              /* bani/me_x: 23% 기본값 */
+.stage-char-left    { left: 2.5%;  width: 19%; }   /* me_o (canvas fill 99.9%w / 82.7%h) */
+.stage-char-chani   { left: 2.5%;  width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
+.stage-char-right   { right: 2.5%; }               /* bani: 23% 기본값 */
+.stage-char-right-mex { right: 2.5%; width: 22%; } /* me_x (fill 84.0%w → me_o 발 위치 맞춤) */
 
 .stage-char-final {
   position: absolute;
@@ -258,9 +259,10 @@
   z-index: 8;  /* final-card(7) 위에 렌더 → 캐릭터가 카드 앞에 보임 */
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
 }
-.stage-char-left-final  { left: 2.5%; width: 19%; }  /* me_o final — 일반 뷰와 동일 */
-.stage-char-chani-final { left: 2.5%; width: 25%; }  /* chani final — 일반 뷰와 동일 */
-.stage-char-right-final { right: 2.5%; }              /* bani/me_x: 23% 기본값 */
+.stage-char-left-final      { left: 2.5%;  width: 19%; }  /* me_o final */
+.stage-char-chani-final     { left: 2.5%;  width: 25%; }  /* chani final */
+.stage-char-right-final     { right: 2.5%; }               /* bani final: 23% 기본값 */
+.stage-char-right-mex-final { right: 2.5%; width: 22%; }  /* me_x final */
 
 /* ── Poli Summary Card (mid-debate) ──────────────── */
 .stage-summary-card {
@@ -442,7 +444,7 @@
 }
 .final-board-wrap {
   position: absolute;
-  top: 43%; left: 50%;
+  top: 45%; left: 50%;
   transform: translateX(-50%);
   width: 42%; z-index: 6;
   /* PNG 자체가 투명 배경이므로 clip-path 불필요 */
@@ -653,7 +655,7 @@
 /* ── Stage Side Buttons (below Poli) ────────────── */
 .stage-side-btns {
   position: absolute;
-  top: 75%; left: 50%;
+  top: 79%; left: 50%;
   transform: translateX(-50%);
   z-index: 10;
   display: flex;
@@ -727,7 +729,7 @@
 .memo-body::-webkit-scrollbar { width: 4px; }
 .memo-body::-webkit-scrollbar-thumb { background: #d6e2d8; border-radius: 4px; }
 
-.memo-section { display: flex; flex-direction: column; gap: 8px; }
+.memo-section { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .memo-label {
   font-size: 13px;
   font-weight: 700;
@@ -741,7 +743,8 @@
 
 .memo-textarea {
   width: 100%;
-  min-height: 120px;
+  min-height: 60px;
+  flex: 1;
   border: 1.5px solid #d6e2d8;
   border-radius: 14px;
   padding: 12px 14px;
@@ -820,12 +823,12 @@
 
 /* ── 폴리 질문 알림 말풍선 ──────────────────────── */
 .polly-q-bubble {
-  position: absolute; top: 30%; left: 59.5%; transform: translateX(-50%);
+  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
   width: 34%; z-index: 9;
   background: #f0f9f4; border: 2px solid #a8dbbe;
   border-radius: 16px; padding: 10px 14px 12px;
   box-shadow: 0 6px 18px rgba(30,90,60,.13);
-  animation: pop .35s ease both;
+  animation: pop-centered .35s ease both;
 }
 .polly-q-bubble::before {
   content: ''; position: absolute;
@@ -863,3 +866,14 @@
   font-size: 11px; font-weight: 700; color: #1f7a52;
   margin-bottom: 6px;
 }
+
+@keyframes pop-centered {
+  0%   { transform: translateX(-50%) scale(.96); opacity: 0; }
+  100% { transform: translateX(-50%) scale(1);   opacity: 1; }
+}
+
+/* ── 메모 글자수 카운터 ──────────────────────────── */
+.memo-char-count {
+  font-size: 11px; color: #a0aaa4; text-align: right; margin-top: 2px;
+}
+.memo-char-count.over { color: #c0392b; font-weight: 700; }
