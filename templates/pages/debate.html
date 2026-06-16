@@ -253,15 +253,24 @@
     <div class="memo-body">
       <div class="memo-section">
         <div class="memo-label memo-label-pro">● 찬성 : (찬이)</div>
-        <textarea id="memoProText" class="memo-textarea" placeholder="찬성 입장 메모를 입력해보세요..."></textarea>
+        <textarea id="memoProText" class="memo-textarea" maxlength="500"
+                  placeholder="찬성 입장 메모를 입력해보세요..."
+                  oninput="updateMemoCount('memoProText','memoProCount')"></textarea>
+        <div class="memo-char-count" id="memoProCount">0 / 500</div>
       </div>
       <div class="memo-section">
         <div class="memo-label memo-label-con">● 반대 : (반이)</div>
-        <textarea id="memoConText" class="memo-textarea" placeholder="반대 입장 메모를 입력해보세요..."></textarea>
+        <textarea id="memoConText" class="memo-textarea" maxlength="500"
+                  placeholder="반대 입장 메모를 입력해보세요..."
+                  oninput="updateMemoCount('memoConText','memoConCount')"></textarea>
+        <div class="memo-char-count" id="memoConCount">0 / 500</div>
       </div>
       <div class="memo-section">
         <div class="memo-label memo-label-check">● 확인해볼 점</div>
-        <textarea id="memoCheckText" class="memo-textarea" placeholder="확인해볼 점을 메모해보세요..."></textarea>
+        <textarea id="memoCheckText" class="memo-textarea" maxlength="500"
+                  placeholder="확인해볼 점을 메모해보세요..."
+                  oninput="updateMemoCount('memoCheckText','memoCheckCount')"></textarea>
+        <div class="memo-char-count" id="memoCheckCount">0 / 500</div>
       </div>
     </div>
   </div>
@@ -919,12 +928,28 @@ function closeMemo() {
   document.getElementById('memoPanel').classList.remove('open');
 }
 
-// Persist memo to localStorage
-['memoProText', 'memoConText', 'memoCheckText'].forEach(id => {
+/* ── 메모 글자수 카운터 ─────────────────────────── */
+function updateMemoCount(textareaId, counterId) {
+  const ta  = document.getElementById(textareaId);
+  const cnt = document.getElementById(counterId);
+  if (!ta || !cnt) return;
+  const len = ta.value.length;
+  cnt.textContent = `${len} / 500`;
+  cnt.classList.toggle('over', len >= 500);
+}
+window.updateMemoCount = updateMemoCount;
+
+// Persist memo to localStorage + 초기 글자수 표시
+const _memoMap = {
+  memoProText:   'memoProCount',
+  memoConText:   'memoConCount',
+  memoCheckText: 'memoCheckCount',
+};
+Object.entries(_memoMap).forEach(([id, countId]) => {
   const el = document.getElementById(id);
   try {
     const saved = localStorage.getItem('policity_' + id);
-    if (saved) el.value = saved;
+    if (saved) { el.value = saved; updateMemoCount(id, countId); }
   } catch (_) {}
   el.addEventListener('input', () => {
     try { localStorage.setItem('policity_' + id, el.value); } catch (_) {}

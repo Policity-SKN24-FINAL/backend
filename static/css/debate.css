@@ -727,7 +727,7 @@
 .memo-body::-webkit-scrollbar { width: 4px; }
 .memo-body::-webkit-scrollbar-thumb { background: #d6e2d8; border-radius: 4px; }
 
-.memo-section { display: flex; flex-direction: column; gap: 8px; }
+.memo-section { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .memo-label {
   font-size: 13px;
   font-weight: 700;
@@ -741,7 +741,8 @@
 
 .memo-textarea {
   width: 100%;
-  min-height: 120px;
+  min-height: 60px;
+  flex: 1;
   border: 1.5px solid #d6e2d8;
   border-radius: 14px;
   padding: 12px 14px;
@@ -868,3 +869,9 @@
   0%   { transform: translateX(-50%) scale(.96); opacity: 0; }
   100% { transform: translateX(-50%) scale(1);   opacity: 1; }
 }
+
+/* ── 메모 글자수 카운터 ──────────────────────────── */
+.memo-char-count {
+  font-size: 11px; color: #a0aaa4; text-align: right; margin-top: 2px;
+}
+.memo-char-count.over { color: #c0392b; font-weight: 700; }
