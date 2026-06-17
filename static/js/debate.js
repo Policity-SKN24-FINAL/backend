@@ -84,6 +84,104 @@ const POLLY_INTROS = {
 // 각 스테이지의 선공(먼저 발언하는) 측 — 이 쪽이 말을 시작할 때 배지를 갱신한다
 const ROUND_LEADER = { position: 'left', pro_round: 'left', con_round: 'right' };
 
+/* ── AI vs USER 전용 폴리 안내 메세지 ────────────────────────────── */
+// A-type: 라운드 시작 전 안내 (이전 라운드 종료 시점에 표시)
+const AIUSER_ROUND_INTROS = {
+  position: {
+    easy: {
+      header: '🐻 폴리의 안내 · 입장 제시',
+      text: (name) => `안녕하세요! 저는 토론 진행자 폴리예요 🐾\n지금부터 토론을 시작할게요!\n먼저 입장 제시 단계예요.\n${name}님 대신 찬이와 반이가 입장을 발표할 거예요.\n두 친구의 첫 주장에 귀 기울여봐요 👂`,
+    },
+    hard: {
+      pro: {
+        header: '🐻 폴리의 안내 · 입장 제시',
+        text: () => '안녕하세요! 저는 토론 진행자 폴리예요 🐾\n지금부터 토론을 시작할게요!\n먼저 입장 제시 단계예요.\n여러분이 직접 찬성 입장을 작성해주세요!\n작성 후 반이가 반대 입장을 발표할 거예요 ✍️',
+      },
+      con: {
+        header: '🐻 폴리의 안내 · 입장 제시',
+        text: () => '안녕하세요! 저는 토론 진행자 폴리예요 🐾\n지금부터 토론을 시작할게요!\n먼저 입장 제시 단계예요.\n찬이가 먼저 찬성 입장을 발표하고, 여러분이 반대 입장을 직접 작성해주세요!\n찬이의 주장을 잘 듣고 준비해봐요 👂',
+      },
+    },
+  },
+  pro_round: {
+    pro: {
+      header: '🐻 폴리의 안내 · 찬성 세부주장',
+      text: '입장 발표 끝! 이제 본격 토론이에요 🔥\n여러분(주장) → 반이(반박) → 여러분(재반박) 순서로 1턴이 진행돼요.\n이 구조로 총 3턴! 근거를 들어 주장하고, 반이의 반박엔 꼭 재반박해봐요 💪',
+    },
+    con: {
+      header: '🐻 폴리의 안내 · 찬성 세부주장',
+      text: '입장 발표 끝! 이제 본격 토론이에요 🔥\n찬이(주장) → 여러분(반박) → 찬이(재반박) 순서로 1턴이 진행돼요.\n이 구조로 총 3턴! 찬이의 주장 속 허점을 찾아 날카롭게 반박해봐요 🕵️',
+    },
+  },
+  con_round: {
+    pro: {
+      header: '🐻 폴리의 안내 · 반대 세부주장',
+      text: '찬성 라운드 수고했어요! 이번엔 반대 차례예요 ✕\n반이(주장) → 여러분(반박) → 반이(재반박) 순서로 1턴이 진행돼요.\n이 구조로 총 3턴! 반이의 반대 주장을 논리적으로 반박해봐요 🛡️',
+    },
+    con: {
+      header: '🐻 폴리의 안내 · 반대 세부주장',
+      text: '찬성 라운드 수고했어요! 이번엔 여러분 차례예요 ✕\n여러분(주장) → 찬이(반박) → 여러분(재반박) 순서로 1턴이 진행돼요.\n이 구조로 총 3턴! 강력한 반대 근거로 찬이를 압도해봐요 💪',
+    },
+  },
+  summary: {
+    header: '🐻 폴리의 안내 · 주장 다지기',
+    text: '치열한 토론 정말 수고했어요! 마지막 단계예요 🎉\nAI가 양측의 핵심 주장과 주요 반박을 정리하고,\n여러분의 토론 실력도 총평해드릴게요.\n어떤 평가가 나올지 기대해봐요 🔍',
+  },
+};
+
+// B-type: 유저 입력 직전 유도 안내 (이전 발언 완료 시점에 표시)
+const AIUSER_INPUT_PROMPTS = {
+  position: {
+    header: '🐻 폴리의 안내',
+    pro: '찬성 입장을 작성해봐요!\n왜 찬성하는지 핵심 근거를 담아 주장해봐요 ✍️',
+    con: '반대 입장을 작성해봐요!\n왜 반대하는지 핵심 근거를 담아 주장해봐요 ✍️',
+  },
+  pro_round: {
+    header: '🐻 폴리의 안내',
+    pro: {
+      argument: [
+        '여러분의 첫 번째 주장을 펼쳐봐요! 구체적인 사례나 근거를 들면 더 설득력 있어요 💪',
+        '두 번째 주장이에요! 앞선 주장을 발전시키거나 새로운 근거를 추가해봐요 🔥',
+        '마지막 주장이에요! 핵심 논지를 정리하며 강하게 마무리해봐요 🎯',
+      ],
+      response: [
+        '반이가 반박했어요! 내 주장의 논리를 지키며 재반박해봐요 🛡️',
+        '두 번째 재반박이에요! 반이의 지적을 정면으로 맞서봐요 💡',
+        '마지막 재반박 기회예요! 찬성 주장의 핵심을 끝까지 지켜봐요 ✨',
+      ],
+    },
+    con: {
+      rebuttal: [
+        '찬이의 첫 주장에 반박해봐요! 논리의 허점이나 반례를 찾아봐요 🕵️',
+        '두 번째 주장에도 맞서봐요! 근거를 들어 꼼꼼하게 반박해봐요 🔍',
+        '마지막 반박 기회예요! 찬이 주장의 핵심 약점을 공략해봐요 ⚔️',
+      ],
+    },
+  },
+  con_round: {
+    header: '🐻 폴리의 안내',
+    con: {
+      argument: [
+        '반대 첫 주장을 펼쳐봐요! 강력한 반대 근거를 제시해봐요 💪',
+        '두 번째 주장이에요! 찬이의 반박을 고려해 논리를 더 강화해봐요 🔥',
+        '마지막 주장이에요! 반대 입장의 핵심을 강하게 마무리해봐요 🎯',
+      ],
+      response: [
+        '찬이가 반박했어요! 반대 주장을 더 단단히 만들어 재반박해봐요 🛡️',
+        '두 번째 재반박이에요! 찬이의 지적을 정면으로 맞서봐요 💡',
+        '마지막 재반박 기회예요! 반대 입장의 핵심을 끝까지 지켜봐요 ✨',
+      ],
+    },
+    pro: {
+      rebuttal: [
+        '반이의 첫 주장에 반박해봐요! 찬성 입장으로 맞서봐요 🛡️',
+        '두 번째 주장에도 반박해봐요! 찬성 근거를 더 탄탄히 보여봐요 💡',
+        '마지막 반박 기회예요! 찬성 입장의 강점을 부각해봐요 ✨',
+      ],
+    },
+  },
+};
+
 /* ── Polly 인트로 상태 ────────────────────────────────────────── */
 const _introShown = new Set();   // 이미 소개한 스테이지 ('position', 'pro_round', ...)
 let   _introTimer  = null;       // 자동 닫힘 타이머
@@ -131,6 +229,8 @@ let _actionInProgress = false; // sendAction 중복 호출 방지 플래그
 let _extraRemaining   = 2;    // 남은 추가토론 횟수 (서버 waiting 이벤트로 갱신)
 let _displayStage     = 'position'; // 배지에 표시할 스테이지 (S.currentStage와 별도 — 애니메이션 완료 후 갱신)
 let _displayTurn      = 1;          // 배지에 표시할 턴 (S.currentTurn와 별도 — 애니메이션 완료 후 갱신)
+let _lastAiMsgType    = null;       // AI vs USER: 직전 AI 발언의 msg_type ('argument'|'rebuttal'|'response')
+let _pendingInputPrompt = null;     // AI vs USER: 애니메이션 완료 후 표시할 B-type 프롬프트 { header, text }
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -174,7 +274,11 @@ async function startDebate(mode, stance, difficulty) {
   // Show loading + 입장 제시 인트로 (SSE 이전에 미리 표시)
   _loadingBubble('left');
   _loadingBubble('right');
-  _showPollyIntro('position');
+  if (mode === 'aiuser') {
+    _showAiUserRoundIntro('position');  // AI vs USER: 모드/난이도별 입장제시 안내
+  } else {
+    _showPollyIntro('position');        // AI vs AI: 기존 안내
+  }
 
   // Get card_id from URL param (e.g. /debate/?card_id=3)
   const params  = new URLSearchParams(window.location.search);
@@ -256,12 +360,16 @@ function _handleEvent(ev) {
     case 'round_update': {
       const stage = ev.stage || 'position';
       if (!VALID_STAGES.has(stage)) break;
-      // S 상태만 업데이트 — 배지 갱신은 ROUND_LEADER 발언 시 _fillBubble / submitUserInput 에서 처리
+      // S 상태 업데이트 — 배지 갱신은 ROUND_LEADER 발언 시 _fillBubble / submitUserInput 에서 처리
       if (stage !== S.currentStage) {
         S.currentStage = stage;
         S.currentTurn  = 1;
+        _lastAiMsgType = null;  // 새 스테이지 시작 → AI 발언 타입 초기화
+        // AI vs USER: 새 라운드 시작 안내 (이전 라운드 종료 시점)
+        if (S.mode === 'aiuser') _showAiUserRoundIntro(stage);
       } else {
         S.currentTurn  = Math.min(S.currentTurn + 1, 3);
+        _lastAiMsgType = null;  // 새 턴 시작 → AI 발언 타입 초기화
       }
       break;
     }
@@ -300,7 +408,11 @@ const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시
 
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
-  const { participant, content, sources = [] } = ev;
+  const { participant, content, msg_type, sources = [] } = ev;
+  // AI vs USER: AI 발언 타입 추적 (B-type 프롬프트 종류 결정에 사용)
+  if (S.mode === 'aiuser' && participant !== 'user') {
+    _lastAiMsgType = msg_type || null;
+  }
   if (participant === 'pro') {
     _fillBubble('left',  content, sources);
   } else if (participant === 'con') {
@@ -340,7 +452,8 @@ function _fillBubble(side, text, sources) {
     const oldStage = _displayStage;
     _displayStage  = capturedStage;
     _displayTurn   = capturedTurn;
-    if (oldStage !== capturedStage) _showPollyIntro(capturedStage);
+    // AI vs AI만 여기서 인트로 표시 — AI vs USER는 round_update / startDebate 에서 처리
+    if (oldStage !== capturedStage && S.mode !== 'aiuser') _showPollyIntro(capturedStage);
     _updateStageDisplay();
   }
 
@@ -384,6 +497,17 @@ function _fillBubble(side, text, sources) {
         const btn = document.getElementById(btnId);
         if (btn) btn.style.display = 'flex';
       }
+      // AI vs USER: AI 측 애니메이션 완료 → 대기 중인 B-type 입력 유도 프롬프트 표시
+      if (S.mode === 'aiuser' && _pendingInputPrompt) {
+        const aiSide = S.stance === 'pro' ? 'right' : 'left';
+        if (side === aiSide) {
+          const bar = document.getElementById('userTurnBar');
+          if (bar && bar.style.display !== 'none') {
+            _showPollyMessage(_pendingInputPrompt.header, _pendingInputPrompt.text);
+          }
+          _pendingInputPrompt = null;
+        }
+      }
       return;
     }
     const para = ps[pIdx];
@@ -415,19 +539,21 @@ function _updateStageDisplay() {
   document.getElementById('countBadge').textContent = hasTurns ? `${_displayTurn} / 3 턴` : '—';
 }
 
-/* ── 폴리 라운드 시작 안내 말풍선 ─────────────────────────────── */
+/* ── 폴리 말풍선 공통 표시 ─────────────────────────────────── */
+function _showPollyMessage(header, text) {
+  document.getElementById('pollyIntroHeader').textContent = header;
+  document.getElementById('pollyIntroText').textContent   = text;
+  document.getElementById('pollyIntroBubble').style.display = 'block';
+  if (_introTimer) clearTimeout(_introTimer);
+  _introTimer = setTimeout(_hidePollyIntro, 8000);
+}
+
+/* ── AI vs AI: 라운드 시작 안내 (스테이지 첫 발언 시점에 표시) ── */
 function _showPollyIntro(stage) {
   const intro = POLLY_INTROS[stage];
   if (!intro || _introShown.has(stage)) return;  // 이미 표시했으면 스킵
   _introShown.add(stage);
-
-  document.getElementById('pollyIntroHeader').textContent = intro.header;
-  document.getElementById('pollyIntroText').textContent   = intro.text;
-  document.getElementById('pollyIntroBubble').style.display = 'block';
-
-  // 8초 후 자동 닫힘
-  if (_introTimer) clearTimeout(_introTimer);
-  _introTimer = setTimeout(_hidePollyIntro, 8000);
+  _showPollyMessage(intro.header, intro.text);
 }
 
 function _hidePollyIntro() {
@@ -436,6 +562,82 @@ function _hidePollyIntro() {
   if (el) el.style.display = 'none';
 }
 window._hidePollyIntro = _hidePollyIntro;
+
+/* ── AI vs USER: A-type 라운드 시작 안내 (이전 라운드 종료 시점) ── */
+function _showAiUserRoundIntro(stage) {
+  const key = 'aiuser_' + stage;
+  if (_introShown.has(key)) return;
+  _introShown.add(key);
+
+  const userName = (window._DEBATE_CONFIG && window._DEBATE_CONFIG.userName) || '여러분';
+
+  if (stage === 'summary') {
+    const intro = AIUSER_ROUND_INTROS.summary;
+    _showPollyMessage(intro.header, intro.text);
+    return;
+  }
+
+  if (stage === 'position') {
+    const pos = AIUSER_ROUND_INTROS.position;
+    if (S.difficulty === 'easy') {
+      _showPollyMessage(pos.easy.header, pos.easy.text(userName));
+    } else {
+      const sub = pos.hard[S.stance] || pos.hard.pro;
+      _showPollyMessage(sub.header, sub.text());
+    }
+    return;
+  }
+
+  // pro_round or con_round
+  const roundIntros = AIUSER_ROUND_INTROS[stage];
+  if (roundIntros && roundIntros[S.stance]) {
+    const intro = roundIntros[S.stance];
+    _showPollyMessage(intro.header, intro.text);
+  }
+}
+
+/* ── AI vs USER: B-type 입력 유도 프롬프트 계산 ─────────────────── */
+function _computeInputPrompt() {
+  const stage  = S.currentStage;
+  const turn   = S.currentTurn;
+  const tIdx   = Math.max(0, Math.min(turn - 1, 2));  // 0|1|2 (배열 인덱스)
+  const stance = S.stance;
+
+  if (stage === 'position') {
+    const p = AIUSER_INPUT_PROMPTS.position;
+    return { header: p.header, text: p[stance] || p.pro };
+  }
+
+  if (stage === 'pro_round') {
+    const p = AIUSER_INPUT_PROMPTS.pro_round;
+    if (stance === 'pro') {
+      // 선공: argument(첫 발언) 또는 response(재반박)
+      if (!_lastAiMsgType || _lastAiMsgType === 'argument') {
+        return { header: p.header, text: p.pro.argument[tIdx] };
+      }
+      return { header: p.header, text: p.pro.response[tIdx] };
+    } else {  // stance === 'con'
+      // 후공: 반박(rebuttal)
+      return { header: p.header, text: p.con.rebuttal[tIdx] };
+    }
+  }
+
+  if (stage === 'con_round') {
+    const p = AIUSER_INPUT_PROMPTS.con_round;
+    if (stance === 'con') {
+      // 선공: argument(첫 발언) 또는 response(재반박)
+      if (!_lastAiMsgType || _lastAiMsgType === 'argument') {
+        return { header: p.header, text: p.con.argument[tIdx] };
+      }
+      return { header: p.header, text: p.con.response[tIdx] };
+    } else {  // stance === 'pro'
+      // 후공: 반박(rebuttal)
+      return { header: p.header, text: p.pro.rebuttal[tIdx] };
+    }
+  }
+
+  return null;
+}
 
 /* ── 주제 이탈·금칙어 경고 (서버 warning SSE) ──────────────── */
 function _showUserWarning(msg) {
@@ -465,16 +667,34 @@ function _isShowingLoading(side) {
 
 /* ── Action bar ────────────────────────────────────────────── */
 function _showActionBar(ev) {
-  // 인트로는 round_update 시점에 표시됨 — action bar 표시 시에는 닫기만 함
-  _hidePollyIntro();
-
   if (ev.wait_type === 'user_turn') {
     // 유저 차례: 유저 쪽 버블에 로딩이 남아있으면 제거 (sendAction → _loadingBubble 잔재)
     const userSide = S.stance === 'pro' ? 'left' : 'right';
     if (_isShowingLoading(userSide)) _clearBubble(userSide);
     document.getElementById('userTurnBar').style.display = 'flex';
+
+    if (S.mode === 'aiuser') {
+      // B-type 입력 유도 프롬프트: AI 애니메이션 중이면 완료 후 표시, 아니면 즉시 표시
+      const promptData = _computeInputPrompt();
+      if (promptData) {
+        const aiSide = S.stance === 'pro' ? 'right' : 'left';
+        if (_twTimer[aiSide]) {
+          // AI 애니메이션 진행 중 → 완료 후 표시 (tick() 완료 시점에서 처리)
+          _pendingInputPrompt = promptData;
+        } else {
+          // 애니메이션 없음 (유저가 선공) → 즉시 표시
+          _showPollyMessage(promptData.header, promptData.text);
+        }
+      }
+    } else {
+      // AI vs AI: 폴리 인트로 닫기
+      _hidePollyIntro();
+    }
     return;
   }
+
+  // user_choice: 폴리 인트로 닫기 (공통)
+  _hidePollyIntro();
 
   // user_choice: AI vs User 모드에서 유저 response 후 AI 쪽 로딩이 남았으면 제거
   if (S.mode === 'aiuser') {
@@ -605,13 +825,14 @@ async function submitUserInput() {
 
   // 배지 갱신: 유저가 선공 측일 때 (예: user=pro가 찬성라운드에서 발언 시작)
   if (ROUND_LEADER[S.currentStage] === _uSide) {
-    const oldStage = _displayStage;
-    _displayStage  = S.currentStage;
-    _displayTurn   = S.currentTurn;
-    if (oldStage !== S.currentStage) _showPollyIntro(S.currentStage);
+    _displayStage = S.currentStage;
+    _displayTurn  = S.currentTurn;
+    // AI vs USER에서는 인트로를 표시하지 않음 — round_update / startDebate 에서 처리
     _updateStageDisplay();
   }
 
+  // 유저 제출 시 대기 중인 B-type 프롬프트 초기화
+  _pendingInputPrompt = null;
   _loadingBubble(_aSide);
   try {
     await fetch(`/api/debates/${S.sessionId}/input/`, {
@@ -819,6 +1040,8 @@ function restartDebate() {
   _extraRemaining    = 2;
   _displayStage      = 'position';
   _displayTurn       = 1;
+  _lastAiMsgType     = null;
+  _pendingInputPrompt = null;
   for (const k in _sectionMeta) delete _sectionMeta[k];
   _sectionMeta[0]    = { isExtra: false };
   _renderRecords();

@@ -376,6 +376,9 @@
     avMeo:    '{% static "assets/images/av_meo.png" %}',
     avMex:    '{% static "assets/images/av_mex.png" %}',
   };
+  window._DEBATE_CONFIG = {
+    userName: '{{ request.user.username }}',
+  };
 </script>
 <script src="{% static 'js/debate.js' %}"></script>
 {% endblock %}
