@@ -28,6 +28,7 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
     summary       = serializers.SerializerMethodField()
     perspectives  = serializers.SerializerMethodField()
     sources       = serializers.SerializerMethodField()
+    is_bookmarked = serializers.SerializerMethodField()
 
     class Meta:
         model  = InfoCard
@@ -44,6 +45,7 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "sources",
+            "is_bookmarked",
         ]
 
     def _parse_json(self, value):
@@ -64,6 +66,12 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
     def get_sources(self, obj):
         raw_datas = RawData.objects.filter(category_id=obj.category_id)
         return RawDataSerializer(raw_datas, many=True).data
+
+    def get_is_bookmarked(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        return Bookmark.objects.filter(user_id=request.user.pk, card_id=obj.card_id).exists()
 
 
 class BookmarkSerializer(serializers.ModelSerializer):

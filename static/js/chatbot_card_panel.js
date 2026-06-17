@@ -264,6 +264,80 @@
         renderSources(card.sources, card.created_at);
     }
 
+    /* ── JWT에서 user_id 추출 ── */
+    function getUserIdFromToken(token) {
+        try {
+            var payload = JSON.parse(atob(token.split('.')[1]));
+            return payload.user_id || payload.sub || null;
+        } catch (e) { return null; }
+    }
+
+    /* ── 북마크 버튼 초기화 ── */
+    function initBookmarkBtn(cardId, isBookmarked) {
+        var btn = document.getElementById('detailBookmark');
+        if (!btn) return;
+
+        function setBookmarked(on) {
+            var icon = btn.querySelector('i');
+            if (on) {
+                icon.className = 'bi bi-bookmark-fill';
+                icon.style.color = '#2a9d5c';
+            } else {
+                icon.className = 'bi bi-bookmark';
+                icon.style.color = '';
+            }
+            btn._bookmarked = on;
+        }
+
+        setBookmarked(!!isBookmarked);
+
+        var newBtn = btn.cloneNode(true);
+        btn.parentNode.replaceChild(newBtn, btn);
+        newBtn._bookmarked = !!isBookmarked;
+        setBookmarked = function (on) {
+            var icon = newBtn.querySelector('i');
+            if (on) {
+                icon.className = 'bi bi-bookmark-fill';
+                icon.style.color = '#2a9d5c';
+            } else {
+                icon.className = 'bi bi-bookmark';
+                icon.style.color = '';
+            }
+            newBtn._bookmarked = on;
+        };
+        setBookmarked(!!isBookmarked);
+
+        newBtn.addEventListener('click', function () {
+            var token = localStorage.getItem('access_token');
+            var userId = token ? getUserIdFromToken(token) : null;
+            if (!userId) return;
+
+            var headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            };
+            var csrfEl = document.cookie.split(';').find(function (c) { return c.trim().startsWith('csrftoken='); });
+            if (csrfEl) headers['X-CSRFToken'] = decodeURIComponent(csrfEl.trim().slice('csrftoken='.length));
+
+            if (!newBtn._bookmarked) {
+                fetch('/cards/api/bookmarks/' + userId + '/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ user: userId, card: cardId })
+                })
+                    .then(function (res) { if (res.ok || res.status === 409) setBookmarked(true); })
+                    .catch(function (err) { console.error('북마크 추가 실패', err); });
+            } else {
+                fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
+                    method: 'DELETE',
+                    headers: headers
+                })
+                    .then(function (res) { if (res.ok || res.status === 404) setBookmarked(false); })
+                    .catch(function (err) { console.error('북마크 삭제 실패', err); });
+            }
+        });
+    }
+
     /* ── API 호출 + 패널 열기 ── */
     function openCardPanel(cardId, token) {
         fetch('/cards/api/' + cardId + '/', {
@@ -280,6 +354,7 @@
             })
             .then(function (card) {
                 renderPanel(card);
+                initBookmarkBtn(card.card_id, card.is_bookmarked);
                 // detailCol 슬라이드인
                 var col = document.getElementById('detailCol');
                 if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
