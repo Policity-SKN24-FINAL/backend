@@ -260,10 +260,81 @@
 <div class="ground">
   <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
 </div>
+
+<!-- 삭제 모달 -->
+<div id="deleteModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
+    <div style="font-size:28px;margin-bottom:10px;">🗑️</div>
+    <div id="deleteModalTitle" style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;"></div>
+    <div id="deleteModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
+    <div style="display:flex;gap:10px;">
+      <button id="deleteModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">취소</button>
+      <button id="deleteModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 탈퇴 모달 -->
+<div id="withdrawModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
+    <div style="font-size:28px;margin-bottom:10px;">⚠️</div>
+    <div style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;">계정 탈퇴</div>
+    <div style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;">정말 탈퇴하시겠습니까?</div>
+    <div style="display:flex;gap:10px;">
+      <button id="withdrawModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">취소</button>
+      <button id="withdrawModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 저장 토스트 -->
+<div id="saveToast" style="display:none;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10000;background:var(--color-primary,#2e7d32);color:#fff;padding:12px 28px;border-radius:var(--border-radius-md);font-size:var(--font-size-md);font-weight:700;box-shadow:var(--shadow-lg);white-space:nowrap;">변경사항이 저장되었습니다.</div>
+
+<!-- 알림 모달 -->
+<div id="alertModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
+    <div id="alertModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
+    <button id="alertModalOk" style="width:100%;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">확인</button>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block script %}
 <!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
+<script>
+  function showDeleteModal(title, msg, onConfirm) {
+    var modal = document.getElementById('deleteModal');
+    document.getElementById('deleteModalTitle').textContent = title;
+    document.getElementById('deleteModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() { modal.style.display = 'none'; document.getElementById('deleteModalConfirm').onclick = null; document.getElementById('deleteModalCancel').onclick = null; }
+    document.getElementById('deleteModalConfirm').onclick = function() { cleanup(); onConfirm(); };
+    document.getElementById('deleteModalCancel').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+  function showWithdrawModal(onConfirm) {
+    var modal = document.getElementById('withdrawModal');
+    modal.style.display = 'flex';
+    function cleanup() { modal.style.display = 'none'; document.getElementById('withdrawModalConfirm').onclick = null; document.getElementById('withdrawModalCancel').onclick = null; }
+    document.getElementById('withdrawModalConfirm').onclick = function() { cleanup(); onConfirm(); };
+    document.getElementById('withdrawModalCancel').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+  function showSaveToast() {
+    var toast = document.getElementById('saveToast');
+    toast.style.display = 'block';
+    setTimeout(function() { toast.style.display = 'none'; }, 2500);
+  }
+  function showAlertModal(msg) {
+    var modal = document.getElementById('alertModal');
+    document.getElementById('alertModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() { modal.style.display = 'none'; document.getElementById('alertModalOk').onclick = null; }
+    document.getElementById('alertModalOk').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+</script>
 <script src="{% static 'js/scenery.js' %}"></script>
 <script src="{% static 'js/regions.js' %}"></script>
 <script>
@@ -648,8 +719,8 @@
     // 삭제 — API 호출
     delBtn.addEventListener('click', function () {
       var checked = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked');
-      if (!checked.length) { alert('삭제할 카드를 선택해주세요.'); return; }
-      if (!confirm(checked.length + '개의 북마크를 삭제하시겠습니까?')) return;
+      if (!checked.length) { showAlertModal('삭제할 카드 내역이 없습니다.'); return; }
+      showDeleteModal('북마크 삭제', '정말 삭제하시겠습니까?', function() {
 
       var items = Array.prototype.map.call(checked, function(c) { return c.closest('.bm-item'); });
       var deletePromises = items.map(function(item) {
@@ -662,8 +733,9 @@
 
       Promise.all(deletePromises).then(function() {
         setMode(false);
-        loadBookmarks(); // 목록 새로고침
+        loadBookmarks();
       }).catch(function(e) { console.error('삭제 실패', e); });
+      });
     });
   })();
 
@@ -747,7 +819,7 @@
     // 1. 관심사 체크
     var selectedChips = document.querySelectorAll('.kw-chip.on');
     if (!selectedChips.length) {
-      alert('관심사를 최소 1개 이상 선택해주세요.');
+      showAlertModal('관심사를 최소 1개 이상 선택해주세요.');
       return;
     }
 
@@ -853,12 +925,12 @@
       .then(function() {
         localStorage.setItem('policity_nickname', nickname);
         localStorage.setItem('policity_gender', activeGender ? activeGender.dataset.gender : 'male');
-        alert('변경사항이 저장되었습니다.');
+        showSaveToast();
         window.location.href = '/chat/';
       })
       .catch(function(e) {
         if (e.message !== 'pw_error') {
-          alert('저장 중 오류가 발생했습니다. 다시 시도해주세요.');
+          showAlertModal('저장 중 오류가 발생했습니다. 다시 시도해주세요.');
         }
       });
   });
@@ -872,14 +944,15 @@
     var pw        = pwInput ? pwInput.value.trim() : '';
 
     if (!pw) {
-      alert('현재 비밀번호를 입력해주세요.');
+      showAlertModal('현재 비밀번호를 입력해주세요.');
       return;
     }
     if (!agreeChk || !agreeChk.checked) {
-      alert('탈퇴 동의 체크박스를 선택해주세요.');
+      showAlertModal('탈퇴 동의 체크박스를 선택해주세요.');
       return;
     }
 
+    showWithdrawModal(function() {
     fetch('/member/' + USER_ID + '/withdraw/', {
       method: 'POST',
       headers: {
@@ -891,13 +964,14 @@
     .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
     .then(function(r) {
       if (!r.ok) {
-        alert(r.data.detail || '비밀번호가 일치하지 않습니다.');
+        showAlertModal(r.data.detail || '비밀번호가 일치하지 않습니다.');
         return;
       }
       localStorage.clear();
       window.location.href = '/';
     })
     .catch(function(e) { console.error('탈퇴 실패', e); });
+    });
   });
 
   // 페이지 진입 시 프로필 로드
