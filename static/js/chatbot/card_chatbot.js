@@ -469,15 +469,6 @@ document.getElementById('detailClose').addEventListener('click', function () {
     updateLayout();
 });
 
-// ---- detail bookmark toggle ----
-(function () {
-    var b = document.getElementById('detailBookmark');
-    if (!b) return;
-    b.addEventListener('click', function () {
-        b.classList.toggle('on');
-        b.querySelector('i').className = b.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
-    });
-})();
 
 // ---- chat send ----
 function getTime() {
@@ -535,6 +526,14 @@ function sendMsg() {
     if (!text) return;
     if (text.length > MAX_LEN) {
         inputError.style.display = 'inline';
+        inputError.textContent = '입력은 500자 이내로 작성해 주세요.';
+        ciRow.style.borderColor = 'var(--color-danger, #d94f4f)';
+        input.focus();
+        return;
+    }
+    if (!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text)) {
+        inputError.style.display = 'inline';
+        inputError.textContent = '한국어로 질문해 주세요.';
         ciRow.style.borderColor = 'var(--color-danger, #d94f4f)';
         input.focus();
         return;
