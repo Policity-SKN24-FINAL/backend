@@ -846,8 +846,8 @@
 
 /* ── 폴리 라운드 시작 안내 말풍선 ─────────────────── */
 .polly-intro-bubble {
-  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
-  width: 44%; z-index: 10;
+  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+  width: 30%; z-index: 10;
   background: #fffdf0; border: 2px solid #e8d084;
   border-radius: 16px; padding: 12px 16px 10px;
   box-shadow: 0 8px 24px rgba(80,60,0,.14);
