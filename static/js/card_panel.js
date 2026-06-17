@@ -8,12 +8,12 @@
 (function () {
 
   var CATEGORY_IMAGES = {
-    '일자리':  '/static/assets/category_cards/일자리.png',
-    '교육':    '/static/assets/category_cards/교육.png',
-    '주거':    '/static/assets/category_cards/주거.png',
-    '금융':    '/static/assets/category_cards/금융.png',
+    '일자리': '/static/assets/category_cards/일자리.png',
+    '교육': '/static/assets/category_cards/교육.png',
+    '주거': '/static/assets/category_cards/주거.png',
+    '금융': '/static/assets/category_cards/금융.png',
     '생활복지': '/static/assets/category_cards/생활복지.png',
-    '문화':    '/static/assets/category_cards/문화.png',
+    '문화': '/static/assets/category_cards/문화.png',
   };
 
   var STANCE_KEYWORDS = {
@@ -39,8 +39,8 @@
     if (typeof summary === 'string') {
       var pointsEl = p0.querySelector('.sum-points');
       if (pointsEl) {
-        pointsEl.innerHTML = summary.split('\n').filter(function(s){ return s.trim(); }).map(function(t, i) {
-          return '<div class="sum-point"><div class="sum-point-dot">' + (i+1) + '</div><span>' + t.trim() + '</span></div>';
+        pointsEl.innerHTML = summary.split('\n').filter(function (s) { return s.trim(); }).map(function (t, i) {
+          return '<div class="sum-point"><div class="sum-point-dot">' + (i + 1) + '</div><span>' + t.trim() + '</span></div>';
         }).join('');
       }
       var detailGrid = p0.querySelector('.sum-detail-grid');
@@ -96,7 +96,7 @@
 
     // core_content가 JSON 배열인 경우 (더미 데이터)
     if (Array.isArray(coreContent)) {
-      infoList.innerHTML = coreContent.map(function(item) {
+      infoList.innerHTML = coreContent.map(function (item) {
         return '<div class="info"><div class="ii">📌</div>'
           + '<div><div class="iv">' + item + '</div></div></div>';
       }).join('');
@@ -116,11 +116,11 @@
       '관련 기관': '🏛️', '언론사': '📰', '청년': '🌱'
     };
 
-    infoList.innerHTML = sections.filter(function(s) { return s.trim(); }).map(function (section) {
+    infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
       var lines = section.replace(/^■\s*/, '').split('\n');
       var title = lines[0].trim();
-      var body  = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
-      var icon  = '📌';
+      var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
+      var icon = '📌';
       Object.keys(iconMap).forEach(function (k) { if (title.includes(k)) icon = iconMap[k]; });
       return '<div class="info"><div class="ii">' + icon + '</div>'
         + '<div><div class="il">' + title + '</div>'
@@ -230,14 +230,17 @@
     if (sumCat) sumCat.textContent = card.category_name;
 
     // 토론하기 버튼
-    var debateBtn = document.getElementById('debateShortcutBtn');
-    if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
+    // var debateBtn = document.getElementById('debateShortcutBtn');
+    // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
+    var debateLink = document.getElementById('debateShortcutLink');
+    if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
+
 
     // 탭 표시/숨김 제어
-    var newsTab   = document.querySelector('#tabs .news-tab');
+    var newsTab = document.querySelector('#tabs .news-tab');
     var debateTab = document.querySelector('#tabs .tab:nth-child(3)');
     var newsPanel = document.getElementById('tabPanel3');
-    if (newsTab)   newsTab.style.display   = isNews ? '' : 'none';
+    if (newsTab) newsTab.style.display = isNews ? '' : 'none';
     if (debateTab) debateTab.style.display = isNews ? 'none' : '';
     if (newsPanel) newsPanel.style.display = 'none';
 
@@ -245,16 +248,11 @@
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
     document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
 
-    // 뉴스: 언론사별 시각 탭 활성 / 정책: 요약 탭 활성
-    if (isNews) {
-      if (newsTab)   newsTab.classList.add('active');
-      if (newsPanel) { newsPanel.style.display = ''; newsPanel.classList.add('active'); }
-    } else {
-      var firstTab   = document.querySelector('#tabs .tab:first-child');
-      var firstPanel = document.getElementById('tabPanel0');
-      if (firstTab)   firstTab.classList.add('active');
-      if (firstPanel) firstPanel.classList.add('active');
-    }
+    // 항상 요약 탭 활성
+    var firstTab = document.querySelector('#tabs .tab:first-child');
+    var firstPanel = document.getElementById('tabPanel0');
+    if (firstTab) firstTab.classList.add('active');
+    if (firstPanel) firstPanel.classList.add('active');
 
     // 각 탭 내용 채우기
     renderSummary(card.summary, card.type);
@@ -277,23 +275,23 @@
         return h;
       })()
     })
-    .then(function (res) {
-      if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
-      return res.json();
-    })
-    .then(function (card) {
-      renderPanel(card);
-      // detailCol 슬라이드인
-      var col = document.getElementById('detailCol');
-      if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
-      // 오버레이
-      var overlay = document.getElementById('detailOverlay');
-      if (overlay) overlay.classList.add('open');
-    })
-    .catch(function (err) {
-      console.error(err);
-      alert('카드 정보를 불러오지 못했습니다.');
-    });
+      .then(function (res) {
+        if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
+        return res.json();
+      })
+      .then(function (card) {
+        renderPanel(card);
+        // detailCol 슬라이드인
+        var col = document.getElementById('detailCol');
+        if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
+        // 오버레이
+        var overlay = document.getElementById('detailOverlay');
+        if (overlay) overlay.classList.add('open');
+      })
+      .catch(function (err) {
+        console.error(err);
+        alert('카드 정보를 불러오지 못했습니다.');
+      });
   }
 
   /* ── 패널 닫기 ── */
@@ -306,7 +304,7 @@
 
   /* ── 전역 공개 ── */
   window.CardPanel = {
-    open:  openCardPanel,
+    open: openCardPanel,
     close: closeCardPanel,
   };
 

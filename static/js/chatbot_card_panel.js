@@ -230,8 +230,8 @@
         if (sumCat) sumCat.textContent = card.category_name;
 
         // 토론하기 버튼
-        var debateBtn = document.getElementById('debateShortcutBtn');
-        if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
+        // var debateBtn = document.getElementById('debateShortcutBtn');
+        // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
         var debateLink = document.getElementById('debateShortcutLink');
         if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
 
