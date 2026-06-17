@@ -235,6 +235,9 @@
     var debateLink = document.getElementById('debateShortcutLink');
     if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
 
+    var chatLink = document.getElementById('chatAboutLink');
+    if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
+
 
     // 탭 표시/숨김 제어
     var newsTab = document.querySelector('#tabs .news-tab');
