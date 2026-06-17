@@ -576,6 +576,14 @@
 }
 .btn-debate-secondary:hover { background: #f3f8f4; }
 
+/* 추가토론 소진 상태 — 클릭 가능하지만 회색으로 표시 */
+.btn-debate-secondary.btn-extra-exhausted {
+  color: #aaa;
+  border-color: #ddd;
+  cursor: not-allowed;
+}
+.btn-debate-secondary.btn-extra-exhausted:hover { background: #fff; }
+
 .btn-debate-organize {
   display: flex;
   align-items: center;

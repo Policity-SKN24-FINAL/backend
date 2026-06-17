@@ -112,7 +112,7 @@
         <!-- Action bar (shown when waiting for user input) -->
         <div class="stage-action-bar" id="actionBar" style="display:none;">
           <button type="button" class="btn-debate-primary" id="btnNext" onclick="sendAction('next')">▶ 다음 단계</button>
-          <button type="button" class="btn-debate-secondary" id="btnExtra" onclick="sendAction('extra')">💬 추가 토론</button>
+          <button type="button" class="btn-debate-secondary" id="btnExtra" onclick="handleExtraClick()">💬 추가 토론</button>
           <button type="button" class="btn-debate-ask" id="btnAskPro"
                   onclick="openAskModal('pro')">🐾 찬이에게 질문</button>
           <button type="button" class="btn-debate-ask" id="btnAskCon"
@@ -488,6 +488,8 @@ let _sse = null;
 const _messages = [];   // 대화 기록 { side, name, label, av, text, stage, turn, sectionId }
 let _sectionId   = 0;   // sendAction 호출 시마다 증가 — 한 turn 안의 모든 메시지를 묶는 키
 const _sectionMeta = { 0: { isExtra: false } }; // { [sectionId]: { isExtra } } — 추가토론 여부 기록
+let _actionInProgress = false; // sendAction 중복 호출 방지 플래그
+let _extraRemaining   = 2;    // 남은 추가토론 횟수 (서버 waiting 이벤트로 갱신)
 
 /* ── Static image paths ────────────────────────────────────── */
 const IMG = {
@@ -591,7 +593,7 @@ function _startSSE() {
     try { _handleEvent(JSON.parse(e.data)); }
     catch (_) { /* skip malformed */ }
   };
-  _sse.onerror = () => { _sse.close(); };
+  _sse.onerror = () => { _sse.close(); _actionInProgress = false; };
 }
 
 /* round_update에서 올 수 있는 유효 스테이지 값 */
@@ -809,16 +811,16 @@ function _showActionBar(ev) {
     return;
   }
   // user_choice: show action buttons
+  _actionInProgress = false;  // waiting 이벤트 = 턴 완료 → 다음 액션 허용
+
   const bar     = document.getElementById('actionBar');
   bar.style.display = 'flex';
-  const remaining = (ev.extra_remaining != null)
+  _extraRemaining = (ev.extra_remaining != null)
     ? ev.extra_remaining
     : (ev.extra_available ? 1 : 0);
   const btnExtra = document.getElementById('btnExtra');
-  btnExtra.disabled    = remaining <= 0;
-  btnExtra.textContent = remaining > 0
-    ? `💬 추가 토론 (${remaining})`
-    : '💬 추가 토론';
+  btnExtra.textContent = `💬 추가 토론 (${_extraRemaining})`;
+  btnExtra.classList.toggle('btn-extra-exhausted', _extraRemaining <= 0);
 
   // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
@@ -838,6 +840,20 @@ function _hideActionBar() {
   // 인트로 말풍선은 새 라운드 시작 전까지 유지 (닫지 않음)
 }
 
+/* ── Extra debate button handler ───────────────────────────── */
+function handleExtraClick() {
+  if (_extraRemaining <= 0) {
+    // 추가토론 소진 → 폴리 안내 메시지 표시
+    document.getElementById('pollyIntroHeader').textContent = '추가 토론을 모두 사용했어요!';
+    document.getElementById('pollyIntroText').textContent   = '이번 라운드에서 추가 토론은 더 이상 불가능해요.\n다음 단계로 넘어가거나, 찬이·반이에게 질문해보세요 😊';
+    document.getElementById('pollyIntroBubble').style.display = 'block';
+    if (_introTimer) clearTimeout(_introTimer);
+    _introTimer = setTimeout(_hidePollyIntro, 8000);
+    return;
+  }
+  sendAction('extra');
+}
+
 /* ── Summary card (mid-debate) ─────────────────────────────── */
 function _showSummaryCard(text) {
   const card = document.getElementById('summaryCard');
@@ -851,6 +867,9 @@ function _showSummaryCard(text) {
    ACTIONS
 ══════════════════════════════════════════════════════════════ */
 async function sendAction(action) {
+  if (_actionInProgress) return;  // 중복 호출 방지
+  _actionInProgress = true;
+
   _sectionId++;                                               // 새 턴/추가토론 시작 → 새 섹션
   _sectionMeta[_sectionId] = { isExtra: action === 'extra' }; // extra vs regular 기록
   _hideActionBar();
@@ -871,7 +890,10 @@ async function sendAction(action) {
       body:    JSON.stringify({ user_action: action }),
     });
     _startSSE();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    _actionInProgress = false;  // 에러 시 플래그 해제
+  }
 }
 
 async function submitUserInput() {
@@ -1101,10 +1123,12 @@ function restartDebate() {
   _hidePollyIntro();
   _sideStage.left  = null;
   _sideStage.right = null;
-  _messages.length = 0;
-  _sectionId       = 0;
+  _messages.length   = 0;
+  _sectionId         = 0;
+  _actionInProgress  = false;
+  _extraRemaining    = 2;
   for (const k in _sectionMeta) delete _sectionMeta[k];
-  _sectionMeta[0]  = { isExtra: false };
+  _sectionMeta[0]    = { isExtra: false };
   _renderRecords();
 
   // Reset UI
