@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     DebateActionView,
+    DebateCardInfoView,
     DebateDetailView,
     DebateInputView,
     DebateMessageCallbackView,
@@ -13,6 +14,7 @@ from .views import (
 
 urlpatterns = [
     path("test/",                      test_page,                           name="debate-test"),
+    path("card-info/<int:card_id>/",   DebateCardInfoView.as_view(),        name="debate-card-info"),
     path("",                          DebateStartView.as_view(),           name="debate-start"),
     path("<int:debate_session_id>/",  DebateDetailView.as_view(),          name="debate-detail"),
     path("<int:debate_session_id>/stream/",   DebateStreamView.as_view(),  name="debate-stream"),
