@@ -470,6 +470,48 @@ document.getElementById('detailClose').addEventListener('click', function () {
 });
 
 
+function fetchAndRenderChatRecoCards(cardIds) {
+    var token = getAuthToken();
+    Promise.all(cardIds.map(function (id) {
+        return fetch('/cards/api/' + id + '/', {
+            headers: (function () {
+                var h = { 'Content-Type': 'application/json' };
+                if (token) h['Authorization'] = 'Bearer ' + token;
+                return h;
+            })()
+        }).then(function (res) { return res.json(); });
+    })).then(function (cards) {
+        var body = document.getElementById('chatBody');
+        var wrap = document.createElement('article');
+        wrap.className = 'panel-card reco p-1';
+        wrap.innerHTML =
+            '<div class="reco-in">' +
+            '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+            '<div class="reco-items"></div>' +
+            '</div>';
+        var itemsWrap = wrap.querySelector('.reco-items');
+        cards.forEach(function (card) {
+            if (!card || !card.card_id) return;
+            RECO_CARD_STORE[card.card_id] = card;
+            var item = document.createElement('div');
+            item.className = 'reco-item';
+            item.setAttribute('data-card-id', card.card_id);
+            item.setAttribute('data-chat-msg-card-id', '');
+            item.setAttribute('data-policy', card.card_title);
+            item.setAttribute('data-category', card.category_id || '');
+            item.setAttribute('data-type', card.type || 'policy');
+            item.innerHTML =
+                '<div class="num">' + (card.type === 'news' ? '뉴스' : '정책') + '</div>' +
+                '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
+                '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+            bindRecoItem(item);
+            itemsWrap.appendChild(item);
+        });
+        body.appendChild(wrap);
+        body.scrollTop = body.scrollHeight;
+    }).catch(function (err) { console.error('추천 카드를 불러오지 못했어요.', err); });
+}
+
 // ---- chat send ----
 function getTime() {
     var now = new Date();
@@ -505,7 +547,7 @@ function appendBotMsg(text) {
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
     msg.className = 'msg bot';
-    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">곰<br>poly</div></div>'
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>'
         + '<div class="end"><div class="name">폴리</div><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
     msg.querySelector('.bubble').textContent = text;
     body.appendChild(msg);
@@ -584,8 +626,13 @@ function sendMsg() {
         .then(function (res) { return res.json(); })
         .then(function (data) {
             currentSessionId = data.chat_session_id || currentSessionId;
-            var reply = data.answer || data.message || data.detail || JSON.stringify(data);
-            appendBotMsg(reply);
+            if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
+                appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
+                fetchAndRenderChatRecoCards(data.recommendations);
+            } else {
+                var reply = data.answer || data.message || data.detail || JSON.stringify(data);
+                appendBotMsg(reply);
+            }
             if (wasNewChat) fetchHistoryList();
         })
         .catch(function (err) {
