@@ -1328,6 +1328,8 @@
 <script src="{% static 'js/scenery.js' %}"></script>
 <script src="{% static 'js/chatbot_card_panel.js' %}"></script>
 <script>
+  function getAuthToken() { return localStorage.getItem('access_token') || ''; }
+
   // ---- text selection → floating copy button ----
   var selCopyBtn = document.getElementById('selCopyBtn');
   var quoteBar = document.getElementById('quoteBar');
@@ -1410,7 +1412,7 @@
       method: 'DELETE',
       headers: {
         'X-CSRFToken': getCsrfToken(),
-        'Authorization': 'Bearer {{ jwt_access }}'
+        'Authorization': 'Bearer ' + getAuthToken()
       },
     })
       .then(function () {
@@ -1468,7 +1470,7 @@
   function fetchHistoryList() {
     fetch('/api/chatbots/history/', {
       method: 'GET',
-      headers: { 'Authorization': 'Bearer {{ jwt_access }}' },
+      headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
       .then(function (res) { return res.json(); })
       .then(function (data) { renderHistoryList(data.sessions || []); })
@@ -1492,7 +1494,7 @@
   function loadSessionMessages(sessionId) {
     fetch('/api/chatbots/history/' + sessionId + '/', {
       method: 'GET',
-      headers: { 'Authorization': 'Bearer {{ jwt_access }}' },
+      headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
       .then(function (res) { return res.json(); })
       .then(function (data) {
@@ -1643,7 +1645,7 @@
       headers: {
         'Content-Type': 'application/json',
         'X-CSRFToken': getCsrfToken(),
-        'Authorization': 'Bearer {{ jwt_access }}'
+        'Authorization': 'Bearer ' + getAuthToken()
       },
       body: JSON.stringify({ last_20_msgs: null }),
     })
@@ -1713,12 +1715,12 @@
           method: 'PATCH',
           headers: {
             'X-CSRFToken': getCsrfToken(),
-            'Authorization': 'Bearer {{ jwt_access }}'
+            'Authorization': 'Bearer ' + getAuthToken()
           },
         }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
       }
 
-      CardPanel.open(cardId, '{{ jwt_access }}');
+      CardPanel.open(cardId, getAuthToken());
       detailCol.classList.remove('d-none');
       updateLayout();
     });
@@ -1830,7 +1832,7 @@
       headers: {
         'Content-Type': 'application/json',
         'X-CSRFToken': getCsrfToken(),
-        'Authorization': 'Bearer {{ jwt_access }}'
+        'Authorization': 'Bearer ' + getAuthToken()
       },
       body: JSON.stringify({ user_query: messageBody, chat_session_id: currentSessionId }),
     })

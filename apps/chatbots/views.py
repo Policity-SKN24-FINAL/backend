@@ -37,67 +37,10 @@ from apps.cards.models import InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
-from django.views.generic import TemplateView
-from rest_framework_simplejwt.tokens import AccessToken
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
 
 load_dotenv()
 
 logger = logging.getLogger(__name__)
-
-
-
-@login_required
-def chatbot_test(request):
-    # 1. Get the logged-in user
-    user = request.user
-
-    # 2. Generate the JWT access token
-    jwt_access_token = str(AccessToken.for_user(user))
-
-    # 3. Pass it to the template context
-    context = {
-        "jwt_access": jwt_access_token
-    }
-
-    # 4. Render the MVT template
-    return render(request, "chatbot_test.html", context)
-
-
-def chatbot_page(request):
-    """
-    Temporary bypass: real login isn't wired up yet, so this auto-provisions
-    a dev auth.User + matching apps.users.User (+ one interest category) and
-    mints a JWT for it, instead of redirecting to /accounts/login/.
-    """
-    from django.contrib.auth.models import User as AuthUser
-    from apps.users.models import Category, UserInterest
-
-    dev_email = "dev@policity.local"
-
-    auth_user, _ = AuthUser.objects.get_or_create(
-        username=dev_email,
-        defaults={"email": dev_email},
-    )
-
-    service_user, created = ServiceUser.objects.get_or_create(
-        email=dev_email,
-        defaults={
-            "password": "!",
-            "nickname": "dev",
-            "age": 25,
-            "gender": ServiceUser.Gender.OTHER,
-        },
-    )
-
-    if not UserInterest.objects.filter(user=service_user).exists():
-        category = Category.objects.first()
-        if category:
-            UserInterest.objects.create(user=service_user, category=category)
-
-    jwt_access_token = str(AccessToken.for_user(auth_user))
-    return render(request, "pages/card_chatbot.html", {"jwt_access": jwt_access_token})
 
         
 
