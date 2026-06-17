@@ -244,7 +244,7 @@
                 <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
                 <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
                 <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
-                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);">생활복지 1</button>
+                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);width:auto;min-width:unset;"><img class="ni" src="{% static 'assets/welfare.png' %}" alt="">생활복지 <span class="cnt">0</span></button>
               </div>
               <div class="cluster-cap" id="clusterCap"><span class="cap-empty"><i class="bi bi-hand-index"></i> 분야를 누르면 담긴 카드 제목이 여기에 표시돼요.</span></div>
             </div>
@@ -256,53 +256,47 @@
   </div>
 </main>
 
-<!-- ===== ground scene ===== -->
-<div class="ground">
-  <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
+<!-- 저장 모달 -->
+<div id="saveModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
+    <div style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;">변경사항 저장</div>
+    <div style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;">변경사항이 저장되었습니다.</div>
+    <button id="saveModalOk" style="width:100%;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;">확인</button>
+  </div>
 </div>
-
-<!-- 삭제 모달 -->
 <div id="deleteModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
   <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
     <div style="font-size:28px;margin-bottom:10px;">🗑️</div>
     <div id="deleteModalTitle" style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;"></div>
     <div id="deleteModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
     <div style="display:flex;gap:10px;">
-      <button id="deleteModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">취소</button>
-      <button id="deleteModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;">삭제</button>
+      <button id="deleteModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;">취소</button>
+      <button id="deleteModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;">삭제</button>
     </div>
   </div>
 </div>
-
-<!-- 탈퇴 모달 -->
-<div id="withdrawModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
-    <div style="font-size:28px;margin-bottom:10px;">⚠️</div>
-    <div style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;">계정 탈퇴</div>
-    <div style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;">정말 탈퇴하시겠습니까?</div>
-    <div style="display:flex;gap:10px;">
-      <button id="withdrawModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">취소</button>
-      <button id="withdrawModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;">확인</button>
-    </div>
-  </div>
-</div>
-
-<!-- 저장 토스트 -->
-<div id="saveToast" style="display:none;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10000;background:var(--color-primary,#2e7d32);color:#fff;padding:12px 28px;border-radius:var(--border-radius-md);font-size:var(--font-size-md);font-weight:700;box-shadow:var(--shadow-lg);white-space:nowrap;">변경사항이 저장되었습니다.</div>
-
-<!-- 알림 모달 -->
 <div id="alertModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
   <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;box-shadow:var(--shadow-lg);text-align:center;">
     <div id="alertModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
-    <button id="alertModalOk" style="width:100%;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;">확인</button>
+    <button id="alertModalOk" style="width:100%;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;">확인</button>
   </div>
 </div>
-
+<!-- ===== ground scene ===== -->
+<div class="ground">
+  <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
+</div>
 {% endblock %}
 
 {% block script %}
 <!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
+<script src="{% static 'js/scenery.js' %}"></script>
+<script src="{% static 'js/regions.js' %}"></script>
 <script>
+  function showSaveModal() {
+    var modal = document.getElementById('saveModal');
+    modal.style.display = 'flex';
+    document.getElementById('saveModalOk').onclick = function() { modal.style.display = 'none'; window.location.href = '/chat/'; };
+  }
   function showDeleteModal(title, msg, onConfirm) {
     var modal = document.getElementById('deleteModal');
     document.getElementById('deleteModalTitle').textContent = title;
@@ -313,19 +307,6 @@
     document.getElementById('deleteModalCancel').onclick = cleanup;
     modal.onclick = function(e) { if (e.target === modal) cleanup(); };
   }
-  function showWithdrawModal(onConfirm) {
-    var modal = document.getElementById('withdrawModal');
-    modal.style.display = 'flex';
-    function cleanup() { modal.style.display = 'none'; document.getElementById('withdrawModalConfirm').onclick = null; document.getElementById('withdrawModalCancel').onclick = null; }
-    document.getElementById('withdrawModalConfirm').onclick = function() { cleanup(); onConfirm(); };
-    document.getElementById('withdrawModalCancel').onclick = cleanup;
-    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
-  }
-  function showSaveToast() {
-    var toast = document.getElementById('saveToast');
-    toast.style.display = 'block';
-    setTimeout(function() { toast.style.display = 'none'; }, 2500);
-  }
   function showAlertModal(msg) {
     var modal = document.getElementById('alertModal');
     document.getElementById('alertModalMsg').textContent = msg;
@@ -334,10 +315,6 @@
     document.getElementById('alertModalOk').onclick = cleanup;
     modal.onclick = function(e) { if (e.target === modal) cleanup(); };
   }
-</script>
-<script src="{% static 'js/scenery.js' %}"></script>
-<script src="{% static 'js/regions.js' %}"></script>
-<script>
   // 페이지 로드 시 헤더의 '마이페이지' 메뉴 활성화
   document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
 
@@ -354,7 +331,7 @@
     var err = wrap.querySelector('.name-err');
     var icon = pencil.querySelector('i');
 
-    try { var saved = localStorage.getItem('policity_nickname'); if (saved) { text.textContent = saved; input.value = saved; } } catch (e) {}
+    try { var saved = localStorage.getItem('nickname'); if (saved) { text.textContent = saved; input.value = saved; } } catch (e) {}
 
     var BANNED = ['시발','씨발','병신','새끼','지랄','존나','보지','자지','섹스','죽어','꺼져','애미','niga','fuck','shit','bitch'];
     function hasBanned(v) {
@@ -386,7 +363,7 @@
       var msg = validate(input.value);
       if (msg) { wrap.classList.add('invalid'); err.textContent = msg; input.focus(); return; }
       text.textContent = input.value.trim();
-      try { localStorage.setItem('policity_nickname', input.value.trim()); } catch (e) {}
+      try { localStorage.setItem('nickname', input.value.trim()); } catch (e) {}
       stop();
     }
     pencil.addEventListener('click', function () { wrap.classList.contains('editing') ? save() : start(); });
@@ -457,9 +434,16 @@
   // =====================================================================
 
   // 로그인 체크 (로그인 연동 완료 후 주석 해제)
-  var ACCESS_TOKEN = localStorage.getItem('access') || 'temp_token';
-  var USER_ID = localStorage.getItem('user_id') || '1';
-  // if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
+  function getUserIdFromToken(token) {
+    try {
+      var base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var payload = JSON.parse(atob(base64));
+      return payload.user_id;
+    } catch (e) { return null; }
+  }
+  var ACCESS_TOKEN = localStorage.getItem('access_token') || '';
+  var USER_ID = getUserIdFromToken(ACCESS_TOKEN);
+  if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
 
   // 카테고리 → 이미지/레이블 매핑
   var CAT_MAP = {
@@ -508,7 +492,7 @@
   var allBookmarks = { policy: [], news: [] };
 
   function loadBookmarks() {
-    fetch('/cards/bookmarks/' + USER_ID + '/', {
+    fetch('/member/cards/bookmarks/' + USER_ID + '/', {
       headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
     })
     .then(function(res) {
@@ -719,13 +703,13 @@
     // 삭제 — API 호출
     delBtn.addEventListener('click', function () {
       var checked = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked');
-      if (!checked.length) { showAlertModal('삭제할 카드 내역이 없습니다.'); return; }
-      showDeleteModal('북마크 삭제', '정말 삭제하시겠습니까?', function() {
+      if (!checked.length) { showAlertModal('삭제할 카드를 선택해주세요.'); return; }
+      showDeleteModal('북마크 삭제', checked.length + '개의 북마크를 삭제하시겠습니까?', function() {
 
       var items = Array.prototype.map.call(checked, function(c) { return c.closest('.bm-item'); });
       var deletePromises = items.map(function(item) {
         var cardId = item.dataset.cardId;
-        return fetch('/cards/bookmarks/' + USER_ID + '/cards/' + cardId + '/', {
+        return fetch('/member/cards/bookmarks/' + USER_ID + '/cards/' + cardId + '/', {
           method: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
         });
@@ -733,7 +717,7 @@
 
       Promise.all(deletePromises).then(function() {
         setMode(false);
-        loadBookmarks();
+        loadBookmarks(); // 목록 새로고침
       }).catch(function(e) { console.error('삭제 실패', e); });
       });
     });
@@ -761,7 +745,7 @@
       var nameInput   = document.querySelector('.name-input');
       if (displayName) displayName.textContent = u.nickname;
       if (nameInput)   nameInput.value = u.nickname;
-      localStorage.setItem('policity_nickname', u.nickname);
+      localStorage.setItem('nickname', u.nickname);
 
       // 이메일
       var emailEl = document.querySelector('.form-row-card[data-field="email"] .val');
@@ -923,10 +907,11 @@
 
     Promise.all([profilePromise, pwPromise, interestPromise])
       .then(function() {
-        localStorage.setItem('policity_nickname', nickname);
+        localStorage.setItem('nickname', nickname);
         localStorage.setItem('policity_gender', activeGender ? activeGender.dataset.gender : 'male');
-        showSaveToast();
-        window.location.href = '/chat/';
+        var headerNickname = document.getElementById('header-nickname');
+        if (headerNickname) headerNickname.textContent = nickname + '님';
+        showSaveModal();
       })
       .catch(function(e) {
         if (e.message !== 'pw_error') {
@@ -952,7 +937,6 @@
       return;
     }
 
-    showWithdrawModal(function() {
     fetch('/member/' + USER_ID + '/withdraw/', {
       method: 'POST',
       headers: {
@@ -971,7 +955,6 @@
       window.location.href = '/';
     })
     .catch(function(e) { console.error('탈퇴 실패', e); });
-    });
   });
 
   // 페이지 진입 시 프로필 로드
