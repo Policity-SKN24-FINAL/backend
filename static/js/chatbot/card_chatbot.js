@@ -482,7 +482,9 @@ function appendUserMsg(text, quote) {
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
     msg.className = 'msg me';
-    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">user<br>avatar</div></div>'
+    var _gender = (typeof localStorage !== 'undefined' && localStorage.getItem('policity_gender')) || 'male';
+    var _avatarSrc = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '/static/assets/poli_profile.png' }[_gender] || '/static/assets/boy.png';
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="' + _avatarSrc + '" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;"></div></div>'
         + '<div class="end"><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
     var bubble = msg.querySelector('.bubble');
     if (quote) {
