@@ -565,6 +565,18 @@ class ChatView(APIView):
                 is_memory=is_memory,
             )
 
+            # Save the card being discussed (from card_id param) into CHAT_MSG_CARDS
+            if card_id:
+                try:
+                    discussed_card = InfoCard.objects.get(pk=int(card_id))
+                    ChatMsgCard.objects.create(
+                        chat_message=msg,
+                        card=discussed_card,
+                        is_selected=1,
+                    )
+                except (InfoCard.DoesNotExist, TypeError, ValueError):
+                    logger.warning("card_id %s not found or invalid, skipping ChatMsgCard creation", card_id)
+
             # Save recommended card links if routing == "recommend"
             if recommendations:
                 card_ids_int = []
