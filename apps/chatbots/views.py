@@ -361,32 +361,12 @@ class RecommendationsView(APIView):
         # Preserve Qdrant ranking order
         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
 
-        # ── 4. Persist ChatSession + ChatMessage + ChatMsgCard ───────────────
-        with transaction.atomic():
-            session = ChatSession.objects.create(
-                user=user,
-                session_title=f"추천 카드 ({', '.join(category_names[:2])})",
-            )
-            msg = ChatMessage.objects.create(
-                chat_session=session,
-                input="",                        # system-initiated; no user text
-                output=", ".join(str(c.pk) for c in ordered_cards),
-                is_memory=0,
-            )
-            created_links = ChatMsgCard.objects.bulk_create([
-                ChatMsgCard(chat_message=msg, card=card, is_selected=0)
-                for card in ordered_cards
-            ])
-            link_map = {link.card_id: link for link in created_links}
-
-        # ── 5. Return to frontend ────────────────────────────────────────────
+        # ── 4. Return cards to frontend (no DB writes — session/messages are
+        #       created only when the user actually sends their first query) ──
         return Response(
             {
-                "chat_session_id": session.chat_session_id,
                 "cards": [
                     {
-                        "chat_msg_card_id": link_map[card.pk].chat_msg_card_id,
-                        "is_selected":   link_map[card.pk].is_selected,
                         "card_id":       card.pk,
                         "category_id":   card.category_id,
                         "category_name": card.category.category_name,
@@ -403,7 +383,7 @@ class RecommendationsView(APIView):
                     for card in ordered_cards
                 ],
             },
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_200_OK,
         )
 
 
@@ -448,6 +428,8 @@ class ChatView(APIView):
         user_query: str       = data.get("user_query", "").strip()
         card_id: str | None   = data.get("card_id")
         session_id: int | None = data.get("chat_session_id")
+        reco_card_ids: list   = data.get("reco_card_ids") or []
+        selected_reco_card_id: str | None = str(data.get("selected_reco_card_id", "") or "")
 
         if not user_query:
             return Response(
@@ -554,6 +536,32 @@ class ChatView(APIView):
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
 
+            # Save the initial recommendation cards as a system-initiated message
+            # when a brand-new session is being created for the first time.
+            if not session_id and reco_card_ids:
+                try:
+                    reco_ids_int = [int(cid) for cid in reco_card_ids]
+                except (TypeError, ValueError):
+                    reco_ids_int = []
+                if reco_ids_int:
+                    reco_cards_qs = InfoCard.objects.filter(pk__in=reco_ids_int)
+                    reco_card_map = {c.pk: c for c in reco_cards_qs}
+                    initial_msg = ChatMessage.objects.create(
+                        chat_session=session,
+                        input="",
+                        output=", ".join(str(cid) for cid in reco_ids_int),
+                        is_memory=0,
+                    )
+                    ChatMsgCard.objects.bulk_create([
+                        ChatMsgCard(
+                            chat_message=initial_msg,
+                            card=reco_card_map[cid],
+                            is_selected=1 if str(cid) == selected_reco_card_id else 0,
+                        )
+                        for cid in reco_ids_int
+                        if cid in reco_card_map
+                    ])
+
             # is_memory=1  → card_inquiry (kept in long-term context)
             # is_memory=0  → daily_life / recommend (ephemeral)
             is_memory = 1 if routing == "card_inquiry" else 0
@@ -564,6 +572,18 @@ class ChatView(APIView):
                 output=answer,
                 is_memory=is_memory,
             )
+
+            # Save the card being discussed (from card_id param) into CHAT_MSG_CARDS
+            if card_id:
+                try:
+                    discussed_card = InfoCard.objects.get(pk=int(card_id))
+                    ChatMsgCard.objects.create(
+                        chat_message=msg,
+                        card=discussed_card,
+                        is_selected=1,
+                    )
+                except (InfoCard.DoesNotExist, TypeError, ValueError):
+                    logger.warning("card_id %s not found or invalid, skipping ChatMsgCard creation", card_id)
 
             # Save recommended card links if routing == "recommend"
             if recommendations:

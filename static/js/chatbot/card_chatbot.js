@@ -1,0 +1,623 @@
+function getAuthToken() { return localStorage.getItem('access_token') || ''; }
+
+var cardIdParam = new URLSearchParams(window.location.search).get('card_id');
+
+// ---- text selection → floating copy button ----
+var selCopyBtn = document.getElementById('selCopyBtn');
+var quoteBar = document.getElementById('quoteBar');
+var quoteBarText = document.getElementById('quoteBarText');
+var quotedText = '';
+
+document.addEventListener('mouseup', function (e) {
+    // Don't trigger when clicking the copy button itself
+    if (e.target.closest('#selCopyBtn')) return;
+
+    setTimeout(function () {
+        var sel = window.getSelection();
+        var text = sel ? sel.toString().trim() : '';
+
+        if (text.length > 0) {
+            var range = sel.getRangeAt(0).getBoundingClientRect();
+            selCopyBtn.style.top = (range.top + window.scrollY - selCopyBtn.offsetHeight - 8) + 'px';
+            selCopyBtn.style.left = (range.left + range.width / 2 - selCopyBtn.offsetWidth / 2) + 'px';
+            selCopyBtn.classList.add('visible');
+            selCopyBtn._pendingText = text;
+        } else {
+            selCopyBtn.classList.remove('visible');
+        }
+    }, 10);
+});
+
+// Hide copy button when clicking elsewhere
+document.addEventListener('mousedown', function (e) {
+    if (!e.target.closest('#selCopyBtn')) {
+        selCopyBtn.classList.remove('visible');
+    }
+});
+
+// Copy button clicked → populate quote bar
+selCopyBtn.addEventListener('click', function () {
+    quotedText = selCopyBtn._pendingText || '';
+    if (!quotedText) return;
+    quoteBarText.textContent = quotedText;
+    quoteBar.classList.add('visible');
+    selCopyBtn.classList.remove('visible');
+    window.getSelection().removeAllRanges();
+    document.getElementById('chatInput').focus();
+});
+
+// Dismiss quote bar
+document.getElementById('quoteBarDismiss').addEventListener('click', function () {
+    quotedText = '';
+    quoteBarText.textContent = '';
+    quoteBar.classList.remove('visible');
+});
+
+// ---- delete modal ----
+var deleteModal = document.getElementById('deleteModal');
+var pendingDeleteItem = null;
+var pendingDeleteSessionId = null;
+
+function openDeleteModal(item, sessionId) {
+    pendingDeleteItem = item;
+    pendingDeleteSessionId = sessionId;
+    deleteModal.style.display = 'flex';
+}
+
+function closeDeleteModal() {
+    pendingDeleteItem = null;
+    pendingDeleteSessionId = null;
+    deleteModal.style.display = 'none';
+}
+
+document.getElementById('deleteModalCancel').addEventListener('click', closeDeleteModal);
+
+document.getElementById('deleteModalConfirm').addEventListener('click', function () {
+    var item = pendingDeleteItem;
+    var sessionId = pendingDeleteSessionId;
+    closeDeleteModal();
+    if (!sessionId) {
+        if (item) item.remove();
+        return;
+    }
+    fetch('/api/chatbots/history/' + sessionId + '/', {
+        method: 'DELETE',
+        headers: {
+            'X-CSRFToken': getCsrfToken(),
+            'Authorization': 'Bearer ' + getAuthToken()
+        },
+    })
+        .then(function () {
+            if (item) item.remove();
+            if (String(currentSessionId) === String(sessionId)) {
+                currentSessionId = null;
+                document.getElementById('chatBody').innerHTML = '';
+                isNewChat = true;
+                fetchRecommendations();
+            }
+        })
+        .catch(function (err) { console.error('대화를 삭제하지 못했어요.', err); });
+});
+
+// Close modal when clicking the backdrop
+deleteModal.addEventListener('click', function (e) {
+    if (e.target === deleteModal) closeDeleteModal();
+});
+
+// ---- history list: load from server, select, delete (delegated) ----
+var currentSessionId = null;
+
+function formatHistoryDate(isoString) {
+    var d = new Date(isoString);
+    var now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var yest = new Date(now); yest.setDate(now.getDate() - 1);
+    var hh = d.getHours(); var mm = String(d.getMinutes()).padStart(2, '0');
+    var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
+    var timeStr = ampm + ' ' + h12 + ':' + mm;
+    if (sameDay) return '오늘 ' + timeStr;
+    if (d.toDateString() === yest.toDateString()) return '어제 ' + timeStr;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+
+function renderHistoryList(sessions) {
+    var list = document.getElementById('historyList');
+    list.innerHTML = '';
+    sessions.forEach(function (s) {
+        var item = document.createElement('div');
+        item.className = 'history-item' + (s.chat_session_id === currentSessionId ? ' active' : '');
+        item.setAttribute('data-session-id', s.chat_session_id);
+        item.innerHTML =
+            '<i class="bi bi-chat-left-text history-ic"></i>' +
+            '<div class="history-info">' +
+            '<div class="history-name"></div>' +
+            '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
+            '</div>' +
+            '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
+        item.querySelector('.history-name').textContent = s.session_title;
+        list.appendChild(item);
+    });
+}
+
+function fetchHistoryList() {
+    fetch('/api/chatbots/history/', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + getAuthToken() },
+    })
+        .then(function (res) { return res.json(); })
+        .then(function (data) { renderHistoryList(data.sessions || []); })
+        .catch(function (err) { console.error('대화 목록을 불러오지 못했어요.', err); });
+}
+
+function renderHistoryCardItems(card) {
+    var item = document.createElement('div');
+    item.className = 'reco-item' + (card.is_selected ? ' selected' : '');
+    item.setAttribute('data-card-id', card.card_id);
+    item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
+    RECO_CARD_STORE[card.card_id] = card;
+    item.innerHTML =
+        '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : card.type) + '</div>' +
+        '<div class="sum-category m-0">' + card.category_name + '</div>' +
+        '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+    bindRecoItem(item);
+    return item;
+}
+
+function loadSessionMessages(sessionId) {
+    fetch('/api/chatbots/history/' + sessionId + '/', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + getAuthToken() },
+    })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            currentSessionId = data.chat_session_id;
+            isNewChat = false;
+            var body = document.getElementById('chatBody');
+            body.innerHTML = '';
+
+            var messages = data.messages || [];
+            if (!messages.length) {
+                appendBotMsg('이전 대화 내용을 불러올 수 없어요. 새로운 질문을 입력해 주세요 😊');
+            }
+            messages.forEach(function (msg) {
+                if (msg.input) appendUserMsg(msg.input);
+                if (msg.output) appendBotMsg(msg.output);
+                if (msg.cards && msg.cards.length) {
+                    var card = document.createElement('article');
+                    card.className = 'panel-card reco p-1';
+                    card.id = 'recoCard';
+                    card.innerHTML =
+                        '<div class="reco-in">' +
+                        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
+                        '<div class="reco-items"></div>' +
+                        '</div>';
+                    var wrap = card.querySelector('.reco-items');
+                    msg.cards.forEach(function (c) { wrap.appendChild(renderHistoryCardItems(c)); });
+                    body.appendChild(card);
+                }
+            });
+            body.scrollTop = body.scrollHeight;
+
+            document.querySelectorAll('#historyList .history-item').forEach(function (x) {
+                x.classList.toggle('active', x.getAttribute('data-session-id') === String(sessionId));
+            });
+        })
+        .catch(function (err) { console.error('대화 내용을 불러오지 못했어요.', err); });
+}
+
+document.getElementById('historyList').addEventListener('click', function (e) {
+    var delBtn = e.target.closest('.history-del');
+    var item = e.target.closest('.history-item');
+    if (delBtn) {
+        e.stopPropagation();
+        openDeleteModal(item, item ? item.getAttribute('data-session-id') : null);
+        return;
+    }
+    if (item) {
+        var sessionId = item.getAttribute('data-session-id');
+        document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
+        item.classList.add('active');
+        loadSessionMessages(sessionId);
+        CardPanel.close();
+        updateLayout();
+    }
+});
+
+fetchHistoryList();
+
+// ---- history column toggle ----
+var historyCol = document.getElementById('historyCol');
+var chatCol = document.getElementById('chatCol');
+var detailCol = document.getElementById('detailCol');
+
+function updateLayout() {
+    var historyVisible = !historyCol.classList.contains('collapsed');
+    var detailVisible = !detailCol.classList.contains('d-none');
+
+    chatCol.classList.remove('col-lg-12', 'col-lg-10', 'col-lg-8', 'col-lg-7', 'col-lg-6');
+    detailCol.classList.remove('col-lg-5', 'col-lg-4');
+
+    if (historyVisible && !detailVisible) {
+        chatCol.classList.add('col-lg-10');
+    } else if (historyVisible && detailVisible) {
+        chatCol.classList.add('col-lg-6');
+        detailCol.classList.add('col-lg-4');
+    } else if (!historyVisible && !detailVisible) {
+        chatCol.classList.add('col-lg-12');
+    } else {
+        chatCol.classList.add('col-lg-7');
+        detailCol.classList.add('col-lg-5');
+    }
+}
+
+document.getElementById('historyToggleBtn').addEventListener('click', function () {
+    historyCol.classList.toggle('collapsed');
+    updateLayout();
+});
+
+updateLayout();
+
+// ---- new chat button ----
+var isNewChat = false;
+
+document.getElementById('newChatBtn').addEventListener('click', function () {
+    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
+    document.getElementById('chatBody').innerHTML = '';
+    currentSessionId = null;
+    isNewChat = true;
+    fetchRecommendations();
+});
+
+// ---- card recommendations ----
+var RECO_ICONS = ['house', 'news', 'bldg', 'job', 'edu'];
+
+function ensureRecoCard() {
+    var card = document.getElementById('recoCard');
+    if (card) return card;
+    var body = document.getElementById('chatBody');
+    card = document.createElement('article');
+    card.className = 'panel-card reco p-1';
+    card.id = 'recoCard';
+    card.innerHTML =
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-items" id="recoItems"></div>' +
+        '</div>';
+    body.appendChild(card);
+    return card;
+}
+
+var RECO_CARD_STORE = {};
+var recoCardIds = [];
+var selectedRecoCardId = null;
+
+function renderRecoItems(cards) {
+    console.log("renderRecoItems cards-", cards)
+    ensureRecoCard();
+    recoCardIds = cards.map(function (c) { return c.card_id; });
+    selectedRecoCardId = null;
+    var wrap = document.getElementById('recoItems');
+    wrap.innerHTML = '';
+    cards.forEach(function (card, i) {
+        var item = document.createElement('div');
+        item.className = 'reco-item';
+        item.setAttribute('data-policy', card.card_title);
+        item.setAttribute('data-category', card.category_id || '');
+        item.setAttribute('data-type', card.type || 'policy');
+        item.setAttribute('data-card-id', card.card_id);
+        item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
+        RECO_CARD_STORE[card.card_id] = card;
+        item.innerHTML =
+            // '<div class="num">' + String(i + 1).padStart(2, '0') + '</div>' +
+            '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : card.type) + '</div>' +        // '<div class="pixframe" style="width:50px;height:50px;"><div class="imgslot">' + (RECO_ICONS[i % RECO_ICONS.length]) + '</div></div>' +
+            // '<div class="pixframe" style="width:50px;height:50px;"><div class="sum-category m-0">' + card.category_name + '</div></div>' +
+            '<div class="sum-category m-0">' + card.category_name + '</div>' +
+            '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+        wrap.appendChild(item);
+        bindRecoItem(item);
+    });
+}
+
+function fetchRecommendations() {
+    // TODO: replace dummy request body once real session data is wired up
+    fetch('/api/chatbots/recommendations/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+            'Authorization': 'Bearer ' + getAuthToken()
+        },
+        body: JSON.stringify({ last_20_msgs: null }),
+    })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            currentSessionId = null;
+            isNewChat = true;
+            renderRecoItems(data.cards || []);
+        })
+        .catch(function (err) {
+            console.error('추천 카드를 불러오지 못했어요.', err);
+        });
+}
+
+// ---- nav dropdown ----
+document.querySelectorAll('.nav-dropdown').forEach(function (dd) {
+    dd.addEventListener('click', function () { dd.classList.toggle('open'); });
+});
+
+// ---- nav toggle (mobile) ----
+document.querySelector('.nav-toggle').addEventListener('click', function () {
+    document.querySelector('.main-nav').classList.toggle('open');
+});
+
+// ---- category select ----
+document.querySelectorAll('#catList .cat').forEach(function (c) {
+    c.addEventListener('click', function () {
+        document.querySelectorAll('#catList .cat').forEach(function (x) { x.classList.remove('active'); });
+        c.classList.add('active');
+    });
+});
+
+// ---- contact list toggle ----
+var contactToggleBtn = document.getElementById('contactToggle');
+if (contactToggleBtn) {
+    contactToggleBtn.addEventListener('click', function () {
+        this.classList.toggle('open');
+        document.getElementById('contactList').classList.toggle('open');
+    });
+}
+
+// ---- detail tabs ----
+document.querySelectorAll('#tabs .tab').forEach(function (t, i) {
+    t.addEventListener('click', function () {
+        document.querySelectorAll('#tabs .tab').forEach(function (x) { x.classList.remove('active'); });
+        document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+        t.classList.add('active');
+        var panel = document.getElementById('tabPanel' + i);
+        if (panel) { panel.style.display = ''; panel.classList.add('active'); }
+    });
+});
+
+// ---- recommendation -> deliver full card data to the detail panel ----
+function bindRecoItem(r) {
+    r.addEventListener('click', function () {
+        // Mark selected item, clear others
+        document.querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('active'); });
+        r.classList.add('active');
+
+        var cardId = r.getAttribute('data-card-id');
+        var card = RECO_CARD_STORE[cardId];
+        if (!card) return;
+
+        var chatMsgCardId = r.getAttribute('data-chat-msg-card-id');
+        if (chatMsgCardId) {
+            fetch('/api/chatbots/cards/' + chatMsgCardId + '/select/', {
+                method: 'PATCH',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'Authorization': 'Bearer ' + getAuthToken()
+                },
+            }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
+        } else {
+            selectedRecoCardId = r.getAttribute('data-card-id');
+        }
+
+        CardPanel.open(cardId, getAuthToken());
+        detailCol.classList.remove('d-none');
+        updateLayout();
+    });
+}
+
+if (!cardIdParam) {
+    var metaEl = document.getElementById('defaultBotMsgMeta');
+    if (metaEl) metaEl.textContent = getTime();
+    fetchRecommendations();
+} else {
+    var defaultBotMsgEl = document.getElementById('defaultBotMsg');
+    if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
+    var recoCardEl = document.getElementById('recoCard');
+    if (recoCardEl) recoCardEl.style.display = 'none';
+    isNewChat = true;
+    currentSessionId = null;
+
+    appendBotMsg('안녕하세요! 카드에 대해 궁금한 점을 물어보세요 😊');
+
+    // fetch card data and render it as a single reco card in the chat
+    fetch('/cards/api/' + cardIdParam + '/', {
+        headers: (function () {
+            var h = { 'Content-Type': 'application/json' };
+            var token = getAuthToken();
+            if (token) h['Authorization'] = 'Bearer ' + token;
+            return h;
+        })()
+    })
+        .then(function (res) { return res.json(); })
+        .then(function (card) {
+            RECO_CARD_STORE[card.card_id] = card;
+
+            var item = document.createElement('div');
+            item.className = 'reco-item active';
+            item.setAttribute('data-card-id', card.card_id);
+            item.setAttribute('data-chat-msg-card-id', '');
+            item.setAttribute('data-policy', card.card_title);
+            item.setAttribute('data-category', card.category_id || '');
+            item.setAttribute('data-type', card.type || 'policy');
+            item.innerHTML =
+                '<div class="num">' + (card.type === 'news' ? '뉴스' : '정책') + '</div>' +
+                '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
+                '<div><div class="rt">' + card.card_title + '</div>' +
+                '<div class="rd">' + (card.intro || '') + '</div></div>';
+            bindRecoItem(item);
+
+            var wrap = document.createElement('article');
+            wrap.className = 'panel-card reco p-1';
+            wrap.innerHTML =
+                '<div class="reco-in">' +
+                '<div class="reco-title"><span class="spark">✦</span>대화 중인 카드<span class="spark">✦</span></div>' +
+                '<div class="reco-items"></div>' +
+                '</div>';
+            wrap.querySelector('.reco-items').appendChild(item);
+            document.getElementById('chatBody').appendChild(wrap);
+            document.getElementById('chatBody').scrollTop = document.getElementById('chatBody').scrollHeight;
+        })
+        .catch(function (err) { console.error('카드 정보를 불러오지 못했어요.', err); });
+}
+
+// ---- close detail ----
+document.getElementById('detailClose').addEventListener('click', function () {
+    detailCol.classList.add('d-none');
+    updateLayout();
+});
+
+// ---- detail bookmark toggle ----
+(function () {
+    var b = document.getElementById('detailBookmark');
+    if (!b) return;
+    b.addEventListener('click', function () {
+        b.classList.toggle('on');
+        b.querySelector('i').className = b.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
+    });
+})();
+
+// ---- chat send ----
+function getTime() {
+    var now = new Date();
+    var hh = now.getHours(); var mm = String(now.getMinutes()).padStart(2, '0');
+    var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
+    return ampm + ' ' + h12 + ':' + mm;
+}
+
+function appendUserMsg(text, quote) {
+    var body = document.getElementById('chatBody');
+    var msg = document.createElement('div');
+    msg.className = 'msg me';
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">user<br>avatar</div></div>'
+        + '<div class="end"><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
+    var bubble = msg.querySelector('.bubble');
+    if (quote) {
+        var ref = document.createElement('div');
+        ref.className = 'quote-ref';
+        ref.textContent = quote;
+        bubble.appendChild(ref);
+    }
+    var textNode = document.createElement('span');
+    textNode.textContent = text;
+    bubble.appendChild(textNode);
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+    return body;
+}
+
+function appendBotMsg(text) {
+    var body = document.getElementById('chatBody');
+    var msg = document.createElement('div');
+    msg.className = 'msg bot';
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">곰<br>poly</div></div>'
+        + '<div class="end"><div class="name">폴리</div><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
+    msg.querySelector('.bubble').textContent = text;
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+}
+
+function getCsrfToken() {
+    var name = 'csrftoken';
+    var cookies = document.cookie.split(';');
+    for (var i = 0; i < cookies.length; i++) {
+        var c = cookies[i].trim();
+        if (c.startsWith(name + '=')) return decodeURIComponent(c.slice(name.length + 1));
+    }
+    return '';
+}
+
+function sendMsg() {
+    var input = document.getElementById('chatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    if (text.length > MAX_LEN) {
+        inputError.style.display = 'inline';
+        ciRow.style.borderColor = 'var(--color-danger, #d94f4f)';
+        input.focus();
+        return;
+    }
+    inputError.style.display = 'none';
+    ciRow.style.borderColor = '';
+    charCounter.textContent = '0 / ' + MAX_LEN;
+    charCounter.style.color = 'var(--text-placeholder)';
+    input.value = '';
+
+    var wasNewChat = isNewChat;
+    isNewChat = false;
+
+    var currentQuote = quotedText;
+    // Clear quote bar
+    if (currentQuote) {
+        quotedText = '';
+        quoteBarText.textContent = '';
+        quoteBar.classList.remove('visible');
+    }
+
+    appendUserMsg(text, currentQuote);
+
+    var messageBody = currentQuote
+        ? '[인용: ' + currentQuote + ']\n' + text
+        : text;
+
+    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
+    if (cardIdParam) chatPayload.card_id = cardIdParam;
+    if (wasNewChat && recoCardIds.length) {
+        chatPayload.reco_card_ids = recoCardIds;
+        if (selectedRecoCardId) chatPayload.selected_reco_card_id = selectedRecoCardId;
+        recoCardIds = [];
+        selectedRecoCardId = null;
+    }
+
+    fetch('/api/chatbots/chat/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+            'Authorization': 'Bearer ' + getAuthToken()
+        },
+        body: JSON.stringify(chatPayload),
+    })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            currentSessionId = data.chat_session_id || currentSessionId;
+            var reply = data.answer || data.message || data.detail || JSON.stringify(data);
+            appendBotMsg(reply);
+            if (wasNewChat) fetchHistoryList();
+        })
+        .catch(function (err) {
+            appendBotMsg('오류가 발생했어요. 잠시 후 다시 시도해줘! (' + err.message + ')');
+        });
+}
+
+// ---- char counter & inline error ----
+var chatInput = document.getElementById('chatInput');
+var charCounter = document.getElementById('charCounter');
+var inputError = document.getElementById('inputError');
+var ciRow = document.getElementById('ciRow');
+var MAX_LEN = 500;
+
+chatInput.addEventListener('input', function () {
+    var len = chatInput.value.length;
+    charCounter.textContent = len + ' / ' + MAX_LEN;
+    var overLimit = len >= MAX_LEN;
+    charCounter.style.color = overLimit ? 'var(--color-danger, #d94f4f)' : 'var(--text-placeholder)';
+    if (!overLimit) {
+        inputError.style.display = 'none';
+        ciRow.style.borderColor = '';
+    }
+});
+
+document.getElementById('sendBtn').addEventListener('click', sendMsg);
+document.getElementById('chatInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) sendMsg();
+});
+
+// ---- open card panel from URL param ----
+if (cardIdParam) {
+    CardPanel.open(cardIdParam, getAuthToken());
+    detailCol.classList.remove('d-none');
+    updateLayout();
+}

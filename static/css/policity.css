@@ -1347,7 +1347,7 @@ img {
 }
 
 .bubble {
-  max-width: 78%;
+  /* max-width: 78%; */
   padding: 10px 13px;
   border-radius: 14px;
   font-size: var(--font-size-base);
