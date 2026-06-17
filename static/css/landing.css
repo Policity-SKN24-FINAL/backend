@@ -161,19 +161,27 @@ body {
   --card-desc-margin-top: -5px;
   --card-desc-padding-left: 56px;
 
-  /* 카드 이미지 */
+  /* ===============================
+     카드 이미지
+     01 챗봇 / 02 도시투어 / 03 정보카드 / 04 토론광장
+  =============================== */
+
+  /* 01 대화형 추천 챗봇 */
   --card1-img-left: 50%;
-  --card1-img-bottom: -50px;
-  --card1-img-width: 230px;
+  --card1-img-bottom: -65px;
+  --card1-img-width: 235px;
 
+  /* 02 도시 투어 */
   --card2-img-left: 50%;
-  --card2-img-bottom: -60px;
-  --card2-img-width: 235px;
+  --card2-img-bottom: -50px;
+  --card2-img-width: 230px;
 
+  /* 03 정보 카드 */
   --card3-img-left: 50%;
-  --card3-img-bottom: -65px;
+  --card3-img-bottom: -60px;
   --card3-img-width: 235px;
 
+  /* 04 토론 광장 */
   --card4-img-left: 50%;
   --card4-img-bottom: -70px;
   --card4-img-width: 255px;
@@ -400,8 +408,17 @@ body {
 }
 
 .landing-start-btn:active {
+  color: var(--text-white);
+  background: var(--color-primary-hover);
   transform: translateY(1px);
   box-shadow: var(--shadow-xs);
+}
+
+.landing-start-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(82, 183, 136, 0.22),
+    var(--shadow-sm);
 }
 
 .landing-start-btn i {
@@ -450,7 +467,37 @@ body {
   color: var(--text-primary);
   text-decoration: none;
 
-  transition: none;
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+/* 마우스 올렸을 때 */
+.landing-card:hover {
+  background: #f3faf6;
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-card);
+}
+
+/* 눌렀을 때 */
+.landing-card:active {
+  background: var(--bg-sidebar-active);
+  border-color: var(--border-color-focus);
+  box-shadow: inset 0 0 0 1px rgba(82, 183, 136, 0.25);
+}
+
+/* 키보드 포커스 접근성 */
+.landing-card:focus-visible {
+  outline: none;
+  background: var(--bg-sidebar-active);
+  border-color: var(--border-color-focus);
+  box-shadow:
+    0 0 0 3px rgba(82, 183, 136, 0.18),
+    var(--shadow-card);
 }
 
 .landing-card-1 {
@@ -467,6 +514,22 @@ body {
 
 .landing-card-4 {
   transform: translate(var(--card4-x), var(--card4-y));
+}
+
+.landing-card-1:active {
+  transform: translate(var(--card1-x), var(--card1-y)) translateY(1px);
+}
+
+.landing-card-2:active {
+  transform: translate(var(--card2-x), var(--card2-y)) translateY(1px);
+}
+
+.landing-card-3:active {
+  transform: translate(var(--card3-x), var(--card3-y)) translateY(1px);
+}
+
+.landing-card-4:active {
+  transform: translate(var(--card4-x), var(--card4-y)) translateY(1px);
 }
 
 .landing-card-head {
@@ -802,8 +865,8 @@ body {
     --card-title-size: 21px;
     --card-desc-size: 14px;
 
-    --card1-img-width: 190px;
-    --card2-img-width: 195px;
+    --card1-img-width: 195px;
+    --card2-img-width: 190px;
     --card3-img-width: 195px;
     --card4-img-width: 210px;
 
@@ -871,8 +934,8 @@ body {
     --card-title-size: 20px;
     --card-desc-size: 14px;
 
-    --card1-img-width: 170px;
-    --card2-img-width: 175px;
+    --card1-img-width: 175px;
+    --card2-img-width: 170px;
     --card3-img-width: 175px;
     --card4-img-width: 190px;
 

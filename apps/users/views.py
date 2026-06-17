@@ -823,3 +823,413 @@ class DebateSessionDeleteView(View):
 
 def test_page(request):
     return render(request, "debates/test.html")
+
+# ── 이하 추가된 코드 ──────────────────────────────────────────────────────────
+
+import random
+import re
+import string
+
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.utils import timezone
+from django.contrib.auth.hashers import make_password
+from rest_framework.permissions import AllowAny
+
+# ── 금칙어 목록 ────────────────────────────────────────────────────────────────
+FORBIDDEN_WORDS = [
+    "씨발", "개새끼", "병신", "지랄", "짱깨", "쪽바리",
+]
+
+def _contains_forbidden(word: str) -> bool:
+    low = word.lower()
+    return any(fw in low for fw in FORBIDDEN_WORDS)
+
+def _send_code_cache_key(email): return f"email_code:{email}"
+def _send_count_cache_key(email): return f"email_send_count:{email}"
+def _send_cooldown_cache_key(email): return f"email_send_cooldown:{email}"
+def _verified_cache_key(email): return f"email_verified:{email}"
+
+
+# ── 이메일 인증코드 발송 ───────────────────────────────────────────────────────
+
+class SendEmailCodeView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip()
+
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            return Response({"error": "이메일 형식이 맞지 않습니다."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(email=email, deleted_at__isnull=True).exists():
+            return Response({"error": "이미 등록된 이메일입니다."}, status=status.HTTP_409_CONFLICT)
+
+        if cache.get(_send_cooldown_cache_key(email)):
+            return Response({"error": "인증번호는 30초 후 다시 요청할 수 있습니다."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        send_count = cache.get(_send_count_cache_key(email), 0)
+        if send_count >= 5:
+            return Response({"error": "발송 횟수를 초과했습니다. 24시간 후 다시 시도해 주세요."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        code = "".join(random.choices(string.digits, k=6))
+
+        cache.set(_send_code_cache_key(email), code, timeout=180)
+        cache.set(_send_cooldown_cache_key(email), True, timeout=30)
+        cache.set(_send_count_cache_key(email), send_count + 1, timeout=86400)
+
+        try:
+            send_mail(
+                subject="[PoliCity] 이메일 인증 코드",
+                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
+                from_email=None,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning("[DEV] 이메일 인증코드 (%s): %s", email, code)
+
+        return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
+
+
+# ── 이메일 인증코드 확인 ───────────────────────────────────────────────────────
+
+class VerifyEmailCodeView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip()
+        code  = request.data.get("code", "").strip()
+
+        saved_code = cache.get(_send_code_cache_key(email))
+
+        if saved_code is None:
+            return Response({"error": "인증번호가 만료되었습니다. 다시 발송해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if saved_code != code:
+            return Response({"error": "인증번호를 정확히 입력해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        cache.set(_verified_cache_key(email), True, timeout=600)
+        cache.delete(_send_code_cache_key(email))
+
+        return Response({"message": "이메일 인증에 성공하였습니다."}, status=status.HTTP_200_OK)
+
+
+# ── 회원가입 ──────────────────────────────────────────────────────────────────
+
+class SignupView(APIView):
+    permission_classes = [AllowAny]
+
+    INTEREST_MAP = {
+        "job":       "1",
+        "housing":   "3",
+        "education": "2",
+        "culture":   "6",
+        "finance":   "4",
+        "welfare":   "5",
+    }
+
+    def post(self, request):
+        data = request.data
+
+        nickname    = data.get("nickname", "").strip()
+        email       = data.get("email", "").strip()
+        password    = data.get("password", "")
+        pw_confirm  = data.get("password_confirm", "")
+        gender      = data.get("gender", "").strip().upper()
+        birth_year  = data.get("birth_year")
+        birth_month = data.get("birth_month")
+        birth_day   = data.get("birth_day")
+        interests   = data.get("interests", [])
+        sido        = data.get("sido", "").strip()
+        sigungu     = data.get("sigungu", "").strip()
+
+        errors = {}
+
+        # 닉네임
+        if not nickname:
+            errors["nickname"] = "닉네임을 입력해 주세요."
+        elif not re.match(r"^[가-힣a-zA-Z0-9]{2,12}$", nickname):
+            errors["nickname"] = "닉네임은 한글, 영문 대소문자, 숫자만 입력할 수 있습니다."
+        elif _contains_forbidden(nickname):
+            errors["nickname"] = "사용할 수 없는 닉네임입니다."
+
+        # 이메일
+        if not email:
+            errors["email"] = "이메일을 입력해 주세요."
+        elif not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            errors["email"] = "이메일 형식이 맞지 않습니다."
+        elif User.objects.filter(email=email, deleted_at__isnull=True).exists():
+            errors["email"] = "이미 등록된 이메일입니다."
+        elif not cache.get(_verified_cache_key(email)):
+            errors["email"] = "이메일 인증을 완료해 주세요."
+
+        # 비밀번호
+        pw_pattern = r"^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]).{8,16}$"
+        if not password:
+            errors["password"] = "비밀번호를 입력해 주세요."
+        elif not re.match(pw_pattern, password):
+            errors["password"] = "비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요."
+
+        if not pw_confirm:
+            errors["password_confirm"] = "비밀번호 확인을 입력해 주세요."
+        elif password and password != pw_confirm:
+            errors["password_confirm"] = "비밀번호가 일치하지 않습니다."
+
+        # 성별
+        if gender not in ("MALE", "FEMALE", "OTHER"):
+            errors["gender"] = "성별을 선택해 주세요."
+
+        # 생년월일 → 나이
+        age = None
+        try:
+            birth_year  = int(birth_year)
+            birth_month = int(birth_month)
+            birth_day   = int(birth_day)
+            today = timezone.localdate()
+            age = today.year - birth_year - (
+                (today.month, today.day) < (birth_month, birth_day)
+            )
+            if not (1 <= age <= 120):
+                errors["birth"] = "올바른 생년월일을 입력해 주세요."
+        except (TypeError, ValueError):
+            errors["birth"] = "올바른 생년월일을 입력해 주세요."
+
+        # 관심사
+        if not interests:
+            errors["interests"] = "관심사 키워드를 1개 이상 선택해 주세요."
+        elif len(interests) > 3:
+            errors["interests"] = "관심사 키워드는 최대 3개까지 선택 가능합니다."
+
+        if errors:
+            return Response({"errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 거주지 (선택)
+        region = None
+        if sido and sigungu:
+            region, _ = Region.objects.get_or_create(sido=sido, sigungu=sigungu)
+
+        # 사용자 생성
+        user = User.objects.create(
+            email    = email,
+            password = make_password(password),
+            nickname = nickname,
+            gender   = gender,
+            age      = age,
+            region   = region,
+        )
+
+        # 관심사 저장
+        for key in interests:
+            category_id = self.INTEREST_MAP.get(key)
+            if not category_id:
+                continue
+            try:
+                category = Category.objects.get(category_id=category_id)
+                UserInterest.objects.create(user=user, category=category)
+            except Category.DoesNotExist:
+                pass
+
+        cache.delete(_verified_cache_key(email))
+
+        return Response({"message": "회원가입이 완료되었습니다."}, status=status.HTTP_201_CREATED)
+
+# ── 로그인 ────────────────────────────────────────────────────────────────────
+# 아래 코드를 views.py 맨 아래에 추가하세요.
+
+from .serializers import CustomTokenObtainSerializer
+from django.contrib.auth.hashers import check_password
+
+class LoginView(APIView):
+    """
+    POST /member/login/
+    body: { "email": "...", "password": "..." }
+
+    - 이메일 존재 여부 확인
+    - 비밀번호 일치 여부 확인
+    - 실패 시 login_fail_count 누적
+    - 5회 실패 시 잠금 (login_fail_count >= 5)
+    - 성공 시 login_fail_count 초기화, JWT 반환
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email    = request.data.get("email", "").strip()
+        password = request.data.get("password", "")
+
+        # 이메일 존재 확인
+        try:
+            user = User.objects.get(email=email, deleted_at__isnull=True)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "이메일 또는 비밀번호가 일치하지 않습니다.", "fail_count": 0},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        # 잠금 상태 확인
+        if user.login_fail_count >= 5:
+            return Response(
+                {"error": "계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.", "locked": True},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # 비밀번호 확인
+        if not check_password(password, user.password):
+            user.login_fail_count += 1
+            user.save(update_fields=["login_fail_count"])
+            return Response(
+                {
+                    "error": "이메일 또는 비밀번호가 일치하지 않습니다.",
+                    "fail_count": user.login_fail_count,
+                    "locked": user.login_fail_count >= 5,
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        # 로그인 성공 — 실패 횟수 초기화
+        user.login_fail_count = 0
+        user.save(update_fields=["login_fail_count"])
+
+        # JWT 발급
+        from rest_framework_simplejwt.tokens import RefreshToken
+        refresh = RefreshToken()
+        refresh["user_id"]  = user.user_id
+        refresh["email"]    = user.email
+        refresh["nickname"] = user.nickname
+
+        return Response(
+            {
+                "access":  str(refresh.access_token),
+                "refresh": str(refresh),
+                "nickname": user.nickname,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+# ── 비밀번호 찾기/재설정 ─────────────────────────────────────────────────────
+
+class SendPasswordFindCodeView(APIView):
+    """
+    POST /member/password/send-code/
+    body: { "email": "..." }
+
+    - 가입된 이메일에만 인증코드 발송
+    - 회원가입 인증코드와 별도 캐시 키 사용 (prefix: pw_reset)
+    - 30초 쿨다운, 하루 5회 제한 동일 적용
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip()
+
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            return Response({"error": "이메일 형식이 맞지 않습니다."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 가입된 이메일만 허용
+        if not User.objects.filter(email=email, deleted_at__isnull=True).exists():
+            return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
+
+        cooldown_key = f"pw_reset_cooldown:{email}"
+        count_key    = f"pw_reset_count:{email}"
+        code_key     = f"pw_reset_code:{email}"
+
+        if cache.get(cooldown_key):
+            return Response({"error": "인증번호는 30초 후 다시 요청할 수 있습니다."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        send_count = cache.get(count_key, 0)
+        if send_count >= 5:
+            return Response({"error": "발송 횟수를 초과했습니다. 24시간 후 다시 시도해 주세요."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        code = "".join(random.choices(string.digits, k=6))
+
+        cache.set(code_key,    code, timeout=180)
+        cache.set(cooldown_key, True, timeout=30)
+        cache.set(count_key, send_count + 1, timeout=86400)
+
+        try:
+            send_mail(
+                subject="[PoliCity] 비밀번호 재설정 인증 코드",
+                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
+                from_email=None,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning("[DEV] 비밀번호 재설정 인증코드 (%s): %s", email, code)
+
+        return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
+
+
+class VerifyPasswordFindCodeView(APIView):
+    """
+    POST /member/password/verify-code/
+    body: { "email": "...", "code": "123456" }
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip()
+        code  = request.data.get("code", "").strip()
+
+        code_key     = f"pw_reset_code:{email}"
+        verified_key = f"pw_reset_verified:{email}"
+
+        saved_code = cache.get(code_key)
+
+        if saved_code is None:
+            return Response({"error": "인증번호가 만료되었습니다. 다시 발송해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if saved_code != code:
+            return Response({"error": "인증번호를 정확히 입력해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        cache.set(verified_key, True, timeout=600)
+        cache.delete(code_key)
+
+        return Response({"message": "이메일 인증에 성공하였습니다."}, status=status.HTTP_200_OK)
+
+
+class PasswordResetView(APIView):
+    """
+    POST /member/password/reset/
+    body: { "email": "...", "new_password": "...", "confirm_password": "..." }
+
+    - 비밀번호 찾기 인증 완료 여부 확인
+    - 비밀번호 형식 검증
+    - 비밀번호 변경 + is_temp_password 초기화 + login_fail_count 초기화
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email      = request.data.get("email", "").strip()
+        new_pw     = request.data.get("new_password", "")
+        confirm_pw = request.data.get("confirm_password", "")
+
+        verified_key = f"pw_reset_verified:{email}"
+
+        # 인증 완료 여부 확인
+        if not cache.get(verified_key):
+            return Response({"error": "이메일 인증을 완료해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 비밀번호 형식 검증
+        pw_pattern = r"^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]).{8,16}$"
+        if not re.match(pw_pattern, new_pw):
+            return Response({"error": "비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if new_pw != confirm_pw:
+            return Response({"error": "비밀번호가 일치하지 않습니다."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user = User.objects.get(email=email, deleted_at__isnull=True)
+        except User.DoesNotExist:
+            return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
+
+        user.password         = make_password(new_pw)
+        user.is_temp_password = 0
+        user.login_fail_count = 0
+        user.save(update_fields=["password", "is_temp_password", "login_fail_count"])
+
+        cache.delete(verified_key)
+
+        return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)

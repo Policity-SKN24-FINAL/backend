@@ -30,6 +30,8 @@ urlpatterns = [
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
     path("chat/",              chatbot_page,                        name="page-chatbot"),
+    path("password/find/",  page("pages/password_find.html"),  name="page-password-find"),
+    path("password/reset/", page("pages/password_reset.html"), name="page-password-reset"),
 
     # ── API routes ────────────────────────────────────────────────────────────
     path("cards/",          include("apps.cards.urls")),
