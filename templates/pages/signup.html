@@ -35,21 +35,9 @@
         </div>
 
         <div class="signup-characters">
-          <img
-            class="signup-polly"
-            src="{% static 'assets/polly.png' %}"
-            alt="폴리"
-          >
-          <img
-            class="signup-chani"
-            src="{% static 'assets/chani.png' %}"
-            alt="차니"
-          >
-          <img
-            class="signup-bani"
-            src="{% static 'assets/bani_thumbsup.png' %}"
-            alt="바니"
-          >
+          <img class="signup-polly" src="{% static 'assets/polly.png' %}" alt="폴리">
+          <img class="signup-chani" src="{% static 'assets/chani.png' %}" alt="차니">
+          <img class="signup-bani"  src="{% static 'assets/bani_thumbsup.png' %}" alt="바니">
         </div>
 
       </div>
@@ -71,6 +59,7 @@
           <form class="signup-form" method="post">
             {% csrf_token %}
 
+            <!-- 닉네임 -->
             <div class="signup-field">
               <label for="nickname">닉네임</label>
               <input
@@ -78,19 +67,27 @@
                 name="nickname"
                 type="text"
                 placeholder="닉네임을 입력하세요 (2~12자)"
+                autocomplete="off"
               >
             </div>
 
+            <!-- 이메일 -->
             <div class="signup-field">
               <label for="email">이메일</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="이메일을 입력하세요"
-              >
+              <div class="signup-email-row">
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="이메일을 입력하세요"
+                  autocomplete="off"
+                >
+                <!-- 초기 비활성화: CSS .signup-send-btn:disabled 스타일 적용 -->
+                <button type="button" class="signup-send-btn" disabled>인증코드 발송</button>
+              </div>
             </div>
 
+            <!-- 인증코드 -->
             <div class="signup-field">
               <label for="emailCode">인증코드</label>
               <div class="signup-code-row">
@@ -99,11 +96,15 @@
                   name="email_code"
                   type="text"
                   placeholder="인증코드를 입력하세요"
+                  maxlength="6"
+                  disabled
                 >
-                <button type="button">인증코드 발송</button>
+                <!-- 초기 비활성화: .signup-check-btn (is-active 없음) -->
+                <button type="button" class="signup-check-btn">인증번호 확인</button>
               </div>
             </div>
 
+            <!-- 비밀번호 -->
             <div class="signup-field">
               <label for="password">비밀번호</label>
               <div class="signup-password-wrap">
@@ -119,6 +120,7 @@
               </div>
             </div>
 
+            <!-- 비밀번호 확인 -->
             <div class="signup-field">
               <label for="passwordConfirm">비밀번호 확인</label>
               <div class="signup-password-wrap">
@@ -134,24 +136,26 @@
               </div>
             </div>
 
+            <!-- 성별 -->
             <div class="signup-field">
               <label>성별</label>
               <div class="signup-radio-group">
                 <label>
-                  <input type="radio" name="gender" value="male">
+                  <input type="radio" name="gender" value="MALE">
                   남성
                 </label>
                 <label>
-                  <input type="radio" name="gender" value="female">
+                  <input type="radio" name="gender" value="FEMALE">
                   여성
                 </label>
                 <label>
-                  <input type="radio" name="gender" value="none">
+                  <input type="radio" name="gender" value="OTHER" checked>
                   선택하지 않음
                 </label>
               </div>
             </div>
 
+            <!-- 생년월일 -->
             <div class="signup-field">
               <label>생년월일</label>
               <div class="signup-birth-row">
@@ -185,6 +189,7 @@
               </div>
             </div>
 
+            <!-- 관심사 키워드 -->
             <div class="signup-interest-block">
               <div class="signup-interest-title">
                 관심사 키워드
@@ -194,94 +199,68 @@
               <div class="signup-interest-grid">
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="job">
-                  <span>
-                    <img src="{% static 'assets/job.png' %}" alt="">
-                    일자리
-                  </span>
+                  <span><img src="{% static 'assets/job.png' %}" alt="">일자리</span>
                 </label>
-
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="housing">
-                  <span>
-                    <img src="{% static 'assets/housing.png' %}" alt="">
-                    주거
-                  </span>
+                  <span><img src="{% static 'assets/housing.png' %}" alt="">주거</span>
                 </label>
-
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="education">
-                  <span>
-                    <img src="{% static 'assets/education.png' %}" alt="">
-                    교육
-                  </span>
+                  <span><img src="{% static 'assets/education.png' %}" alt="">교육</span>
                 </label>
-
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="culture">
-                  <span>
-                    <img src="{% static 'assets/culture.png' %}" alt="">
-                    문화
-                  </span>
+                  <span><img src="{% static 'assets/culture.png' %}" alt="">문화</span>
                 </label>
-
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="finance">
-                  <span>
-                    <img src="{% static 'assets/finance.png' %}" alt="">
-                    금융
-                  </span>
+                  <span><img src="{% static 'assets/finance.png' %}" alt="">금융</span>
                 </label>
-
                 <label class="interest-item">
                   <input type="checkbox" name="interests" value="welfare">
-                  <span>
-                    <img src="{% static 'assets/welfare.png' %}" alt="">
-                    생활복지
-                  </span>
+                  <span><img src="{% static 'assets/welfare.png' %}" alt="">생활복지</span>
                 </label>
               </div>
             </div>
 
+            <!-- 거주지 -->
             <div class="signup-field">
               <label>거주지</label>
               <div class="signup-location-row">
                 <select name="sido">
                   <option value="">시/도 선택</option>
-                  <option value="서울특별시">서울특별시</option>
-                  <option value="경기도">경기도</option>
-                  <option value="인천광역시">인천광역시</option>
-                  <option value="부산광역시">부산광역시</option>
                 </select>
-
                 <select name="sigungu">
                   <option value="">시/군/구 선택</option>
                 </select>
               </div>
             </div>
 
+            <!-- 약관 -->
             <div class="signup-terms">
               <label>
-                <input type="checkbox" name="agree_service" required>
+                <input type="checkbox" name="agree_service">
                 <span>이용약관에 동의합니다. (필수)</span>
-                <a href="#">보기</a>
+                <a href="{% url 'page-terms' %}" target="_blank">보기</a>
               </label>
-
               <label>
-                <input type="checkbox" name="agree_privacy" required>
+                <input type="checkbox" name="agree_privacy">
                 <span>개인정보 수집 및 이용에 동의합니다. (필수)</span>
-                <a href="#">보기</a>
+                <a href="{% url 'page-privacy' %}" target="_blank">보기</a>
               </label>
-
               <label>
-                <input type="checkbox" name="agree_age" required>
+                <input type="checkbox" name="agree_age">
                 <span>만 14세 이상입니다. (필수)</span>
               </label>
             </div>
 
-            <button type="submit" class="signup-submit">
+            <!-- 제출 버튼 (초기 비활성화) -->
+            <button type="submit" class="signup-submit" disabled>
               회원가입 완료
               <i class="bi bi-chevron-right"></i>
             </button>
+
           </form>
 
         </section>
@@ -293,11 +272,7 @@
 </main>
 
 <div class="ground" aria-hidden="true">
-  <img
-    class="plaza"
-    src="{% static 'assets/plaza_trim.png' %}"
-    alt=""
-  >
+  <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
 </div>
 
 {% endblock %}
@@ -307,19 +282,6 @@
   window.POLICITY_CLOUD_SRC = "{% static 'assets/cloud.png' %}";
 </script>
 <script src="{% static 'js/scenery.js' %}"></script>
-
-<script>
-  document.querySelectorAll('.signup-eye').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById(btn.dataset.target);
-      const icon = btn.querySelector('i');
-
-      if (!input || !icon) return;
-
-      const isPassword = input.type === 'password';
-      input.type = isPassword ? 'text' : 'password';
-      icon.className = isPassword ? 'bi bi-eye' : 'bi bi-eye-slash';
-    });
-  });
-</script>
+<script src="{% static 'js/regions.js' %}"></script>
+<script src="{% static 'js/signup.js' %}"></script>
 {% endblock %}

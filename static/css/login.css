@@ -15,9 +15,9 @@ body {
 }
 
 /* base.html 공통 헤더/푸터 숨김 */
-.site-header {
+/* .site-header {
   display: none !important;
-}
+} */
 
 body {
   min-height: 100vh;

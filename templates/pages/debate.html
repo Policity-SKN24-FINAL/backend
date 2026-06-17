@@ -33,7 +33,7 @@
         <div class="stage-mode-badge jua" id="modeBadge">AI vs AI</div>
         <div class="stage-round-badges">
           <span class="stage-round-badge" id="stageBadge">입장 제시</span>
-          <span class="stage-round-badge" id="countBadge">1 / 3 턴</span>
+          <span class="stage-round-badge" id="countBadge">—</span>
         </div>
       </div>
 
@@ -45,6 +45,19 @@
 
       <!-- City Hall -->
       <img src="{% static 'assets/images/city_hall.png' %}" class="stage-city-hall" alt="">
+
+      <!-- Polly 질문 알림 말풍선 (stage 직접 자식 → 확실한 중앙 정렬) -->
+      <div id="pollyQBubble" class="polly-q-bubble" style="display:none;">
+        <div class="polly-q-header">아주 좋은 질문이 들어왔어요!</div>
+        <div class="polly-q-text" id="pollyQText"></div>
+      </div>
+
+      <!-- Polly 라운드 시작 안내 말풍선 -->
+      <div id="pollyIntroBubble" class="polly-intro-bubble" style="display:none;">
+        <div class="polly-intro-header" id="pollyIntroHeader"></div>
+        <div class="polly-intro-text"   id="pollyIntroText"></div>
+        <button class="polly-intro-ok"  onclick="_hidePollyIntro()">확인 ✓</button>
+      </div>
 
       <!-- ======== DEBATE VIEW ======== -->
       <div id="debateView">
@@ -99,13 +112,11 @@
         <!-- Action bar (shown when waiting for user input) -->
         <div class="stage-action-bar" id="actionBar" style="display:none;">
           <button type="button" class="btn-debate-primary" id="btnNext" onclick="sendAction('next')">▶ 다음 단계</button>
-          <button type="button" class="btn-debate-secondary" id="btnExtra" onclick="sendAction('extra')">💬 추가 토론</button>
+          <button type="button" class="btn-debate-secondary" id="btnExtra" onclick="handleExtraClick()">💬 추가 토론</button>
           <button type="button" class="btn-debate-ask" id="btnAskPro"
-                  data-bs-toggle="modal" data-bs-target="#askModal"
-                  onclick="setAskTarget('pro')">🐾 찬이에게 질문</button>
+                  onclick="openAskModal('pro')">🐾 찬이에게 질문</button>
           <button type="button" class="btn-debate-ask" id="btnAskCon"
-                  data-bs-toggle="modal" data-bs-target="#askModal"
-                  onclick="setAskTarget('con')">✕ 반이에게 질문</button>
+                  onclick="openAskModal('con')">✕ 반이에게 질문</button>
         </div>
 
         <!-- User turn input bar (AI vs User) -->
@@ -192,7 +203,7 @@
             <button type="button" class="intro-btn intro-btn-aiai" onclick="startDebate('aiai')">
               <span class="intro-avatars"><img src="{% static 'assets/images/chani.png' %}" class="intro-avatar intro-avatar-chani" alt="찬이"><span class="intro-vs">VS</span><img src="{% static 'assets/images/bani.png' %}" class="intro-avatar intro-avatar-bani" alt="반이"></span>
               <span class="intro-btn-label">
-                <b class="pro jua">AI vs AI 관전하기</b>
+                <b class="pro jua">찬이와 반이 관전하기</b>
                 <small>찬이와 반이의 토론을 지켜봐요</small>
               </span>
             </button>
@@ -218,14 +229,14 @@
             <button type="button" class="intro-btn" style="background:#f2f8f3;border-color:#bfe3cf;" onclick="startWithDifficulty('easy')">
               <span class="intro-btn-icon">⭐</span>
               <span class="intro-btn-label">
-                <b class="pro jua">이지 (Easy)</b>
+                <b class="pro jua">Easy</b>
                 <small>핵심 개념을 쉽게 배워요</small>
               </span>
             </button>
             <button type="button" class="intro-btn" style="background:#fff8f0;border-color:#f0d2a0;" onclick="startWithDifficulty('hard')">
               <span class="intro-btn-icon">🔥</span>
               <span class="intro-btn-label">
-                <b style="font-size:18px;color:#c0730a;" class="jua">하드 (Hard)</b>
+                <b style="font-size:18px;color:#c0730a;" class="jua">Hard</b>
                 <small>심화 논점으로 깊이 토론해요</small>
               </span>
             </button>
@@ -249,15 +260,24 @@
     <div class="memo-body">
       <div class="memo-section">
         <div class="memo-label memo-label-pro">● 찬성 : (찬이)</div>
-        <textarea id="memoProText" class="memo-textarea" placeholder="찬성 입장 메모를 입력해보세요..."></textarea>
+        <textarea id="memoProText" class="memo-textarea" maxlength="500"
+                  placeholder="찬성 입장 메모를 입력해보세요..."
+                  oninput="updateMemoCount('memoProText','memoProCount')"></textarea>
+        <div class="memo-char-count" id="memoProCount">0 / 500</div>
       </div>
       <div class="memo-section">
         <div class="memo-label memo-label-con">● 반대 : (반이)</div>
-        <textarea id="memoConText" class="memo-textarea" placeholder="반대 입장 메모를 입력해보세요..."></textarea>
+        <textarea id="memoConText" class="memo-textarea" maxlength="500"
+                  placeholder="반대 입장 메모를 입력해보세요..."
+                  oninput="updateMemoCount('memoConText','memoConCount')"></textarea>
+        <div class="memo-char-count" id="memoConCount">0 / 500</div>
       </div>
       <div class="memo-section">
         <div class="memo-label memo-label-check">● 확인해볼 점</div>
-        <textarea id="memoCheckText" class="memo-textarea" placeholder="확인해볼 점을 메모해보세요..."></textarea>
+        <textarea id="memoCheckText" class="memo-textarea" maxlength="500"
+                  placeholder="확인해볼 점을 메모해보세요..."
+                  oninput="updateMemoCount('memoCheckText','memoCheckCount')"></textarea>
+        <div class="memo-char-count" id="memoCheckCount">0 / 500</div>
       </div>
     </div>
   </div>
@@ -318,8 +338,10 @@
       </div>
       <div class="modal-body">
         <p style="color:#6b756e;font-size:14px;margin-bottom:12px;">궁금한 점을 자유롭게 물어보세요. 토론 내용을 바탕으로 답변을 도와드려요.</p>
-        <textarea id="askInput" class="debate-textarea"
-                  placeholder="예) 재정 부담은 어떻게 해결할 수 있나요?"></textarea>
+        <textarea id="askTextarea" class="debate-textarea"
+                  oninput="updateAskCharCount()" maxlength="600"></textarea>
+        <div class="ask-char-count" id="askCharCount">0 / 500</div>
+        <div id="askWarnMsg" style="display:none;color:#c0392b;font-size:12px;margin-top:4px;"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" data-bs-dismiss="modal"
@@ -333,12 +355,34 @@
 </div>
 
 
+{% endblock %}
+
+{% block script %}
 <!-- ============================================================
      DEBATE PAGE LOGIC
 ============================================================ -->
 <script>
 /* ── Mock Mode ─────────────────────────────────────────────── */
-const MOCK_MODE = true;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
+const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
+
+/* ── Card info 초기 로딩 ─────────────────────────────────────── */
+(async function _initCardInfo() {
+  const params = new URLSearchParams(window.location.search);
+  const cardId = params.get('card_id');
+  if (!cardId) return;
+  try {
+    const res  = await fetch(`/api/debates/card-info/${cardId}/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const topic = (data.debate_topic || data.card_title || '').trim();
+    if (!topic) return;
+    const els = [
+      document.getElementById('topicLabel'),
+      document.getElementById('introTopicLabel'),
+    ];
+    els.forEach(el => { if (el) el.textContent = topic; });
+  } catch (_) {}
+})();
 
 const MOCK_DATA = {
   rounds: [
@@ -373,17 +417,50 @@ const MOCK_DATA = {
   },
 };
 
+/* ── Stage / Turn 상수 ─────────────────────────────────────── */
+const STAGE_LABELS = {
+  position:  '입장 제시',
+  pro_round: '찬성 세부주장',
+  con_round: '반대 세부주장',
+  summary:   '주장 다지기',
+  done:      '주장 다지기',
+};
+
+const POLLY_INTROS = {
+  position: {
+    header: '🐻 폴리의 안내 · 입장 제시',
+    text:   '안녕하세요! 저는 토론 진행자 폴리예요 🐾\n지금부터 찬이와 반이의 토론을 시작할게요!\n먼저 찬이가 찬성 입장을, 반이가 반대 입장을 차례로 발표해요.\n두 친구의 첫 주장에 귀 기울여봐요 👂',
+  },
+  pro_round: {
+    header: '🐻 폴리의 안내 · 찬성 세부주장',
+    text:   '입장 발표 끝! 이제 본격적인 토론이에요 🔥\n찬이 → 반이 → 찬이 순서로 발언하는 게 1턴이고, 총 3턴 진행돼요.\n각 턴이 끝나면 질문하거나 추가 토론을 요청할 수 있어요!',
+  },
+  con_round: {
+    header: '🐻 폴리의 안내 · 반대 세부주장',
+    text:   '찬성 라운드 수고했어요! 이번엔 반대 차례예요 ✕\n반이 → 찬이 → 반이 순서로 발언하는 게 1턴, 역시 3턴 진행돼요.\n찬이가 어떻게 반격할지 지켜봐요!',
+  },
+  summary: {
+    header: '🐻 폴리의 안내 · 주장 다지기',
+    text:   '치열한 토론 정말 수고했어요! 마지막 단계예요 🎉\n양측의 핵심 주장과 주요 반박을 깔끔하게 정리해드릴게요.\n누구의 주장이 더 설득력 있었나요? 결론은 여러분이 내려봐요!',
+  },
+};
+
+/* ── Polly 인트로 상태 ────────────────────────────────────────── */
+const _introShown = new Set();   // 이미 소개한 스테이지 ('position', 'pro_round', ...)
+let   _introTimer  = null;       // 자동 닫힘 타이머
+
 /* ── State ─────────────────────────────────────────────────── */
 const S = {
-  sessionId:      null,
-  mode:           null,   // 'aiai' | 'aiuser'
-  stance:         null,   // 'pro' | 'con'
-  difficulty:     'easy', // 'easy' | 'hard'
-  round:          '1',    // '1'–'4' from backend
-  memoOpen:       false,
+  sessionId:        null,
+  mode:             null,   // 'aiai' | 'aiuser'
+  stance:           null,   // 'pro' | 'con'
+  difficulty:       'easy', // 'easy' | 'hard'
+  currentStage:     'position',  // 'position' | 'pro_round' | 'con_round' | 'summary'
+  currentTurn:      1,           // 1 | 2 | 3 (pro_round / con_round 내 턴)
+  memoOpen:         false,
   currentAskTarget: 'pro',
-  proSources:     [],
-  conSources:     [],
+  proSources:       [],
+  conSources:       [],
 };
 
 let _selectedStance = null;
@@ -403,20 +480,16 @@ function backToIntroStep1() {
 function startWithDifficulty(diff) {
   S.difficulty = diff;
   const badge = document.getElementById('diffBadge');
-  if (badge) badge.textContent = diff === 'easy' ? '이지' : '하드';
+  if (badge) badge.textContent = diff === 'easy' ? 'Easy' : 'Hard';
   startDebate('aiuser', _selectedStance, diff);
 }
 
 let _sse = null;
-const _messages = [];   // 대화 기록 { side, name, label, av, text }
-
-/* ── Round label map ───────────────────────────────────────── */
-const ROUND_MAP = {
-  '1': { count: '1 / 3 턴', stage: '입장 제시' },
-  '2': { count: '2 / 3 턴', stage: '핵심 반박' },
-  '3': { count: '3 / 3 턴', stage: '마무리 정리' },
-  '4': { count: '정리',      stage: '주장 다지기' },
-};
+const _messages = [];   // 대화 기록 { side, name, label, av, text, stage, turn, sectionId }
+let _sectionId   = 0;   // sendAction 호출 시마다 증가 — 한 turn 안의 모든 메시지를 묶는 키
+const _sectionMeta = { 0: { isExtra: false } }; // { [sectionId]: { isExtra } } — 추가토론 여부 기록
+let _actionInProgress = false; // sendAction 중복 호출 방지 플래그
+let _extraRemaining   = 2;    // 남은 추가토론 횟수 (서버 waiting 이벤트로 갱신)
 
 /* ── Static image paths ────────────────────────────────────── */
 const IMG = {
@@ -456,18 +529,21 @@ async function startDebate(mode, stance, difficulty) {
       _lc.src  = IMG.meo;  _lc.className  = 'stage-char stage-char-left';
       _lcf.src = IMG.meo;  _lcf.className  = 'stage-char-final stage-char-left-final';
     } else {
-      // me_x.png(1122×1402) = bani와 동일 비율 → CSS 기본값(23%/18%) 그대로
-      _setEl('rightChar',      'src', IMG.mex);
-      _setEl('rightCharFinal', 'src', IMG.mex);
+      // me_x.png(1122×1402, fill 84%w) → stage-char-right-mex(22%)로 me_o 발 위치 맞춤
+      const _rc  = document.getElementById('rightChar');
+      const _rcf = document.getElementById('rightCharFinal');
+      _rc.src  = IMG.mex;  _rc.className  = 'stage-char stage-char-right-mex';
+      _rcf.src = IMG.mex;  _rcf.className = 'stage-char-final stage-char-right-mex-final';
     }
-    // Hide ask buttons for the user's own side
-    document.getElementById('btnAskPro').style.display = stance === 'pro' ? 'none' : 'flex';
-    document.getElementById('btnAskCon').style.display = stance === 'con' ? 'none' : 'flex';
+    // Hide both ask buttons in AI vs User mode
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
   }
 
-  // Show loading
+  // Show loading + 입장 제시 인트로 (SSE 이전에 미리 표시)
   _loadingBubble('left');
   _loadingBubble('right');
+  _showPollyIntro('position');
 
   // Get card_id from URL param (e.g. /debate/?card_id=3)
   const params  = new URLSearchParams(window.location.search);
@@ -517,7 +593,28 @@ function _startSSE() {
     try { _handleEvent(JSON.parse(e.data)); }
     catch (_) { /* skip malformed */ }
   };
-  _sse.onerror = () => { _sse.close(); };
+  _sse.onerror = () => { _sse.close(); _actionInProgress = false; };
+}
+
+/* round_update에서 올 수 있는 유효 스테이지 값 */
+const VALID_STAGES = new Set(['position', 'pro_round', 'con_round', 'summary', 'done']);
+
+/* waiting 시점에서 표시할 인트로 스테이지 결정
+   ev.current_stage는 LangGraph 내부 상태('user_choice' 등)일 수 있으므로
+   VALID_STAGES 필터를 통과한 S.currentStage를 사용 */
+function _nextIntroStage() {
+  const stage = S.currentStage;
+  const turn  = S.currentTurn;
+
+  // ① 현재 스테이지의 인트로가 아직 표시 안 됐으면 지금 표시
+  if (stage && POLLY_INTROS[stage] && !_introShown.has(stage)) {
+    return stage;
+  }
+
+  // ② turn 3 이상이면 다음 스테이지 예고
+  if (stage === 'pro_round' && turn >= 3) return 'con_round';
+  if (stage === 'con_round' && turn >= 3) return 'summary';
+  return null;
 }
 
 function _handleEvent(ev) {
@@ -525,10 +622,31 @@ function _handleEvent(ev) {
     case 'message':
       _onMessage(ev);
       break;
-    case 'round_update':
-      _updateRound(String(ev.round));
+    case 'round_update': {
+      const stage = ev.stage || 'position';
+      if (!VALID_STAGES.has(stage)) break;
+      // 새 스테이지 진입 시 턴 1로 리셋 + 인트로 표시
+      if (stage !== S.currentStage) {
+        S.currentStage = stage;
+        S.currentTurn  = 1;
+        // 애니메이션 없으면 즉시 인트로+배지 갱신 (con_round·summary 전환 등)
+        // 애니메이션 중이면 _fillBubble tick 완료 시 처리됨
+        if (!_twTimer['left'] && !_twTimer['right']) {
+          _showPollyIntro(stage);
+          _updateStageDisplay();
+        }
+      } else {
+        S.currentTurn  = Math.min(S.currentTurn + 1, 3);
+        _updateStageDisplay();
+      }
       break;
+    }
     case 'waiting':
+      if (ev.current_round != null) S.currentTurn = ev.current_round;
+      if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) {
+        S.currentStage = ev.current_stage;
+      }
+      _updateStageDisplay();
       _sse.close();
       _showActionBar(ev);
       break;
@@ -542,21 +660,21 @@ function _handleEvent(ev) {
   }
 }
 
+/* ── Typewriter 설정 ───────────────────────────────────────── */
+const TW_CHUNK = 2;   // 틱당 글자 수
+const TW_MS    = 25;  // 틱 간격(ms) → 약 80자/초
+const _twTimer  = { left: null, right: null };  // 진행 중 타이머 핸들
+const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시 스테이지
+
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
   const { participant, content, sources = [] } = ev;
-
   if (participant === 'pro') {
     _fillBubble('left',  content, sources);
-    S.proSources = sources;
-    if (sources.length) document.getElementById('leftSourceBtn').style.display = 'flex';
   } else if (participant === 'con') {
     _fillBubble('right', content, sources);
-    S.conSources = sources;
-    if (sources.length) document.getElementById('rightSourceBtn').style.display = 'flex';
   } else if (participant === 'user') {
-    const side = S.stance === 'pro' ? 'left' : 'right';
-    _fillBubble(side, content, []);
+    _fillBubble(S.stance === 'pro' ? 'left' : 'right', content, []);
   }
 }
 
@@ -571,54 +689,169 @@ function _charInfo(side) {
   }
 }
 
-function _fillBubble(side, text, _sources) {
-  const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
-  const ps = text.split('\n').filter(l => l.trim());
-  el.innerHTML = ps.map(p => `<p>${_esc(p)}</p>`).join('');
+function _clearBubble(side) {
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+  const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  el.innerHTML = '';
+  const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
+  if (btn) btn.style.display = 'none';
+}
 
-  // 대화 기록 저장
+function _fillBubble(side, text, sources) {
+  // 스테이지/턴은 지금 시점(동기)에 캡처 — 비동기 타이핑 완료 후엔 이미 바뀔 수 있음
+  const capturedStage = S.currentStage;
+  const capturedTurn  = S.currentTurn;
+
+  // 새 스테이지 첫 발언: 상대측 말풍선 삭제 (이전 스테이지 내용이 남아있으면)
+  const otherSide = side === 'left' ? 'right' : 'left';
+  if (capturedStage !== _sideStage[side] && _sideStage[otherSide] !== capturedStage) {
+    _clearBubble(otherSide);
+  }
+  _sideStage[side] = capturedStage;
+
+  const el    = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  const btnId = side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn';
+
+  // 이전 타이핑 애니메이션 취소
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+
+  // ── 메시지 즉시 기록 (애니메이션 완료를 기다리지 않음)
+  // 이유: sendAction → _loadingBubble → clearTimeout 으로 애니메이션이 취소되면
+  //       tick() 완료 콜백이 실행되지 않아 _messages에 메시지가 누락됨.
+  //       동기적으로 먼저 기록해야 취소 시에도 토론 기록이 보장됨.
   const info = _charInfo(side);
-  _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, round: S.round });
+  _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, stage: capturedStage, turn: capturedTurn, sectionId: _sectionId });
   _renderRecords();
+
+  const ps = text.split('\n').filter(l => l.trim());
+  el.innerHTML = '';
+  const pEls = ps.map(() => {
+    const p = document.createElement('p');
+    el.appendChild(p);
+    return p;
+  });
+
+  let pIdx = 0, cIdx = 0;
+
+  function tick() {
+    if (pIdx >= ps.length) {
+      // 애니메이션 완료 → 출처 버튼 표시
+      if (sources && sources.length) {
+        if (side === 'left')  S.proSources = sources;
+        if (side === 'right') S.conSources = sources;
+        const btn = document.getElementById(btnId);
+        if (btn) btn.style.display = 'flex';
+      }
+      // 이 발언이 직전 스테이지의 마지막 발언이었을 때 (round_update가 이미 stage를 바꾼 경우)
+      // → 애니메이션 완료 후 새 스테이지 인트로 표시 + 배지 갱신
+      if (capturedStage !== S.currentStage) {
+        _showPollyIntro(S.currentStage);
+      }
+      _updateStageDisplay();
+      return;
+    }
+    const para = ps[pIdx];
+    const end  = Math.min(cIdx + TW_CHUNK, para.length);
+    pEls[pIdx].textContent = para.substring(0, end);
+    if (end >= para.length) { pIdx++; cIdx = 0; }
+    else                    { cIdx = end; }
+    _twTimer[side] = setTimeout(tick, TW_MS);
+  }
+
+  tick();
 }
 
 function _loadingBubble(side) {
+  // 진행 중 타이핑 취소 후 로딩 표시
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> AI 발언 생성 중...</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
   if (srcBtn) srcBtn.style.display = 'none';
 }
 
-/* ── Round update ──────────────────────────────────────────── */
-function _updateRound(r) {
-  S.round = r;
-  const lbl = ROUND_MAP[r] || ROUND_MAP['1'];
-  document.getElementById('countBadge').textContent = lbl.count;
-  document.getElementById('stageBadge').textContent = lbl.stage;
+/* ── Stage / Turn 표시 ─────────────────────────────────────── */
+function _updateStageDisplay() {
+  const stageLabel = STAGE_LABELS[S.currentStage] || S.currentStage;
+  const hasTurns   = S.currentStage === 'pro_round' || S.currentStage === 'con_round';
+  document.getElementById('stageBadge').textContent = stageLabel;
+  document.getElementById('countBadge').textContent = hasTurns ? `${S.currentTurn} / 3 턴` : '—';
 }
+
+/* ── 폴리 라운드 시작 안내 말풍선 ─────────────────────────────── */
+function _showPollyIntro(stage) {
+  const intro = POLLY_INTROS[stage];
+  if (!intro || _introShown.has(stage)) return;  // 이미 표시했으면 스킵
+  _introShown.add(stage);
+
+  document.getElementById('pollyIntroHeader').textContent = intro.header;
+  document.getElementById('pollyIntroText').textContent   = intro.text;
+  document.getElementById('pollyIntroBubble').style.display = 'block';
+
+  // 8초 후 자동 닫힘
+  if (_introTimer) clearTimeout(_introTimer);
+  _introTimer = setTimeout(_hidePollyIntro, 8000);
+}
+
+function _hidePollyIntro() {
+  if (_introTimer) { clearTimeout(_introTimer); _introTimer = null; }
+  const el = document.getElementById('pollyIntroBubble');
+  if (el) el.style.display = 'none';
+}
+window._hidePollyIntro = _hidePollyIntro;
 
 /* ── Action bar ────────────────────────────────────────────── */
 function _showActionBar(ev) {
+  // 인트로는 round_update 시점에 표시됨 — action bar 표시 시에는 닫기만 함
+  _hidePollyIntro();
+
   if (ev.wait_type === 'user_turn') {
     // AI vs User: show user input
     document.getElementById('userTurnBar').style.display = 'flex';
     return;
   }
   // user_choice: show action buttons
-  const bar = document.getElementById('actionBar');
-  bar.style.display = 'flex';
-  document.getElementById('btnExtra').disabled = ev.extra_available === false;
+  _actionInProgress = false;  // waiting 이벤트 = 턴 완료 → 다음 액션 허용
 
-  // In AI vs User mode hide the irrelevant ask button
+  const bar     = document.getElementById('actionBar');
+  bar.style.display = 'flex';
+  _extraRemaining = (ev.extra_remaining != null)
+    ? ev.extra_remaining
+    : (ev.extra_available ? 1 : 0);
+  const btnExtra = document.getElementById('btnExtra');
+  btnExtra.textContent = `💬 추가 토론 (${_extraRemaining})`;
+  btnExtra.classList.toggle('btn-extra-exhausted', _extraRemaining <= 0);
+
+  // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
-    document.getElementById('btnAskPro').style.display = S.stance === 'pro' ? 'none' : 'flex';
-    document.getElementById('btnAskCon').style.display = S.stance === 'con' ? 'none' : 'flex';
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
   }
 }
 
 function _hideActionBar() {
   document.getElementById('actionBar').style.display   = 'none';
   document.getElementById('userTurnBar').style.display = 'none';
+  // 다음 턴 시작 시 폴리 버블 숨기고 말풍선 visibility 복구
+  const b = document.getElementById('pollyQBubble');
+  if (b) b.style.display = 'none';
+  document.getElementById('leftBubble').style.visibility  = 'visible';
+  document.getElementById('rightBubble').style.visibility = 'visible';
+  // 인트로 말풍선은 새 라운드 시작 전까지 유지 (닫지 않음)
+}
+
+/* ── Extra debate button handler ───────────────────────────── */
+function handleExtraClick() {
+  if (_extraRemaining <= 0) {
+    // 추가토론 소진 → 폴리 안내 메시지 표시
+    document.getElementById('pollyIntroHeader').textContent = '추가 토론을 모두 사용했어요!';
+    document.getElementById('pollyIntroText').textContent   = '이번 라운드에서 추가 토론은 더 이상 불가능해요.\n다음 단계로 넘어가거나, 찬이·반이에게 질문해보세요 😊';
+    document.getElementById('pollyIntroBubble').style.display = 'block';
+    if (_introTimer) clearTimeout(_introTimer);
+    _introTimer = setTimeout(_hidePollyIntro, 8000);
+    return;
+  }
+  sendAction('extra');
 }
 
 /* ── Summary card (mid-debate) ─────────────────────────────── */
@@ -634,6 +867,11 @@ function _showSummaryCard(text) {
    ACTIONS
 ══════════════════════════════════════════════════════════════ */
 async function sendAction(action) {
+  if (_actionInProgress) return;  // 중복 호출 방지
+  _actionInProgress = true;
+
+  _sectionId++;                                               // 새 턴/추가토론 시작 → 새 섹션
+  _sectionMeta[_sectionId] = { isExtra: action === 'extra' }; // extra vs regular 기록
   _hideActionBar();
   _loadingBubble('left');
   _loadingBubble('right');
@@ -652,7 +890,10 @@ async function sendAction(action) {
       body:    JSON.stringify({ user_action: action }),
     });
     _startSSE();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    _actionInProgress = false;  // 에러 시 플래그 해제
+  }
 }
 
 async function submitUserInput() {
@@ -692,18 +933,70 @@ async function submitUserInput() {
   } catch (e) { console.error(e); }
 }
 
-async function submitQuestion() {
-  const text = document.getElementById('askInput').value.trim();
-  if (!text) return;
-  document.getElementById('askInput').value = '';
+/* ── Ask modal open ─────────────────────────────────────────── */
+function openAskModal(target) {
+  S.currentAskTarget = target;
+  const name = target === 'pro' ? '찬이' : '반이';
+  document.getElementById('askModalTitle').textContent = `🤖 ${name}에게 질문`;
+  const ta = document.getElementById('askTextarea');
+  if (ta) { ta.value = ''; }
+  document.getElementById('askCharCount').textContent = '0 / 500';
+  document.getElementById('askCharCount').classList.remove('over');
+  const warn = document.getElementById('askWarnMsg');
+  if (warn) { warn.style.display = 'none'; warn.textContent = ''; }
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('askModal')).show();
+}
 
-  // Dismiss modal
+/* ── Char counter ────────────────────────────────────────────── */
+function updateAskCharCount() {
+  const ta  = document.getElementById('askTextarea');
+  const cnt = document.getElementById('askCharCount');
+  const len = ta.value.length;
+  cnt.textContent = `${len} / 500`;
+  cnt.classList.toggle('over', len > 500);
+}
+
+/* ── Submit question ─────────────────────────────────────────── */
+async function submitQuestion() {
+  const ta   = document.getElementById('askTextarea');
+  const text = ta ? ta.value.trim() : '';
+  const warn = document.getElementById('askWarnMsg');
+
+  if (!text) {
+    if (warn) { warn.textContent = '질문을 입력해주세요.'; warn.style.display = 'block'; }
+    return;
+  }
+  if (text.length > 500) {
+    if (warn) { warn.textContent = '500자 이내로 입력해주세요.'; warn.style.display = 'block'; }
+    return;
+  }
+
+  // 모달 닫기
   bootstrap.Modal.getInstance(document.getElementById('askModal'))?.hide();
+  if (ta) ta.value = '';
+
+  // 기존 말풍선 숨기기
+  document.getElementById('leftBubble').style.visibility  = 'hidden';
+  document.getElementById('rightBubble').style.visibility = 'hidden';
+
+  // 폴리 질문 말풍선 표시 (답변 후에도 유지)
+  const bubble = document.getElementById('pollyQBubble');
+  const qText  = document.getElementById('pollyQText');
+  if (bubble && qText) { qText.textContent = text; bubble.style.display = 'block'; }
+
+  // 기록에 질문 추가
+  addQuestionToRecord(text);
 
   if (MOCK_MODE) {
+    await new Promise(r => setTimeout(r, 1200));
     const side = S.currentAskTarget === 'pro' ? 'left' : 'right';
     const name = S.currentAskTarget === 'pro' ? '찬이' : '반이';
-    _fillBubble(side, `${name}의 답변: 좋은 질문이에요! 이 주제는 다양한 관점을 고려해볼 필요가 있습니다. 찬반 양측의 논거를 함께 검토해보는 것이 중요해요.`, []);
+    // 답변 말풍선만 다시 보이게
+    document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
+    const mockAnswer = S.currentAskTarget === 'pro'
+      ? `재정 부담은 분명 고려해야 할 사항이지만, 청년 주거 불안정으로 인한 사회적 비용이 더 큽니다. 연구에 따르면 주거 안정이 보장된 청년은 취업률과 출산율이 모두 높아지며, 이는 장기적으로 세수 증가로 이어져 지원 비용을 상쇄할 수 있습니다.`
+      : `재정 부담 문제는 정책의 지속 가능성과 직결됩니다. 월세 지원 확대에 필요한 연간 3~5조 원을 충당하려면 다른 복지 예산을 줄이거나 세금을 올려야 하는데, 이는 또 다른 계층의 부담으로 이어질 수 있어요. 공공임대 확충이 더 근본적인 해결책입니다.`;
+    _fillBubble(side, mockAnswer, []);
     return;
   }
 
@@ -716,12 +1009,25 @@ async function submitQuestion() {
     const data = await res.json();
     if (data.content) {
       const side = data.participant === 'pro' ? 'left' : 'right';
+      document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
       _fillBubble(side, data.content, data.sources || []);
     }
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    // 에러 시 원래대로 복구
+    document.getElementById('leftBubble').style.visibility  = 'visible';
+    document.getElementById('rightBubble').style.visibility = 'visible';
+  }
 }
 
-/* ── Ask target ────────────────────────────────────────────── */
+/* ── Add question card to record ─────────────────────────────── */
+function addQuestionToRecord(text) {
+  // _messages에 질문 항목 추가 → _renderRecords()가 통합 렌더링
+  _messages.push({ type: 'question', target: S.currentAskTarget, text, stage: S.currentStage, sectionId: _sectionId });
+  _renderRecords();
+}
+
+/* ── setAskTarget (legacy — kept for compatibility) ──────────── */
 function setAskTarget(target) {
   S.currentAskTarget = target;
   const name = target === 'pro' ? '찬이' : '반이';
@@ -770,10 +1076,28 @@ function _showFinal(data) {
   // Populate lists
   const p = data.pro_summary || {};
   const c = data.con_summary || {};
-  _fillList('finalProKey',      p.key_arguments);
-  _fillList('finalGoodRebuttal', p.key_rebuttals || data.good_rebuttal);
-  _fillList('finalConKey',      c.key_arguments);
-  _fillList('finalNeedImprove', c.key_rebuttals || data.need_improve);
+  _fillList('finalProKey', p.key_arguments);
+  _fillList('finalConKey', c.key_arguments);
+
+  // 좌하(fb-bl): AI vs User는 user_feedback, AI vs AI는 상호 반박
+  const uf = data.user_feedback || {};
+  if (S.mode === 'aiuser' && (uf.strong_points || uf.weak_points)) {
+    const area = document.getElementById('finalRebuttalArea');
+    const strongItems = (uf.strong_points || []).map(t => `<li style="margin-bottom:4px;">${_esc(t)}</li>`).join('');
+    const weakItems   = (uf.weak_points   || []).map(t => `<li style="margin-bottom:4px;">${_esc(t)}</li>`).join('');
+    area.innerHTML = `
+      <div class="f4-rebuttal">
+        <span class="f4-rb-tag f4-rb-pro">💪 효과적인 반박</span>
+        <ul style="margin:4px 0 0 0;padding-left:16px;">${strongItems || '<li style="color:#8a948c;">-</li>'}</ul>
+      </div>
+      <div class="f4-rebuttal" style="margin-top:8px;">
+        <span class="f4-rb-tag f4-rb-con">📌 보완이 필요한 부분</span>
+        <ul style="margin:4px 0 0 0;padding-left:16px;">${weakItems || '<li style="color:#8a948c;">-</li>'}</ul>
+      </div>`;
+  } else {
+    _fillList('finalGoodRebuttal', p.key_rebuttals || data.good_rebuttal);
+    _fillList('finalNeedImprove',  c.key_rebuttals || data.need_improve);
+  }
 
   // Record this debate session
   _addRecord();
@@ -791,10 +1115,20 @@ function restartDebate() {
   if (_sse) _sse.close();
 
   // Reset state
-  S.sessionId  = null;
-  S.round      = '1';
-  S.mockRound  = 0;
-  _messages.length = 0;
+  S.sessionId      = null;
+  S.currentStage   = 'position';
+  S.currentTurn    = 1;
+  S.mockRound      = 0;
+  _introShown.clear();
+  _hidePollyIntro();
+  _sideStage.left  = null;
+  _sideStage.right = null;
+  _messages.length   = 0;
+  _sectionId         = 0;
+  _actionInProgress  = false;
+  _extraRemaining    = 2;
+  for (const k in _sectionMeta) delete _sectionMeta[k];
+  _sectionMeta[0]    = { isExtra: false };
   _renderRecords();
 
   // Reset UI
@@ -808,8 +1142,10 @@ function restartDebate() {
   const _rlcf = document.getElementById('leftCharFinal');
   _rlc.src  = IMG.chani;  _rlc.className  = 'stage-char stage-char-chani';
   _rlcf.src = IMG.chani;  _rlcf.className = 'stage-char-final stage-char-chani-final';
-  _setEl('rightChar',      'src', IMG.bani);
-  _setEl('rightCharFinal', 'src', IMG.bani);
+  const _rrc  = document.getElementById('rightChar');
+  const _rrcf = document.getElementById('rightCharFinal');
+  _rrc.src  = IMG.bani;  _rrc.className  = 'stage-char stage-char-right';
+  _rrcf.src = IMG.bani;  _rrcf.className = 'stage-char-final stage-char-right-final';
 
   // Show both ask buttons
   document.getElementById('btnAskPro').style.display = 'flex';
@@ -818,7 +1154,7 @@ function restartDebate() {
   _loadingBubble('left');
   _loadingBubble('right');
   _hideActionBar();
-  _updateRound('1');
+  _updateStageDisplay();
 
   document.getElementById('introOverlay').style.display = 'flex';
 }
@@ -835,12 +1171,28 @@ function closeMemo() {
   document.getElementById('memoPanel').classList.remove('open');
 }
 
-// Persist memo to localStorage
-['memoProText', 'memoConText', 'memoCheckText'].forEach(id => {
+/* ── 메모 글자수 카운터 ─────────────────────────── */
+function updateMemoCount(textareaId, counterId) {
+  const ta  = document.getElementById(textareaId);
+  const cnt = document.getElementById(counterId);
+  if (!ta || !cnt) return;
+  const len = ta.value.length;
+  cnt.textContent = `${len} / 500`;
+  cnt.classList.toggle('over', len >= 500);
+}
+window.updateMemoCount = updateMemoCount;
+
+// Persist memo to localStorage + 초기 글자수 표시
+const _memoMap = {
+  memoProText:   'memoProCount',
+  memoConText:   'memoConCount',
+  memoCheckText: 'memoCheckCount',
+};
+Object.entries(_memoMap).forEach(([id, countId]) => {
   const el = document.getElementById(id);
   try {
     const saved = localStorage.getItem('policity_' + id);
-    if (saved) el.value = saved;
+    if (saved) { el.value = saved; updateMemoCount(id, countId); }
   } catch (_) {}
   el.addEventListener('input', () => {
     try { localStorage.setItem('policity_' + id, el.value); } catch (_) {}
@@ -883,48 +1235,86 @@ function _renderRecords() {
     sub.textContent = `${topic} · ${mode}`;
   }
 
-  const STAGE_NAMES = { '1':'입장 제시', '2':'핵심 반박', '3':'마무리 정리', '4':'주장 다지기' };
-  let lastRound = null;
-  let rdIdx = 0;
+  // ── sectionId + stage 기준으로 메시지 묶기 ─────────────────
+  // ① sectionId가 다르면 항상 새 섹션 (sendAction 경계)
+  // ② sectionId가 같아도 stage가 바뀌면 새 섹션
+  //    (position 종료 후 pro_round 턴 1이 같은 SSE 세션에서 이어지는 경우 분리)
+  const sections = [];
+  let curSec = null;
+  _messages.forEach(m => {
+    const isNew = !curSec || curSec.id !== m.sectionId || curSec.stage !== m.stage;
+    if (isNew) {
+      curSec = { id: m.sectionId, stage: m.stage, messages: [] };
+      sections.push(curSec);
+    }
+    curSec.messages.push(m);
+  });
+
+  // ── 스테이지별 턴 카운터
+  //    _sectionMeta[id].isExtra 로 regular / extra 구분
+  //    → extra는 별도 카운터로 "추가 N" 라벨 표시
+  let proRegular = 0, proExtra = 0;
+  let conRegular = 0, conExtra = 0;
   let html = '';
 
-  _messages.forEach(m => {
-    // 라운드 구분선
-    if (m.round !== lastRound) {
-      lastRound = m.round;
-      rdIdx++;
-      const stageName = STAGE_NAMES[m.round] || `${m.round}라운드`;
-      html += `
-        <div style="text-align:center;margin:${rdIdx > 1 ? '14px' : '4px'} 0 14px;">
-          <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${rdIdx}라운드 · ${_esc(stageName)}</span>
-        </div>`;
+  sections.forEach((sec, secIdx) => {
+    const stageLabel = STAGE_LABELS[sec.stage] || sec.stage || '입장 제시';
+    let turnLabel = '';
+    const isExtra = (_sectionMeta[sec.id] || {}).isExtra || false;
+    if (sec.stage === 'pro_round') {
+      if (isExtra) { proExtra++;  turnLabel = ` · 추가 ${proExtra}`; }
+      else          { proRegular++; turnLabel = ` · ${proRegular} / 3 턴`; }
+    } else if (sec.stage === 'con_round') {
+      if (isExtra) { conExtra++;  turnLabel = ` · 추가 ${conExtra}`; }
+      else          { conRegular++; turnLabel = ` · ${conRegular} / 3 턴`; }
     }
 
-    const isRight     = m.side === 'right';
-    const avBorder    = isRight ? '#f3d4d0' : '#cfe9d8';
-    const bubbleBg    = isRight ? '#fbf3f2' : '#f2f8f3';
-    const bubbleBdr   = isRight ? '#f0d6d3' : '#d6ead9';
-    const bubbleR     = isRight ? '14px 0 14px 14px' : '0 14px 14px 14px';
-    const nameColor   = isRight ? '#c0392b' : '#1f7a52';
-    const flexDir     = isRight ? 'flex-direction:row-reverse;' : '';
-    const nameAlign   = isRight ? 'text-align:right;' : '';
-
-    const nameHtml = isRight
-      ? `${_esc(m.name)} ${m.emoji || ''} <span style="color:#a0aaa4;font-weight:400;">${_esc(m.label)} ·</span>`
-      : `${m.emoji || ''} ${_esc(m.name)} <span style="color:#a0aaa4;font-weight:400;">· ${_esc(m.label)}</span>`;
-
-    const bodyText = m.text.split('\n').filter(l => l.trim()).join(' ');
-
     html += `
-      <div style="display:flex;gap:10px;margin-bottom:14px;${flexDir}">
-        <img src="${m.av}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid ${avBorder};">
-        <div style="flex:1;">
-          <div style="font-size:12px;font-weight:700;color:${nameColor};margin-bottom:4px;${nameAlign}">${nameHtml}</div>
-          <div style="background:${bubbleBg};border:1px solid ${bubbleBdr};border-radius:${bubbleR};padding:10px 13px;font-size:13px;line-height:1.65;color:#3a463f;">
-            ${_esc(bodyText)}
-          </div>
-        </div>
+      <div style="text-align:center;margin:${secIdx > 0 ? '14px' : '4px'} 0 14px;">
+        <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${_esc(stageLabel + turnLabel)}</span>
       </div>`;
+
+    sec.messages.forEach(m => {
+      // ── 질문 카드 ─────────────────────────────────────────────
+      if (m.type === 'question') {
+        const targetName = m.target === 'pro' ? '찬이' : '반이';
+        html += `
+          <div style="display:flex;justify-content:center;margin-bottom:14px;">
+            <div style="background:#eef0fb;border:1px solid #c8d0f0;border-radius:12px;padding:9px 14px;max-width:88%;">
+              <div style="font-size:12px;font-weight:700;color:#4a5bbf;margin-bottom:5px;">💬 ${_esc(targetName)}에게 질문</div>
+              <div style="font-size:13px;line-height:1.65;color:#3a463f;">${_esc(m.text)}</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // ── AI 발언 카드 ──────────────────────────────────────────
+      const isRight   = m.side === 'right';
+      const avBorder  = isRight ? '#f3d4d0' : '#cfe9d8';
+      const bubbleBg  = isRight ? '#fbf3f2' : '#f2f8f3';
+      const bubbleBdr = isRight ? '#f0d6d3' : '#d6ead9';
+      const bubbleR   = isRight ? '14px 0 14px 14px' : '0 14px 14px 14px';
+      const nameColor = isRight ? '#c0392b' : '#1f7a52';
+      const flexDir   = isRight ? 'flex-direction:row-reverse;' : '';
+      const nameAlign = isRight ? 'text-align:right;' : '';
+
+      const nameHtml = isRight
+        ? `${_esc(m.name)} ${m.emoji || ''} <span style="color:#a0aaa4;font-weight:400;">${_esc(m.label)} ·</span>`
+        : `${m.emoji || ''} ${_esc(m.name)} <span style="color:#a0aaa4;font-weight:400;">· ${_esc(m.label)}</span>`;
+
+      const bodyText = m.text.split('\n').filter(l => l.trim()).join(' ');
+
+      html += `
+        <div style="display:flex;gap:10px;margin-bottom:14px;${flexDir}">
+          <img src="${m.av}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid ${avBorder};">
+          <div style="flex:1;">
+            <div style="font-size:12px;font-weight:700;color:${nameColor};margin-bottom:4px;${nameAlign}">${nameHtml}</div>
+            <div style="background:${bubbleBg};border:1px solid ${bubbleBdr};border-radius:${bubbleR};padding:10px 13px;font-size:13px;line-height:1.65;color:#3a463f;">
+              ${_esc(bodyText)}
+            </div>
+          </div>
+        </div>`;
+    });
   });
 
   el.innerHTML = html;
@@ -940,7 +1330,10 @@ function _mockRound(idx) {
     return;
   }
   const rd = MOCK_DATA.rounds[idx];
-  _updateRound(rd.roundNum);
+  // mock: 스테이지·턴 배지 업데이트 (실 서버 round_update 이벤트 대신)
+  S.currentStage = idx === 0 ? 'position' : (idx <= 3 ? 'pro_round' : 'con_round');
+  S.currentTurn  = idx === 0 ? 1 : ((idx - 1) % 3) + 1;
+  _updateStageDisplay();
   _loadingBubble('left');
   _loadingBubble('right');
 
@@ -989,7 +1382,10 @@ window.backToIntroStep1  = backToIntroStep1;
 window.startWithDifficulty = startWithDifficulty;
 window.sendAction        = sendAction;
 window.submitUserInput   = submitUserInput;
+window.openAskModal      = openAskModal;
+window.updateAskCharCount = updateAskCharCount;
 window.submitQuestion    = submitQuestion;
+window.addQuestionToRecord = addQuestionToRecord;
 window.setAskTarget      = setAskTarget;
 
 window.openSource        = openSource;
@@ -998,3 +1394,4 @@ window.closeMemo         = closeMemo;
 window.restartDebate     = restartDebate;
 </script>
 {% endblock %}
+

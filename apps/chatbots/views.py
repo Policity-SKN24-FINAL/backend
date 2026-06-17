@@ -37,32 +37,10 @@ from apps.cards.models import InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
-from django.views.generic import TemplateView
-from rest_framework_simplejwt.tokens import AccessToken
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
 
 load_dotenv()
 
 logger = logging.getLogger(__name__)
-
-
-
-@login_required
-def chatbot_test(request):
-    # 1. Get the logged-in user
-    user = request.user
-    
-    # 2. Generate the JWT access token
-    jwt_access_token = str(AccessToken.for_user(user))
-    
-    # 3. Pass it to the template context
-    context = {
-        "jwt_access": jwt_access_token
-    }
-    
-    # 4. Render the MVT template
-    return render(request, "chatbot_test.html", context)
 
         
 
@@ -77,6 +55,10 @@ def _resolve_service_user(auth_user) -> ServiceUser:
 # e.g. LLM_SERVER_URL = "http://llm-server:8001"
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
+
+# Recommendations currently live on a separate FastAPI host.
+RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
+CHAT_URL = f"{LLM_SERVER_URL}/chat/message"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -93,6 +75,193 @@ def _post_llm(path: str, payload: dict) -> dict[str, Any]:
         resp = client.post(url, json=payload)
     resp.raise_for_status()
     return resp.json()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  GET /chat/history  &  GET/DELETE /chat/history/<id>
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ChatHistoryListView(APIView):
+    """
+    List the requesting user's chat sessions (most recently updated first),
+    for rendering the history sidebar.
+
+    Response
+    --------
+    {
+        "sessions": [
+            {
+                "chat_session_id": 42,
+                "session_title": "청년 월세 지원 정책",
+                "created_at": "...",
+                "updated_at": "..."
+            },
+            ...
+        ]
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        sessions = (
+            ChatSession.objects.filter(user=user, is_delete=0)
+            .order_by("-updated_at")
+        )
+
+        return Response(
+            {
+                "sessions": [
+                    {
+                        "chat_session_id": s.chat_session_id,
+                        "session_title":   s.session_title,
+                        "created_at":      s.created_at,
+                        "updated_at":      s.updated_at,
+                    }
+                    for s in sessions
+                ],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChatHistoryDetailView(APIView):
+    """
+    GET    /chat/history/<chat_session_id>/  → full message log for a session
+    DELETE /chat/history/<chat_session_id>/  → soft-delete a session
+
+    GET response
+    ------------
+    {
+        "chat_session_id": 42,
+        "session_title": "청년 월세 지원 정책",
+        "messages": [
+            {
+                "chat_msg_id": 88,
+                "input": "...",
+                "output": "...",
+                "is_memory": 1,
+                "created_at": "...",
+                "cards": [ { "card_id": 7, "card_title": "...", ... }, ... ]
+            },
+            ...
+        ]
+    }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _get_session(self, request: Request, chat_session_id: int) -> ChatSession | None:
+        user = _resolve_service_user(request.user)
+        return ChatSession.objects.filter(
+            chat_session_id=chat_session_id, user=user, is_delete=0
+        ).first()
+
+    def get(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        messages = (
+            ChatMessage.objects.filter(chat_session=session)
+            .order_by("created_at")
+            .prefetch_related("recommended_cards__card__category")
+        )
+
+        def serialize_msg(msg: ChatMessage) -> dict[str, Any]:
+            cards = [
+                {
+                    "chat_msg_card_id": link.chat_msg_card_id,
+                    "is_selected":   link.is_selected,
+                    "card_id":       link.card.pk,
+                    "category_id":   link.card.category_id,
+                    "category_name": link.card.category.category_name,
+                    "type":          link.card.type,
+                    "card_title":    link.card.card_title,
+                    "intro":         link.card.intro,
+                    "summary":       link.card.summary,
+                    "core_content":  link.card.core_content,
+                    "perspectives":  link.card.perspectives,
+                    "debate_topic":  link.card.debate_topic,
+                    "created_at":    link.card.created_at,
+                    "updated_at":    link.card.updated_at,
+                }
+                for link in msg.recommended_cards.all()
+            ]
+            return {
+                "chat_msg_id": msg.chat_msg_id,
+                "input":       msg.input,
+                "output":      msg.output,
+                "is_memory":   msg.is_memory,
+                "created_at":  msg.created_at,
+                "cards":       cards,
+            }
+
+        return Response(
+            {
+                "chat_session_id": session.chat_session_id,
+                "session_title":   session.session_title,
+                "messages":        [serialize_msg(m) for m in messages],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        session.is_delete = 1
+        session.save(update_fields=["is_delete"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  PATCH /chat/cards/<chat_msg_card_id>/select/
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ChatMsgCardSelectView(APIView):
+    """
+    PATCH /chat/cards/<chat_msg_card_id>/select/  → mark a recommended card as selected.
+
+    Sets CHAT_MSG_CARDS.is_selected = 1 for the given row, scoped to the
+    requesting user's own chat sessions.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request: Request, chat_msg_card_id: int) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        link = ChatMsgCard.objects.filter(
+            chat_msg_card_id=chat_msg_card_id,
+            chat_message__chat_session__user=user,
+        ).first()
+        if link is None:
+            return Response({"detail": "Card not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if link.is_selected != 1:
+            link.is_selected = 1
+            link.save(update_fields=["is_selected"])
+
+        return Response(
+            {"chat_msg_card_id": link.chat_msg_card_id, "is_selected": link.is_selected},
+            status=status.HTTP_200_OK,
+        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -148,14 +317,17 @@ class RecommendationsView(APIView):
 
         # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
-            llm_resp = _post_llm(
-                "/chat/recommendations",
-                {
-                    "user_id": user.pk,
-                    "target_categories": category_names,
-                    "last_20_msgs": last_20_msgs,
-                },
-            )
+            with httpx.Client(timeout=LLM_TIMEOUT) as client:
+                resp = client.post(
+                    RECOMMENDATIONS_URL,
+                    json={
+                        "user_id": user.pk,
+                        "target_categories": category_names,
+                        "last_20_msgs": last_20_msgs,
+                    },
+                )
+            resp.raise_for_status()
+            llm_resp = resp.json()
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -171,9 +343,9 @@ class RecommendationsView(APIView):
 
         # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
         # The Qdrant point payload should contain a "card_id" field that matches
-        # the primary key in the InfoCard MySQL table.
+        # the primary key in the InfoCard MySQL table. Only the top 3 hits are used.
         card_ids: list[int] = []
-        qdrant_hits = llm_resp.get("results", [])
+        qdrant_hits = llm_resp.get("results", [])[:3]
         for hit in qdrant_hits:
             payload = hit.get("payload") or {}
             raw_card_id = payload.get("card_id")
@@ -184,7 +356,7 @@ class RecommendationsView(APIView):
                     logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
 
         # ── 3. Fetch InfoCard rows from MySQL ────────────────────────────────
-        cards_qs = InfoCard.objects.filter(pk__in=card_ids)
+        cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
         # Preserve Qdrant ranking order
         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
@@ -201,10 +373,11 @@ class RecommendationsView(APIView):
                 output=", ".join(str(c.pk) for c in ordered_cards),
                 is_memory=0,
             )
-            ChatMsgCard.objects.bulk_create([
+            created_links = ChatMsgCard.objects.bulk_create([
                 ChatMsgCard(chat_message=msg, card=card, is_selected=0)
                 for card in ordered_cards
             ])
+            link_map = {link.card_id: link for link in created_links}
 
         # ── 5. Return to frontend ────────────────────────────────────────────
         return Response(
@@ -212,9 +385,20 @@ class RecommendationsView(APIView):
                 "chat_session_id": session.chat_session_id,
                 "cards": [
                     {
-                        "card_id": card.pk,
-                        "title":   getattr(card, "title", str(card)),
-                        # add more card fields here as needed
+                        "chat_msg_card_id": link_map[card.pk].chat_msg_card_id,
+                        "is_selected":   link_map[card.pk].is_selected,
+                        "card_id":       card.pk,
+                        "category_id":   card.category_id,
+                        "category_name": card.category.category_name,
+                        "type":          card.type,
+                        "card_title":    card.card_title,
+                        "intro":         card.intro,
+                        "summary":       card.summary,
+                        "core_content":  card.core_content,
+                        "perspectives":  card.perspectives,
+                        "debate_topic":  card.debate_topic,
+                        "created_at":    card.created_at,
+                        "updated_at":    card.updated_at,
                     }
                     for card in ordered_cards
                 ],
@@ -287,6 +471,16 @@ class ChatView(APIView):
                 user=user,
                 session_title=user_query[:50],
             )
+
+        # Rename auto-generated recommendation titles once the user actually
+        # speaks — the first real message is a much more useful label than
+        # the generic "추천 카드 (...)" title set by RecommendationsView.
+        has_real_message = ChatMessage.objects.filter(
+            chat_session=session
+        ).exclude(input="").exists()
+        if not has_real_message and session.session_title != user_query[:50]:
+            session.session_title = user_query[:50]
+            session.save(update_fields=["session_title"])
 
         # ── 2. Load chat history from ChatMessages ───────────────────────────
         recent_msgs = (

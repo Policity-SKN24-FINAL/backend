@@ -23,19 +23,17 @@ body {
   font-family: var(--font-family);
   color: var(--text-primary);
 
-  /* base.html body padding-bottom 제거 */
   padding-bottom: 0 !important;
 }
 
 /* ===============================
    base header/footer 숨김
-   회원가입 페이지만 전체 화면으로 사용
 ================================ */
 
-.site-header,
+/* .site-header,
 .site-footer {
   display: none !important;
-}
+} */
 
 /* ===============================
    바닥 배경
@@ -110,11 +108,20 @@ body {
 .signup-intro {
   position: absolute;
 
-  /* 로고 + 문구 전체 위치 */
   left: 22px;
   top: -145px;
 
   z-index: 70;
+}
+
+.signup-logo-link {
+  display: inline-block;
+  text-decoration: none;
+  line-height: 0;
+}
+
+.signup-logo-link:hover {
+  text-decoration: none;
 }
 
 /* PoliCity 로고 */
@@ -123,10 +130,8 @@ body {
   height: auto;
   display: block;
 
-  /* 로고와 문구 사이 간격 */
   margin-bottom: -26px;
 
-  /* 로고만 따로 위치 조절 */
   transform: translate(-44px, -18px);
 
   image-rendering: pixelated;
@@ -161,7 +166,6 @@ body {
 
 /* ===============================
    동물
-   수동 조절용
 ================================ */
 
 .signup-characters {
@@ -175,17 +179,14 @@ body {
   width: 700px;
   height: 390px;
 
-  /* 폴리 */
   --polly-left: 30px;
   --polly-bottom: 0px;
   --polly-width: 330px;
 
-  /* 차니 */
   --chani-left: 260px;
   --chani-bottom: -13px;
   --chani-width: 275px;
 
-  /* 바니 */
   --bani-left: 440px;
   --bani-bottom: 65px;
   --bani-width: 190px;
@@ -233,7 +234,6 @@ body {
   justify-content: center;
   align-items: center;
 
-  /* 회원가입 박스 위치 */
   transform: translateX(-26px) translateY(46px);
 }
 
@@ -380,14 +380,52 @@ body {
   box-shadow: none;
 }
 
-/* 인증코드 */
+/* ===============================
+   이메일 인증
+================================ */
+
+.signup-email-row,
 .signup-code-row {
   display: grid;
   grid-template-columns: 1fr 116px;
   gap: 8px;
 }
 
-.signup-code-row button {
+/* 인증번호 전송 버튼 */
+.signup-send-btn {
+  height: 38px;
+
+  border: 0;
+  border-radius: var(--border-radius-sm);
+
+  background: var(--color-primary);
+  color: var(--text-white);
+
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+  transition: none;
+}
+
+/* 이메일 입력 전 비활성화 */
+.signup-send-btn:disabled {
+  border: 2px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-placeholder);
+  cursor: default;
+}
+
+/* 이메일 형식 올바를 때 활성화 — 초록색 */
+.signup-send-btn:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--text-white);
+  border: 0;
+  cursor: pointer;
+}
+
+/* 인증번호 확인 버튼 */
+.signup-check-btn {
   height: 38px;
 
   border: 2px solid var(--border-color);
@@ -399,17 +437,36 @@ body {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
 
-  cursor: pointer;
+  cursor: default;
   transition: none;
 }
 
-.signup-code-row button:hover {
-  background: var(--bg-card);
-  color: var(--color-primary);
-  transform: none;
+/* 인증번호 확인 버튼 활성화 */
+.signup-check-btn.is-active {
+  border: 0;
+  background: var(--color-primary);
+  color: var(--text-white);
+  cursor: pointer;
 }
 
-/* 비밀번호 */
+.signup-send-btn:hover,
+.signup-send-btn:active,
+.signup-check-btn:hover,
+.signup-check-btn:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* 비활성화된 인증코드 input */
+#emailCode:disabled {
+  background: #f8fdfb;
+  color: var(--text-placeholder);
+}
+
+/* ===============================
+   비밀번호
+================================ */
+
 .signup-password-wrap {
   position: relative;
 }
@@ -439,7 +496,10 @@ body {
   justify-content: center;
 }
 
-/* 성별 */
+/* ===============================
+   성별
+================================ */
+
 .signup-radio-group {
   min-height: 38px;
 
@@ -466,7 +526,10 @@ body {
   accent-color: var(--color-primary);
 }
 
-/* 생년월일 */
+/* ===============================
+   생년월일
+================================ */
+
 .signup-birth-row {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
@@ -561,14 +624,20 @@ body {
   color: var(--color-primary);
 }
 
-/* 거주지 */
+/* ===============================
+   거주지
+================================ */
+
 .signup-location-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-/* 약관 */
+/* ===============================
+   약관
+================================ */
+
 .signup-terms {
   margin-top: 6px;
   padding: 10px 12px;
@@ -789,6 +858,7 @@ body {
     gap: 6px;
   }
 
+  .signup-email-row,
   .signup-code-row {
     grid-template-columns: 1fr;
   }

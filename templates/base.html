@@ -20,6 +20,14 @@
 <body style="padding-bottom: 80px;">
 
 <script>
+  (function () {
+    var PUBLIC = ['/', '/login/', '/signup/', '/terms/', '/privacy/'];
+    var path = window.location.pathname;
+    if (PUBLIC.some(function(p){ return path === p || (p !== '/' && path.startsWith(p)); })) return;
+    if (!localStorage.getItem('access_token')) {
+      window.location.replace('/login/?next=' + encodeURIComponent(path));
+    }
+  })();
 window.URLS = {
   landing:        "{% url 'landing' %}",
   login:          "{% url 'page-login' %}",
@@ -29,9 +37,7 @@ window.URLS = {
   newsCard:       "{% url 'page-news-card' %}",
   policyCard:     "{% url 'page-policy-card' %}",
   busStop:        "{% url 'page-bus-stop' %}",
-  busRoute:       "{% url 'page-bus-route' %}",
   busDetail:      "{% url 'page-bus-detail' %}",
-  busRiding:      "{% url 'page-bus-riding' %}",
   debate:         "{% url 'page-debate' %}",
   history:        "{% url 'page-history' %}",
   mypageProfile:  "{% url 'page-mypage-profile' %}",
