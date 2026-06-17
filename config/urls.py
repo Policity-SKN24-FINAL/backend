@@ -3,7 +3,6 @@ from django.urls import path, include
 from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from apps.cards.views import bus_detail_view
-from apps.chatbots.views import chatbot_page
 
 def page(tpl):
     return TemplateView.as_view(template_name=tpl)
@@ -31,7 +30,7 @@ urlpatterns = [
     path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
-    path("chat/",              chatbot_page,                        name="page-chatbot"),
+    path("chat/",              page("pages/card_chatbot.html"),     name="page-chatbot"),
     path("password/find/",  page("pages/password_find.html"),  name="page-password-find"),
     path("password/reset/", page("pages/password_reset.html"), name="page-password-reset"),
 

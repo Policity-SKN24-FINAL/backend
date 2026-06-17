@@ -33,7 +33,6 @@ urlpatterns = [
     path("chatbots/chat/",                       views.ChatView.as_view(),                name="chatbot-chat"),
     path("chatbots/sessions/",                   views.ChatSessionListView.as_view(),     name="chatbot-session-list"),
     path("chatbots/sessions/<int:session_id>/",  views.ChatSessionDeleteView.as_view(),   name="chatbot-session-delete"),
-    path("chatbots/test/",                       views.chatbot_test,                      name="chatbot-test"),
 
     # ── Debates ───────────────────────────────────────────────────────────────
     path("debates/test/",                                       views.test_page,                         name="debate-test"),
