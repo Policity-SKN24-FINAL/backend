@@ -3,9 +3,45 @@
 {% block content %}
 <div class="scenery"><div class="sky-clouds"></div></div>
 
+<!-- ===== 모달들 ===== -->
+<div id="deleteModal" style="
+  display:none; position:fixed; inset:0; z-index:10000;
+  background:rgba(0,0,0,.35); align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:var(--border-radius-lg);
+    padding:28px 28px 22px; max-width:320px; width:90%;
+    box-shadow:var(--shadow-lg); text-align:center;">
+    <div style="font-size:28px; margin-bottom:10px;">🗑️</div>
+    <div id="deleteModalTitle" style="font-weight:800; font-size:var(--font-size-lg); color:var(--text-primary); margin-bottom:8px;"></div>
+    <div id="deleteModalMsg" style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6;"></div>
+    <div style="display:flex; gap:10px;">
+      <button id="deleteModalCancel" style="flex:1; padding:10px; border:1.5px solid var(--border-color);
+        border-radius:var(--border-radius-md); background:#fff; font-family:inherit;
+        font-size:var(--font-size-md); font-weight:700; color:var(--text-secondary); cursor:pointer;
+        transition:background .15s, border-color .15s;">취소</button>
+      <button id="deleteModalConfirm" style="flex:1; padding:10px; border:none;
+        border-radius:var(--border-radius-md); background:var(--color-danger, #d94f4f);
+        font-family:inherit; font-size:var(--font-size-md); font-weight:700; color:#fff; cursor:pointer;
+        transition:background .15s;">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="alertModal" style="
+  display:none; position:fixed; inset:0; z-index:10000;
+  background:rgba(0,0,0,.35); align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:var(--border-radius-lg);
+    padding:28px 28px 22px; max-width:320px; width:90%;
+    box-shadow:var(--shadow-lg); text-align:center;">
+    <div id="alertModalMsg" style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6;"></div>
+    <button id="alertModalOk" style="width:100%; padding:10px; border:1.5px solid var(--border-color);
+      border-radius:var(--border-radius-md); background:#fff; font-family:inherit;
+      font-size:var(--font-size-md); font-weight:700; color:var(--text-secondary); cursor:pointer;
+        transition:background .15s, border-color .15s;">확인</button>
+  </div>
+</div>
+
 <main class="page-wrap">
   <div style="display:flex; gap:24px; align-items:flex-start;">
-
     <div style="flex:1; min-width:0;">
       <h1 class="page-title" style="justify-content:center; letter-spacing:1.5px; margin-top: 50px;"><span class="spark">✦</span>히스토리<span class="spark">✦</span></h1>
       <p class="page-sub" style="justify-content:center;text-align:center;">지금까지 나눈 대화와 토론을 확인하고 이어서 진행해 보세요.</p>
@@ -53,12 +89,11 @@
             <thead><tr><th class="sel-col"></th><th>토론 주제</th><th>참여 일시</th><th class="center">상태</th><th class="center">관리</th></tr></thead>
             <tbody id="debateTbody"></tbody>
           </table>
-        </div>
+        </div><!-- /table-responsive -->
         <div class="hist-pager"></div>
-      </div>
+      </div><!-- /panel-card debate -->
 
     </div><!-- /left -->
-
     <div style="width:280px; flex-shrink:0; margin-top:80px;">
       <h3 class="mini-title"><i class="bi bi-eye-fill"></i>상세 미리보기</h3>
 
@@ -80,7 +115,6 @@
         </div>
       </div>
     </div><!-- /right -->
-
   </div><!-- /flex -->
 </main>
 
@@ -94,10 +128,13 @@
 <script>
   document.querySelector('.main-nav .nav-history')?.classList.add('active');
 
+  // 로그인 체크 (로그인 연동 완료 후 주석 해제)
   var ACCESS_TOKEN = localStorage.getItem('access') || 'temp_token';
   var USER_ID      = localStorage.getItem('user_id') || '1';
   var NICKNAME     = localStorage.getItem('policity_nickname') || '나';
+  // if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
 
+  // 날짜 포맷
   function fmtDate(iso) {
     var d = new Date(iso);
     return d.getFullYear() + '.' +
@@ -150,23 +187,28 @@
     .catch(function(e) { console.error('채팅 히스토리 로드 실패', e); });
   }
 
+  // 채팅 행 클릭: 이어하기 / 삭제 / 미리보기
   document.getElementById('chatTbody').addEventListener('click', function(e) {
     var tr = e.target.closest('tr');
     if (!tr || tr.classList.contains('empty-row')) return;
     var sessionId = tr.dataset.sessionId;
 
+    // 이어하기
     if (e.target.closest('.btn-resume-chat')) {
       window.location.href = '/chat/?session_id=' + sessionId;
       return;
     }
+    // 삭제
     if (e.target.closest('.btn-delete-chat')) {
-      if (!confirm('정말 삭제하시겠습니까? 삭제된 히스토리는 복구할 수 없습니다.')) return;
-      fetch('/api/chatbots/sessions/' + sessionId + '/', {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-      }).then(function() { loadChatHistory(); });
+      showDeleteModal('채팅 삭제', '정말 삭제하시겠습니까?', function() {
+        fetch('/api/chatbots/sessions/' + sessionId + '/', {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+        }).then(function() { loadChatHistory(); });
+      });
       return;
     }
+    // 행 클릭 → 미리보기
     var table = tr.closest('.hist-table');
     if (table && table.classList.contains('selecting')) return;
     document.querySelectorAll('#chatTbody tr').forEach(function(r) { r.classList.remove('selected'); });
@@ -224,26 +266,32 @@
     .catch(function(e) { console.error('토론 히스토리 로드 실패', e); });
   }
 
+  // 토론 행 클릭
   document.getElementById('debateTbody').addEventListener('click', function(e) {
     var tr = e.target.closest('tr');
     if (!tr || tr.classList.contains('empty-row')) return;
     var sessionId = tr.dataset.sessionId;
     var isDone    = tr.dataset.isDone === 'true';
 
+    // 이어하기
     if (e.target.closest('.btn-resume-debate')) {
       window.location.href = '/debate/?session_id=' + sessionId;
       return;
     }
+    // 다시 보기
     if (e.target.closest('.btn-replay-debate')) {
       window.location.href = '/debate/?session_id=' + sessionId + '&readonly=true';
       return;
     }
+    // 삭제
     if (e.target.closest('.btn-delete-debate')) {
-      if (!confirm('정말 삭제하시겠습니까? 삭제된 히스토리는 복구할 수 없습니다.')) return;
-      fetch('/api/debates/' + sessionId + '/delete/', { method: 'DELETE' })
-        .then(function() { loadDebateHistory(); });
+      showDeleteModal('토론 삭제', '정말 삭제하시겠습니까?', function() {
+        fetch('/api/debates/' + sessionId + '/delete/', { method: 'DELETE' })
+          .then(function() { loadDebateHistory(); });
+      });
       return;
     }
+    // 행 클릭 → 미리보기
     var table = tr.closest('.hist-table');
     if (table && table.classList.contains('selecting')) return;
     document.querySelectorAll('#debateTbody tr').forEach(function(r) { r.classList.remove('selected'); });
@@ -350,47 +398,84 @@
       updateCount();
     });
 
+    // 선택 삭제
     delBtn.addEventListener('click', function() {
       var checked = tbody.querySelectorAll('.row-check:checked');
-      if (!checked.length) { alert('삭제할 항목을 선택해주세요.'); return; }
-      if (!confirm(checked.length + '개의 히스토리를 삭제하시겠습니까?')) return;
-      var trs = Array.prototype.map.call(checked, function(c) { return c.closest('tr'); });
-      var promises = trs.map(function(tr) {
-        var sid = tr.dataset.sessionId;
-        if (isChat) {
-          return fetch('/api/chatbots/sessions/' + sid + '/', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-          });
-        } else {
-          return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
-        }
-      });
-      Promise.all(promises).then(function() {
-        setMode(false);
-        if (isChat) loadChatHistory(); else loadDebateHistory();
+      if (!checked.length) { showAlertModal('삭제할 항목을 선택해주세요.'); return; }
+      var label = isChat ? '채팅 삭제' : '토론 삭제';
+      showDeleteModal(label, '정말 삭제하시겠습니까?', function() {
+        var trs = Array.prototype.map.call(checked, function(c) { return c.closest('tr'); });
+        var promises = trs.map(function(tr) {
+          var sid = tr.dataset.sessionId;
+          if (isChat) {
+            return fetch('/api/chatbots/sessions/' + sid + '/', {
+              method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+            });
+          } else {
+            return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
+          }
+        });
+        Promise.all(promises).then(function() {
+          setMode(false);
+          if (isChat) loadChatHistory(); else loadDebateHistory();
+        });
       });
     });
 
+    // 전체 삭제
     clearBtn.addEventListener('click', function() {
-      if (!rows().length) return;
-      if (!confirm('전체 히스토리를 삭제하시겠습니까?')) return;
-      var trs      = rows();
-      var promises = trs.map(function(tr) {
-        var sid = tr.dataset.sessionId;
-        if (isChat) {
-          return fetch('/api/chatbots/sessions/' + sid + '/', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-          });
-        } else {
-          return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
-        }
-      });
-      Promise.all(promises).then(function() {
-        if (isChat) loadChatHistory(); else loadDebateHistory();
+      if (!rows().length) { showAlertModal('삭제할 내역이 없습니다.'); return; }
+      var label = isChat ? '채팅 삭제' : '토론 삭제';
+      showDeleteModal(label, '정말 삭제하시겠습니까?', function() {
+        var trs = rows();
+        var promises = trs.map(function(tr) {
+          var sid = tr.dataset.sessionId;
+          if (isChat) {
+            return fetch('/api/chatbots/sessions/' + sid + '/', {
+              method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+            });
+          } else {
+            return fetch('/api/debates/' + sid + '/delete/', { method: 'DELETE' });
+          }
+        });
+        Promise.all(promises).then(function() {
+          if (isChat) loadChatHistory(); else loadDebateHistory();
+        });
       });
     });
   });
 
+  // =====================================================================
+  // 모달 헬퍼
+  // =====================================================================
+  function showDeleteModal(title, msg, onConfirm) {
+    var modal = document.getElementById('deleteModal');
+    document.getElementById('deleteModalTitle').textContent = title;
+    document.getElementById('deleteModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() {
+      modal.style.display = 'none';
+      document.getElementById('deleteModalConfirm').onclick = null;
+      document.getElementById('deleteModalCancel').onclick = null;
+    }
+    document.getElementById('deleteModalConfirm').onclick = function() { cleanup(); onConfirm(); };
+    document.getElementById('deleteModalCancel').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+
+  function showAlertModal(msg) {
+    var modal = document.getElementById('alertModal');
+    document.getElementById('alertModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() {
+      modal.style.display = 'none';
+      document.getElementById('alertModalOk').onclick = null;
+    }
+    document.getElementById('alertModalOk').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+
+  // 페이지 진입 시 데이터 로드
   loadChatHistory();
   loadDebateHistory();
 </script>
