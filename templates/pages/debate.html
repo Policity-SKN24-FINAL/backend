@@ -485,7 +485,9 @@ function startWithDifficulty(diff) {
 }
 
 let _sse = null;
-const _messages = [];   // 대화 기록 { side, name, label, av, text, stage, turn }
+const _messages = [];   // 대화 기록 { side, name, label, av, text, stage, turn, sectionId }
+let _sectionId   = 0;   // sendAction 호출 시마다 증가 — 한 turn 안의 모든 메시지를 묶는 키
+const _sectionMeta = { 0: { isExtra: false } }; // { [sectionId]: { isExtra } } — 추가토론 여부 기록
 
 /* ── Static image paths ────────────────────────────────────── */
 const IMG = {
@@ -711,6 +713,14 @@ function _fillBubble(side, text, sources) {
   // 이전 타이핑 애니메이션 취소
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
 
+  // ── 메시지 즉시 기록 (애니메이션 완료를 기다리지 않음)
+  // 이유: sendAction → _loadingBubble → clearTimeout 으로 애니메이션이 취소되면
+  //       tick() 완료 콜백이 실행되지 않아 _messages에 메시지가 누락됨.
+  //       동기적으로 먼저 기록해야 취소 시에도 토론 기록이 보장됨.
+  const info = _charInfo(side);
+  _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, stage: capturedStage, turn: capturedTurn, sectionId: _sectionId });
+  _renderRecords();
+
   const ps = text.split('\n').filter(l => l.trim());
   el.innerHTML = '';
   const pEls = ps.map(() => {
@@ -723,22 +733,19 @@ function _fillBubble(side, text, sources) {
 
   function tick() {
     if (pIdx >= ps.length) {
-      // 애니메이션 완료 → 출처 버튼 표시 + 기록 저장
+      // 애니메이션 완료 → 출처 버튼 표시
       if (sources && sources.length) {
         if (side === 'left')  S.proSources = sources;
         if (side === 'right') S.conSources = sources;
         const btn = document.getElementById(btnId);
         if (btn) btn.style.display = 'flex';
       }
-      const info = _charInfo(side);
-      _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, stage: capturedStage, turn: capturedTurn });
       // 이 발언이 직전 스테이지의 마지막 발언이었을 때 (round_update가 이미 stage를 바꾼 경우)
       // → 애니메이션 완료 후 새 스테이지 인트로 표시 + 배지 갱신
       if (capturedStage !== S.currentStage) {
         _showPollyIntro(S.currentStage);
       }
       _updateStageDisplay();
-      _renderRecords();
       return;
     }
     const para = ps[pIdx];
@@ -844,6 +851,8 @@ function _showSummaryCard(text) {
    ACTIONS
 ══════════════════════════════════════════════════════════════ */
 async function sendAction(action) {
+  _sectionId++;                                               // 새 턴/추가토론 시작 → 새 섹션
+  _sectionMeta[_sectionId] = { isExtra: action === 'extra' }; // extra vs regular 기록
   _hideActionBar();
   _loadingBubble('left');
   _loadingBubble('right');
@@ -991,14 +1000,9 @@ async function submitQuestion() {
 
 /* ── Add question card to record ─────────────────────────────── */
 function addQuestionToRecord(text) {
-  const body = document.getElementById('recordModalBody');
-  if (!body) return;
-  const empty = body.querySelector('.record-empty');
-  if (empty) empty.remove();
-  const card = document.createElement('div');
-  card.className = 'record-q-item';
-  card.innerHTML = `<span class="record-q-badge">질문</span><span class="record-q-text">${_esc(text)}</span>`;
-  body.appendChild(card);
+  // _messages에 질문 항목 추가 → _renderRecords()가 통합 렌더링
+  _messages.push({ type: 'question', target: S.currentAskTarget, text, stage: S.currentStage, sectionId: _sectionId });
+  _renderRecords();
 }
 
 /* ── setAskTarget (legacy — kept for compatibility) ──────────── */
@@ -1098,6 +1102,9 @@ function restartDebate() {
   _sideStage.left  = null;
   _sideStage.right = null;
   _messages.length = 0;
+  _sectionId       = 0;
+  for (const k in _sectionMeta) delete _sectionMeta[k];
+  _sectionMeta[0]  = { isExtra: false };
   _renderRecords();
 
   // Reset UI
@@ -1204,50 +1211,86 @@ function _renderRecords() {
     sub.textContent = `${topic} · ${mode}`;
   }
 
-  let lastKey = null;
-  let divIdx  = 0;
-  let html    = '';
-
+  // ── sectionId + stage 기준으로 메시지 묶기 ─────────────────
+  // ① sectionId가 다르면 항상 새 섹션 (sendAction 경계)
+  // ② sectionId가 같아도 stage가 바뀌면 새 섹션
+  //    (position 종료 후 pro_round 턴 1이 같은 SSE 세션에서 이어지는 경우 분리)
+  const sections = [];
+  let curSec = null;
   _messages.forEach(m => {
-    // 스테이지·턴 구분선
-    const hasTurns = m.stage === 'pro_round' || m.stage === 'con_round';
-    const key      = hasTurns ? `${m.stage}-${m.turn}` : (m.stage || 'position');
-    if (key !== lastKey) {
-      lastKey = key;
-      divIdx++;
-      const stageLabel = STAGE_LABELS[m.stage] || m.stage || '입장 제시';
-      const turnLabel  = hasTurns ? ` · ${m.turn} / 3 턴` : '';
-      html += `
-        <div style="text-align:center;margin:${divIdx > 1 ? '14px' : '4px'} 0 14px;">
-          <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${_esc(stageLabel)}${turnLabel}</span>
-        </div>`;
+    const isNew = !curSec || curSec.id !== m.sectionId || curSec.stage !== m.stage;
+    if (isNew) {
+      curSec = { id: m.sectionId, stage: m.stage, messages: [] };
+      sections.push(curSec);
+    }
+    curSec.messages.push(m);
+  });
+
+  // ── 스테이지별 턴 카운터
+  //    _sectionMeta[id].isExtra 로 regular / extra 구분
+  //    → extra는 별도 카운터로 "추가 N" 라벨 표시
+  let proRegular = 0, proExtra = 0;
+  let conRegular = 0, conExtra = 0;
+  let html = '';
+
+  sections.forEach((sec, secIdx) => {
+    const stageLabel = STAGE_LABELS[sec.stage] || sec.stage || '입장 제시';
+    let turnLabel = '';
+    const isExtra = (_sectionMeta[sec.id] || {}).isExtra || false;
+    if (sec.stage === 'pro_round') {
+      if (isExtra) { proExtra++;  turnLabel = ` · 추가 ${proExtra}`; }
+      else          { proRegular++; turnLabel = ` · ${proRegular} / 3 턴`; }
+    } else if (sec.stage === 'con_round') {
+      if (isExtra) { conExtra++;  turnLabel = ` · 추가 ${conExtra}`; }
+      else          { conRegular++; turnLabel = ` · ${conRegular} / 3 턴`; }
     }
 
-    const isRight     = m.side === 'right';
-    const avBorder    = isRight ? '#f3d4d0' : '#cfe9d8';
-    const bubbleBg    = isRight ? '#fbf3f2' : '#f2f8f3';
-    const bubbleBdr   = isRight ? '#f0d6d3' : '#d6ead9';
-    const bubbleR     = isRight ? '14px 0 14px 14px' : '0 14px 14px 14px';
-    const nameColor   = isRight ? '#c0392b' : '#1f7a52';
-    const flexDir     = isRight ? 'flex-direction:row-reverse;' : '';
-    const nameAlign   = isRight ? 'text-align:right;' : '';
-
-    const nameHtml = isRight
-      ? `${_esc(m.name)} ${m.emoji || ''} <span style="color:#a0aaa4;font-weight:400;">${_esc(m.label)} ·</span>`
-      : `${m.emoji || ''} ${_esc(m.name)} <span style="color:#a0aaa4;font-weight:400;">· ${_esc(m.label)}</span>`;
-
-    const bodyText = m.text.split('\n').filter(l => l.trim()).join(' ');
-
     html += `
-      <div style="display:flex;gap:10px;margin-bottom:14px;${flexDir}">
-        <img src="${m.av}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid ${avBorder};">
-        <div style="flex:1;">
-          <div style="font-size:12px;font-weight:700;color:${nameColor};margin-bottom:4px;${nameAlign}">${nameHtml}</div>
-          <div style="background:${bubbleBg};border:1px solid ${bubbleBdr};border-radius:${bubbleR};padding:10px 13px;font-size:13px;line-height:1.65;color:#3a463f;">
-            ${_esc(bodyText)}
-          </div>
-        </div>
+      <div style="text-align:center;margin:${secIdx > 0 ? '14px' : '4px'} 0 14px;">
+        <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${_esc(stageLabel + turnLabel)}</span>
       </div>`;
+
+    sec.messages.forEach(m => {
+      // ── 질문 카드 ─────────────────────────────────────────────
+      if (m.type === 'question') {
+        const targetName = m.target === 'pro' ? '찬이' : '반이';
+        html += `
+          <div style="display:flex;justify-content:center;margin-bottom:14px;">
+            <div style="background:#eef0fb;border:1px solid #c8d0f0;border-radius:12px;padding:9px 14px;max-width:88%;">
+              <div style="font-size:12px;font-weight:700;color:#4a5bbf;margin-bottom:5px;">💬 ${_esc(targetName)}에게 질문</div>
+              <div style="font-size:13px;line-height:1.65;color:#3a463f;">${_esc(m.text)}</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // ── AI 발언 카드 ──────────────────────────────────────────
+      const isRight   = m.side === 'right';
+      const avBorder  = isRight ? '#f3d4d0' : '#cfe9d8';
+      const bubbleBg  = isRight ? '#fbf3f2' : '#f2f8f3';
+      const bubbleBdr = isRight ? '#f0d6d3' : '#d6ead9';
+      const bubbleR   = isRight ? '14px 0 14px 14px' : '0 14px 14px 14px';
+      const nameColor = isRight ? '#c0392b' : '#1f7a52';
+      const flexDir   = isRight ? 'flex-direction:row-reverse;' : '';
+      const nameAlign = isRight ? 'text-align:right;' : '';
+
+      const nameHtml = isRight
+        ? `${_esc(m.name)} ${m.emoji || ''} <span style="color:#a0aaa4;font-weight:400;">${_esc(m.label)} ·</span>`
+        : `${m.emoji || ''} ${_esc(m.name)} <span style="color:#a0aaa4;font-weight:400;">· ${_esc(m.label)}</span>`;
+
+      const bodyText = m.text.split('\n').filter(l => l.trim()).join(' ');
+
+      html += `
+        <div style="display:flex;gap:10px;margin-bottom:14px;${flexDir}">
+          <img src="${m.av}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid ${avBorder};">
+          <div style="flex:1;">
+            <div style="font-size:12px;font-weight:700;color:${nameColor};margin-bottom:4px;${nameAlign}">${nameHtml}</div>
+            <div style="background:${bubbleBg};border:1px solid ${bubbleBdr};border-radius:${bubbleR};padding:10px 13px;font-size:13px;line-height:1.65;color:#3a463f;">
+              ${_esc(bodyText)}
+            </div>
+          </div>
+        </div>`;
+    });
   });
 
   el.innerHTML = html;
