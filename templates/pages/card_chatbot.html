@@ -1951,7 +1951,7 @@
 
   document.getElementById('sendBtn').addEventListener('click', sendMsg);
   document.getElementById('chatInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') sendMsg();
+    if (e.key === 'Enter' && !e.isComposing) sendMsg();
   });
 
   // ---- open card panel from URL param ----
