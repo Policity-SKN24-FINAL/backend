@@ -844,6 +844,42 @@
   font-size: clamp(11px, 1.05vw, 13px); line-height: 1.6; color: #3a463f;
 }
 
+/* ── 폴리 라운드 시작 안내 말풍선 ─────────────────── */
+.polly-intro-bubble {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  width: 44%; z-index: 10;
+  background: #fffdf0; border: 2px solid #e8d084;
+  border-radius: 16px; padding: 12px 16px 10px;
+  box-shadow: 0 8px 24px rgba(80,60,0,.14);
+  animation: pop-centered .38s ease both;
+  text-align: left;
+}
+.polly-intro-bubble::before {
+  content: ''; position: absolute;
+  bottom: -15px; left: 50%; transform: translateX(-50%);
+  border: 13px solid transparent; border-top-color: #e8d084;
+}
+.polly-intro-bubble::after {
+  content: ''; position: absolute;
+  bottom: -12px; left: 50%; transform: translateX(-50%);
+  border: 11px solid transparent; border-top-color: #fffdf0;
+}
+.polly-intro-header {
+  font-size: clamp(11px, 1vw, 13px); font-weight: 700;
+  color: #7a6010; margin-bottom: 6px;
+}
+.polly-intro-text {
+  font-size: clamp(10px, 0.95vw, 12px); line-height: 1.65; color: #4a4020;
+  white-space: pre-line;
+}
+.polly-intro-ok {
+  display: block; margin: 8px auto 0;
+  background: #e8d084; border: none; border-radius: 20px;
+  padding: 4px 18px; font-size: 11px; font-weight: 700;
+  color: #5a4a00; cursor: pointer;
+}
+.polly-intro-ok:hover { background: #d8c060; }
+
 /* ── 토론 기록 질문 카드 ─────────────────────────── */
 .record-q-item { text-align: center; margin: 4px 0 10px; }
 .record-q-badge {

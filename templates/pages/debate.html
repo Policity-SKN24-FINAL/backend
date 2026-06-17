@@ -33,7 +33,7 @@
         <div class="stage-mode-badge jua" id="modeBadge">AI vs AI</div>
         <div class="stage-round-badges">
           <span class="stage-round-badge" id="stageBadge">입장 제시</span>
-          <span class="stage-round-badge" id="countBadge">1 / 3 턴</span>
+          <span class="stage-round-badge" id="countBadge">—</span>
         </div>
       </div>
 
@@ -50,6 +50,13 @@
       <div id="pollyQBubble" class="polly-q-bubble" style="display:none;">
         <div class="polly-q-header">아주 좋은 질문이 들어왔어요!</div>
         <div class="polly-q-text" id="pollyQText"></div>
+      </div>
+
+      <!-- Polly 라운드 시작 안내 말풍선 -->
+      <div id="pollyIntroBubble" class="polly-intro-bubble" style="display:none;">
+        <div class="polly-intro-header" id="pollyIntroHeader"></div>
+        <div class="polly-intro-text"   id="pollyIntroText"></div>
+        <button class="polly-intro-ok"  onclick="_hidePollyIntro()">확인 ✓</button>
       </div>
 
       <!-- ======== DEBATE VIEW ======== -->
@@ -410,17 +417,50 @@ const MOCK_DATA = {
   },
 };
 
+/* ── Stage / Turn 상수 ─────────────────────────────────────── */
+const STAGE_LABELS = {
+  position:  '입장 제시',
+  pro_round: '찬성 세부주장',
+  con_round: '반대 세부주장',
+  summary:   '주장 다지기',
+  done:      '주장 다지기',
+};
+
+const POLLY_INTROS = {
+  position: {
+    header: '🐻 폴리의 안내 · 입장 제시',
+    text:   '안녕하세요! 저는 토론 진행자 폴리예요 🐾\n지금부터 찬이와 반이의 토론을 시작할게요!\n먼저 찬이가 찬성 입장을, 반이가 반대 입장을 차례로 발표해요.\n두 친구의 첫 주장에 귀 기울여봐요 👂',
+  },
+  pro_round: {
+    header: '🐻 폴리의 안내 · 찬성 세부주장',
+    text:   '입장 발표 끝! 이제 본격적인 토론이에요 🔥\n찬이 → 반이 → 찬이 순서로 발언하는 게 1턴이고, 총 3턴 진행돼요.\n각 턴이 끝나면 질문하거나 추가 토론을 요청할 수 있어요!',
+  },
+  con_round: {
+    header: '🐻 폴리의 안내 · 반대 세부주장',
+    text:   '찬성 라운드 수고했어요! 이번엔 반대 차례예요 ✕\n반이 → 찬이 → 반이 순서로 발언하는 게 1턴, 역시 3턴 진행돼요.\n찬이가 어떻게 반격할지 지켜봐요!',
+  },
+  summary: {
+    header: '🐻 폴리의 안내 · 주장 다지기',
+    text:   '치열한 토론 정말 수고했어요! 마지막 단계예요 🎉\n양측의 핵심 주장과 주요 반박을 깔끔하게 정리해드릴게요.\n누구의 주장이 더 설득력 있었나요? 결론은 여러분이 내려봐요!',
+  },
+};
+
+/* ── Polly 인트로 상태 ────────────────────────────────────────── */
+const _introShown = new Set();   // 이미 소개한 스테이지 ('position', 'pro_round', ...)
+let   _introTimer  = null;       // 자동 닫힘 타이머
+
 /* ── State ─────────────────────────────────────────────────── */
 const S = {
-  sessionId:      null,
-  mode:           null,   // 'aiai' | 'aiuser'
-  stance:         null,   // 'pro' | 'con'
-  difficulty:     'easy', // 'easy' | 'hard'
-  round:          '1',    // '1'–'4' from backend
-  memoOpen:       false,
+  sessionId:        null,
+  mode:             null,   // 'aiai' | 'aiuser'
+  stance:           null,   // 'pro' | 'con'
+  difficulty:       'easy', // 'easy' | 'hard'
+  currentStage:     'position',  // 'position' | 'pro_round' | 'con_round' | 'summary'
+  currentTurn:      1,           // 1 | 2 | 3 (pro_round / con_round 내 턴)
+  memoOpen:         false,
   currentAskTarget: 'pro',
-  proSources:     [],
-  conSources:     [],
+  proSources:       [],
+  conSources:       [],
 };
 
 let _selectedStance = null;
@@ -445,15 +485,7 @@ function startWithDifficulty(diff) {
 }
 
 let _sse = null;
-const _messages = [];   // 대화 기록 { side, name, label, av, text }
-
-/* ── Round label map ───────────────────────────────────────── */
-const ROUND_MAP = {
-  '1': { count: '1 / 3 턴', stage: '입장 제시' },
-  '2': { count: '2 / 3 턴', stage: '핵심 반박' },
-  '3': { count: '3 / 3 턴', stage: '마무리 정리' },
-  '4': { count: '정리',      stage: '주장 다지기' },
-};
+const _messages = [];   // 대화 기록 { side, name, label, av, text, stage, turn }
 
 /* ── Static image paths ────────────────────────────────────── */
 const IMG = {
@@ -504,9 +536,10 @@ async function startDebate(mode, stance, difficulty) {
     document.getElementById('btnAskCon').style.display = 'none';
   }
 
-  // Show loading
+  // Show loading + 입장 제시 인트로 (SSE 이전에 미리 표시)
   _loadingBubble('left');
   _loadingBubble('right');
+  _showPollyIntro('position');
 
   // Get card_id from URL param (e.g. /debate/?card_id=3)
   const params  = new URLSearchParams(window.location.search);
@@ -559,15 +592,57 @@ function _startSSE() {
   _sse.onerror = () => { _sse.close(); };
 }
 
+/* round_update에서 올 수 있는 유효 스테이지 값 */
+const VALID_STAGES = new Set(['position', 'pro_round', 'con_round', 'summary', 'done']);
+
+/* waiting 시점에서 표시할 인트로 스테이지 결정
+   ev.current_stage는 LangGraph 내부 상태('user_choice' 등)일 수 있으므로
+   VALID_STAGES 필터를 통과한 S.currentStage를 사용 */
+function _nextIntroStage() {
+  const stage = S.currentStage;
+  const turn  = S.currentTurn;
+
+  // ① 현재 스테이지의 인트로가 아직 표시 안 됐으면 지금 표시
+  if (stage && POLLY_INTROS[stage] && !_introShown.has(stage)) {
+    return stage;
+  }
+
+  // ② turn 3 이상이면 다음 스테이지 예고
+  if (stage === 'pro_round' && turn >= 3) return 'con_round';
+  if (stage === 'con_round' && turn >= 3) return 'summary';
+  return null;
+}
+
 function _handleEvent(ev) {
   switch (ev.type) {
     case 'message':
       _onMessage(ev);
       break;
-    case 'round_update':
-      _updateRound(String(ev.round));
+    case 'round_update': {
+      const stage = ev.stage || 'position';
+      if (!VALID_STAGES.has(stage)) break;
+      // 새 스테이지 진입 시 턴 1로 리셋 + 인트로 표시
+      if (stage !== S.currentStage) {
+        S.currentStage = stage;
+        S.currentTurn  = 1;
+        // 애니메이션 없으면 즉시 인트로+배지 갱신 (con_round·summary 전환 등)
+        // 애니메이션 중이면 _fillBubble tick 완료 시 처리됨
+        if (!_twTimer['left'] && !_twTimer['right']) {
+          _showPollyIntro(stage);
+          _updateStageDisplay();
+        }
+      } else {
+        S.currentTurn  = Math.min(S.currentTurn + 1, 3);
+        _updateStageDisplay();
+      }
       break;
+    }
     case 'waiting':
+      if (ev.current_round != null) S.currentTurn = ev.current_round;
+      if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) {
+        S.currentStage = ev.current_stage;
+      }
+      _updateStageDisplay();
       _sse.close();
       _showActionBar(ev);
       break;
@@ -584,7 +659,8 @@ function _handleEvent(ev) {
 /* ── Typewriter 설정 ───────────────────────────────────────── */
 const TW_CHUNK = 2;   // 틱당 글자 수
 const TW_MS    = 25;  // 틱 간격(ms) → 약 80자/초
-const _twTimer = { left: null, right: null };  // 진행 중 타이머 핸들
+const _twTimer  = { left: null, right: null };  // 진행 중 타이머 핸들
+const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시 스테이지
 
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
@@ -609,7 +685,26 @@ function _charInfo(side) {
   }
 }
 
+function _clearBubble(side) {
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+  const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  el.innerHTML = '';
+  const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
+  if (btn) btn.style.display = 'none';
+}
+
 function _fillBubble(side, text, sources) {
+  // 스테이지/턴은 지금 시점(동기)에 캡처 — 비동기 타이핑 완료 후엔 이미 바뀔 수 있음
+  const capturedStage = S.currentStage;
+  const capturedTurn  = S.currentTurn;
+
+  // 새 스테이지 첫 발언: 상대측 말풍선 삭제 (이전 스테이지 내용이 남아있으면)
+  const otherSide = side === 'left' ? 'right' : 'left';
+  if (capturedStage !== _sideStage[side] && _sideStage[otherSide] !== capturedStage) {
+    _clearBubble(otherSide);
+  }
+  _sideStage[side] = capturedStage;
+
   const el    = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   const btnId = side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn';
 
@@ -636,7 +731,13 @@ function _fillBubble(side, text, sources) {
         if (btn) btn.style.display = 'flex';
       }
       const info = _charInfo(side);
-      _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, round: S.round });
+      _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, stage: capturedStage, turn: capturedTurn });
+      // 이 발언이 직전 스테이지의 마지막 발언이었을 때 (round_update가 이미 stage를 바꾼 경우)
+      // → 애니메이션 완료 후 새 스테이지 인트로 표시 + 배지 갱신
+      if (capturedStage !== S.currentStage) {
+        _showPollyIntro(S.currentStage);
+      }
+      _updateStageDisplay();
       _renderRecords();
       return;
     }
@@ -660,16 +761,41 @@ function _loadingBubble(side) {
   if (srcBtn) srcBtn.style.display = 'none';
 }
 
-/* ── Round update ──────────────────────────────────────────── */
-function _updateRound(r) {
-  S.round = r;
-  const lbl = ROUND_MAP[r] || ROUND_MAP['1'];
-  document.getElementById('countBadge').textContent = lbl.count;
-  document.getElementById('stageBadge').textContent = lbl.stage;
+/* ── Stage / Turn 표시 ─────────────────────────────────────── */
+function _updateStageDisplay() {
+  const stageLabel = STAGE_LABELS[S.currentStage] || S.currentStage;
+  const hasTurns   = S.currentStage === 'pro_round' || S.currentStage === 'con_round';
+  document.getElementById('stageBadge').textContent = stageLabel;
+  document.getElementById('countBadge').textContent = hasTurns ? `${S.currentTurn} / 3 턴` : '—';
 }
+
+/* ── 폴리 라운드 시작 안내 말풍선 ─────────────────────────────── */
+function _showPollyIntro(stage) {
+  const intro = POLLY_INTROS[stage];
+  if (!intro || _introShown.has(stage)) return;  // 이미 표시했으면 스킵
+  _introShown.add(stage);
+
+  document.getElementById('pollyIntroHeader').textContent = intro.header;
+  document.getElementById('pollyIntroText').textContent   = intro.text;
+  document.getElementById('pollyIntroBubble').style.display = 'block';
+
+  // 8초 후 자동 닫힘
+  if (_introTimer) clearTimeout(_introTimer);
+  _introTimer = setTimeout(_hidePollyIntro, 8000);
+}
+
+function _hidePollyIntro() {
+  if (_introTimer) { clearTimeout(_introTimer); _introTimer = null; }
+  const el = document.getElementById('pollyIntroBubble');
+  if (el) el.style.display = 'none';
+}
+window._hidePollyIntro = _hidePollyIntro;
 
 /* ── Action bar ────────────────────────────────────────────── */
 function _showActionBar(ev) {
+  // 인트로는 round_update 시점에 표시됨 — action bar 표시 시에는 닫기만 함
+  _hidePollyIntro();
+
   if (ev.wait_type === 'user_turn') {
     // AI vs User: show user input
     document.getElementById('userTurnBar').style.display = 'flex';
@@ -702,6 +828,7 @@ function _hideActionBar() {
   if (b) b.style.display = 'none';
   document.getElementById('leftBubble').style.visibility  = 'visible';
   document.getElementById('rightBubble').style.visibility = 'visible';
+  // 인트로 말풍선은 새 라운드 시작 전까지 유지 (닫지 않음)
 }
 
 /* ── Summary card (mid-debate) ─────────────────────────────── */
@@ -962,9 +1089,14 @@ function restartDebate() {
   if (_sse) _sse.close();
 
   // Reset state
-  S.sessionId  = null;
-  S.round      = '1';
-  S.mockRound  = 0;
+  S.sessionId      = null;
+  S.currentStage   = 'position';
+  S.currentTurn    = 1;
+  S.mockRound      = 0;
+  _introShown.clear();
+  _hidePollyIntro();
+  _sideStage.left  = null;
+  _sideStage.right = null;
   _messages.length = 0;
   _renderRecords();
 
@@ -991,7 +1123,7 @@ function restartDebate() {
   _loadingBubble('left');
   _loadingBubble('right');
   _hideActionBar();
-  _updateRound('1');
+  _updateStageDisplay();
 
   document.getElementById('introOverlay').style.display = 'flex';
 }
@@ -1072,20 +1204,22 @@ function _renderRecords() {
     sub.textContent = `${topic} · ${mode}`;
   }
 
-  const STAGE_NAMES = { '1':'입장 제시', '2':'핵심 반박', '3':'마무리 정리', '4':'주장 다지기' };
-  let lastRound = null;
-  let rdIdx = 0;
-  let html = '';
+  let lastKey = null;
+  let divIdx  = 0;
+  let html    = '';
 
   _messages.forEach(m => {
-    // 라운드 구분선
-    if (m.round !== lastRound) {
-      lastRound = m.round;
-      rdIdx++;
-      const stageName = STAGE_NAMES[m.round] || `${m.round}라운드`;
+    // 스테이지·턴 구분선
+    const hasTurns = m.stage === 'pro_round' || m.stage === 'con_round';
+    const key      = hasTurns ? `${m.stage}-${m.turn}` : (m.stage || 'position');
+    if (key !== lastKey) {
+      lastKey = key;
+      divIdx++;
+      const stageLabel = STAGE_LABELS[m.stage] || m.stage || '입장 제시';
+      const turnLabel  = hasTurns ? ` · ${m.turn} / 3 턴` : '';
       html += `
-        <div style="text-align:center;margin:${rdIdx > 1 ? '14px' : '4px'} 0 14px;">
-          <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${rdIdx}라운드 · ${_esc(stageName)}</span>
+        <div style="text-align:center;margin:${divIdx > 1 ? '14px' : '4px'} 0 14px;">
+          <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${_esc(stageLabel)}${turnLabel}</span>
         </div>`;
     }
 
@@ -1129,7 +1263,10 @@ function _mockRound(idx) {
     return;
   }
   const rd = MOCK_DATA.rounds[idx];
-  _updateRound(rd.roundNum);
+  // mock: 스테이지·턴 배지 업데이트 (실 서버 round_update 이벤트 대신)
+  S.currentStage = idx === 0 ? 'position' : (idx <= 3 ? 'pro_round' : 'con_round');
+  S.currentTurn  = idx === 0 ? 1 : ((idx - 1) % 3) + 1;
+  _updateStageDisplay();
   _loadingBubble('left');
   _loadingBubble('right');
 
