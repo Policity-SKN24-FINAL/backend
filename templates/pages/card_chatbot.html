@@ -443,6 +443,12 @@
     box-shadow: var(--shadow-card-hover);
   }
 
+  .reco-item.selected {
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, #d4f0df 0%, #b8e8cc 100%);
+    box-shadow: var(--shadow-card-hover);
+  }
+
   .reco-item.active .num {
     background: var(--color-primary-hover);
   }
@@ -1484,7 +1490,7 @@
 
   function renderHistoryCardItems(card) {
     var item = document.createElement('div');
-    item.className = 'reco-item' + (card.is_selected ? ' active' : '');
+    item.className = 'reco-item' + (card.is_selected ? ' selected' : '');
     item.setAttribute('data-card-id', card.card_id);
     item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
     RECO_CARD_STORE[card.card_id] = card;
@@ -1521,7 +1527,7 @@
             card.id = 'recoCard';
             card.innerHTML =
               '<div class="reco-in">' +
-              '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+              '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
               '<div class="reco-items"></div>' +
               '</div>';
             var wrap = card.querySelector('.reco-items');
