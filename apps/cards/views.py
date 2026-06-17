@@ -113,7 +113,6 @@ BUS_INFO = {
 }
 
 
-@login_required(login_url='/login/')
 def card_list_view(request):
     """
     GET /cards/
@@ -138,7 +137,6 @@ def card_list_view(request):
     return render(request, 'cards/card_list.html', context)
 
 
-@login_required(login_url='/login/')
 def bus_stop_view(request):
     """
     GET /cards/bus/
@@ -150,7 +148,6 @@ def bus_stop_view(request):
     return render(request, 'cards/bus_stop.html', {'bus_list': bus_list})
 
 
-@login_required(login_url='/login/')
 def bus_detail_view(request):
     """
     GET /cards/bus/detail/
