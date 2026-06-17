@@ -81,6 +81,9 @@ const POLLY_INTROS = {
   },
 };
 
+// 각 스테이지의 선공(먼저 발언하는) 측 — 이 쪽이 말을 시작할 때 배지를 갱신한다
+const ROUND_LEADER = { position: 'left', pro_round: 'left', con_round: 'right' };
+
 /* ── Polly 인트로 상태 ────────────────────────────────────────── */
 const _introShown = new Set();   // 이미 소개한 스테이지 ('position', 'pro_round', ...)
 let   _introTimer  = null;       // 자동 닫힘 타이머
@@ -126,6 +129,8 @@ let _sectionId   = 0;   // sendAction 호출 시마다 증가 — 한 turn 안�
 const _sectionMeta = { 0: { isExtra: false } }; // { [sectionId]: { isExtra } } — 추가토론 여부 기록
 let _actionInProgress = false; // sendAction 중복 호출 방지 플래그
 let _extraRemaining   = 2;    // 남은 추가토론 횟수 (서버 waiting 이벤트로 갱신)
+let _displayStage     = 'position'; // 배지에 표시할 스테이지 (S.currentStage와 별도 — 애니메이션 완료 후 갱신)
+let _displayTurn      = 1;          // 배지에 표시할 턴 (S.currentTurn와 별도 — 애니메이션 완료 후 갱신)
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -251,19 +256,12 @@ function _handleEvent(ev) {
     case 'round_update': {
       const stage = ev.stage || 'position';
       if (!VALID_STAGES.has(stage)) break;
-      // 새 스테이지 진입 시 턴 1로 리셋 + 인트로 표시
+      // S 상태만 업데이트 — 배지 갱신은 ROUND_LEADER 발언 시 _fillBubble / submitUserInput 에서 처리
       if (stage !== S.currentStage) {
         S.currentStage = stage;
         S.currentTurn  = 1;
-        // 애니메이션 없으면 즉시 인트로+배지 갱신 (con_round·summary 전환 등)
-        // 애니메이션 중이면 _fillBubble tick 완료 시 처리됨
-        if (!_twTimer['left'] && !_twTimer['right']) {
-          _showPollyIntro(stage);
-          _updateStageDisplay();
-        }
       } else {
         S.currentTurn  = Math.min(S.currentTurn + 1, 3);
-        _updateStageDisplay();
       }
       break;
     }
@@ -272,13 +270,21 @@ function _handleEvent(ev) {
       if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) {
         S.currentStage = ev.current_stage;
       }
-      _updateStageDisplay();
+      // waiting 이벤트의 current_round는 턴 번호의 최종 정답값
+      // _displayStage가 이미 맞는 스테이지라면 턴 번호도 즉시 보정
+      if (_displayStage === S.currentStage) {
+        _displayTurn = S.currentTurn;
+        _updateStageDisplay();
+      }
       _sse.close();
       _showActionBar(ev);
       break;
     case 'summary':
       _sse.close();
       _showFinal(ev.data || ev);
+      break;
+    case 'warning':
+      _showUserWarning(ev.message);
       break;
     case 'error':
       console.error('debate error:', ev.message);
@@ -328,6 +334,16 @@ function _fillBubble(side, text, sources) {
   const capturedStage = S.currentStage;
   const capturedTurn  = S.currentTurn;
 
+  // ── 배지 갱신: 각 라운드의 선공 측이 발언을 시작하는 순간에만 갱신
+  // (animation 완료에 의존하지 않으므로 취소·순서 문제 없음)
+  if (ROUND_LEADER[capturedStage] === side) {
+    const oldStage = _displayStage;
+    _displayStage  = capturedStage;
+    _displayTurn   = capturedTurn;
+    if (oldStage !== capturedStage) _showPollyIntro(capturedStage);
+    _updateStageDisplay();
+  }
+
   // 새 스테이지 첫 발언: 상대측 말풍선 삭제 (이전 스테이지 내용이 남아있으면)
   const otherSide = side === 'left' ? 'right' : 'left';
   if (capturedStage !== _sideStage[side] && _sideStage[otherSide] !== capturedStage) {
@@ -368,12 +384,6 @@ function _fillBubble(side, text, sources) {
         const btn = document.getElementById(btnId);
         if (btn) btn.style.display = 'flex';
       }
-      // 이 발언이 직전 스테이지의 마지막 발언이었을 때 (round_update가 이미 stage를 바꾼 경우)
-      // → 애니메이션 완료 후 새 스테이지 인트로 표시 + 배지 갱신
-      if (capturedStage !== S.currentStage) {
-        _showPollyIntro(S.currentStage);
-      }
-      _updateStageDisplay();
       return;
     }
     const para = ps[pIdx];
@@ -398,10 +408,11 @@ function _loadingBubble(side) {
 
 /* ── Stage / Turn 표시 ─────────────────────────────────────── */
 function _updateStageDisplay() {
-  const stageLabel = STAGE_LABELS[S.currentStage] || S.currentStage;
-  const hasTurns   = S.currentStage === 'pro_round' || S.currentStage === 'con_round';
+  // _displayStage / _displayTurn 사용 — 서버 상태가 아닌 화면 표시 기준
+  const stageLabel = STAGE_LABELS[_displayStage] || _displayStage;
+  const hasTurns   = _displayStage === 'pro_round' || _displayStage === 'con_round';
   document.getElementById('stageBadge').textContent = stageLabel;
-  document.getElementById('countBadge').textContent = hasTurns ? `${S.currentTurn} / 3 턴` : '—';
+  document.getElementById('countBadge').textContent = hasTurns ? `${_displayTurn} / 3 턴` : '—';
 }
 
 /* ── 폴리 라운드 시작 안내 말풍선 ─────────────────────────────── */
@@ -426,15 +437,49 @@ function _hidePollyIntro() {
 }
 window._hidePollyIntro = _hidePollyIntro;
 
+/* ── 주제 이탈·금칙어 경고 (서버 warning SSE) ──────────────── */
+function _showUserWarning(msg) {
+  document.getElementById('pollyIntroHeader').textContent = '⚠️ 입력 내용을 확인해주세요';
+  document.getElementById('pollyIntroText').textContent   =
+    msg || '토론 주제와 관련된 내용을 입력해주세요.';
+  document.getElementById('pollyIntroBubble').style.display = 'block';
+  if (_introTimer) clearTimeout(_introTimer);
+  _introTimer = setTimeout(_hidePollyIntro, 8000);
+}
+
+/* ── 유저 입력 글자 수 카운터 ───────────────────────────────── */
+function _updateUserInputCount() {
+  const len = document.getElementById('userInputField').value.length;
+  const el  = document.getElementById('userInputCount');
+  if (!el) return;
+  el.textContent = `${len}/500`;
+  el.style.color = len >= 500 ? '#e25c5c' : len >= 400 ? '#e8973a' : '#b0bcb5';
+}
+window._updateUserInputCount = _updateUserInputCount;
+
+/* ── Loading 버블 여부 체크 ────────────────────────────────── */
+function _isShowingLoading(side) {
+  const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  return el && el.querySelector('.bubble-loading') !== null;
+}
+
 /* ── Action bar ────────────────────────────────────────────── */
 function _showActionBar(ev) {
   // 인트로는 round_update 시점에 표시됨 — action bar 표시 시에는 닫기만 함
   _hidePollyIntro();
 
   if (ev.wait_type === 'user_turn') {
-    // AI vs User: show user input
+    // 유저 차례: 유저 쪽 버블에 로딩이 남아있으면 제거 (sendAction → _loadingBubble 잔재)
+    const userSide = S.stance === 'pro' ? 'left' : 'right';
+    if (_isShowingLoading(userSide)) _clearBubble(userSide);
     document.getElementById('userTurnBar').style.display = 'flex';
     return;
+  }
+
+  // user_choice: AI vs User 모드에서 유저 response 후 AI 쪽 로딩이 남았으면 제거
+  if (S.mode === 'aiuser') {
+    const aiSide = S.stance === 'pro' ? 'right' : 'left';
+    if (_isShowingLoading(aiSide)) _clearBubble(aiSide);
   }
   // user_choice: show action buttons
   _actionInProgress = false;  // waiting 이벤트 = 턴 완료 → 다음 액션 허용
@@ -525,7 +570,10 @@ async function sendAction(action) {
 async function submitUserInput() {
   const text = document.getElementById('userInputField').value.trim();
   if (!text) return;
+  if (text.length > 500) return;
   document.getElementById('userInputField').value = '';
+  const cntEl = document.getElementById('userInputCount');
+  if (cntEl) { cntEl.textContent = '0/500'; cntEl.style.color = '#b0bcb5'; }
   document.getElementById('userTurnBar').style.display = 'none';
 
   if (MOCK_MODE) {
@@ -548,7 +596,23 @@ async function submitUserInput() {
     return;
   }
 
-  _loadingBubble(S.stance === 'pro' ? 'left' : 'right');
+  // 유저 텍스트 즉시 표시 (SSE 에코 전), AI 쪽만 로딩
+  const _uSide = S.stance === 'pro' ? 'left' : 'right';
+  const _aSide = S.stance === 'pro' ? 'right' : 'left';
+  const _uEl   = document.getElementById(_uSide === 'left' ? 'leftContent' : 'rightContent');
+  _uEl.innerHTML = text.split('\n').filter(l => l.trim())
+    .map(l => `<p style="margin:0 0 6px;">${_esc(l)}</p>`).join('');
+
+  // 배지 갱신: 유저가 선공 측일 때 (예: user=pro가 찬성라운드에서 발언 시작)
+  if (ROUND_LEADER[S.currentStage] === _uSide) {
+    const oldStage = _displayStage;
+    _displayStage  = S.currentStage;
+    _displayTurn   = S.currentTurn;
+    if (oldStage !== S.currentStage) _showPollyIntro(S.currentStage);
+    _updateStageDisplay();
+  }
+
+  _loadingBubble(_aSide);
   try {
     await fetch(`/api/debates/${S.sessionId}/input/`, {
       method:  'POST',
@@ -753,6 +817,8 @@ function restartDebate() {
   _sectionId         = 0;
   _actionInProgress  = false;
   _extraRemaining    = 2;
+  _displayStage      = 'position';
+  _displayTurn       = 1;
   for (const k in _sectionMeta) delete _sectionMeta[k];
   _sectionMeta[0]    = { isExtra: false };
   _renderRecords();
