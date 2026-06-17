@@ -1,7 +1,7 @@
 /* ===========================================================
    PoliCity Header
    variables.css 기준
-   fixed overlay header
+   비로그인 / 로그인 상태 통합
    =========================================================== */
 
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
@@ -37,7 +37,6 @@
   box-shadow: 0 4px 0 rgba(30, 92, 50, 0.04);
 }
 
-/* 왼쪽 이상한 선 방지 */
 .site-header::before,
 .site-header::after,
 .nav-inner::before,
@@ -94,10 +93,6 @@
   outline: 0 !important;
   box-shadow: none !important;
 
-  /*
-    로고 이미지 자체 왼쪽에 선이 들어가 있으면
-    왼쪽 3px 잘라서 안 보이게 함
-  */
   clip-path: inset(0 0 0 3px);
 }
 
@@ -132,6 +127,7 @@
   text-decoration: none;
 
   border-radius: var(--border-radius-sm, 8px);
+  background: transparent;
 
   transition:
     color var(--transition-fast, 0.15s ease),
@@ -172,6 +168,7 @@
 .main-nav .nav-link.active {
   color: var(--color-primary, #1e5c32);
   font-weight: var(--font-weight-extrabold, 800);
+  background: transparent;
 }
 
 .main-nav .nav-link.active::after {
@@ -270,12 +267,32 @@
    Icon Colors
 ================================ */
 
-.nav-tour i {
-  color: var(--nav-tour-color, #1e5c32);
+.nav-recommend i {
+  color: var(--color-primary, #1e5c32);
 }
 
-.nav-policy i {
-  color: var(--nav-policy-color, #1e5c32);
+.nav-tour,
+.nav-tour i {
+  color: var(--color-primary, #1e5c32) !important;
+}
+
+.nav-policy,
+.nav-policy i,
+.nav-policy .caret {
+  color: var(--color-primary, #1e5c32) !important;
+}
+
+.nav-tour:hover,
+.nav-tour:hover i,
+.nav-tour.active,
+.nav-tour.active i,
+.nav-policy:hover,
+.nav-policy:hover i,
+.nav-policy:hover .caret,
+.nav-policy.active,
+.nav-policy.active i,
+.nav-policy.active .caret {
+  color: var(--color-primary, #1e5c32) !important;
 }
 
 .nav-mypage i {
@@ -287,7 +304,7 @@
 }
 
 /* ===============================
-   Login / Signup Buttons
+   Right Actions (공통)
 ================================ */
 
 .header-actions {
@@ -297,6 +314,10 @@
   align-items: center;
   gap: 12px;
 }
+
+/* ===============================
+   비로그인 버튼
+================================ */
 
 .header-btn {
   min-width: 88px;
@@ -322,7 +343,6 @@
     color var(--transition-fast, 0.15s ease);
 }
 
-/* 로그인: 흰색 버튼 */
 .header-login-btn {
   color: var(--color-primary, #1e5c32);
   background: var(--bg-card, #ffffff);
@@ -333,7 +353,6 @@
     var(--shadow-xs, 0 1px 4px rgba(0, 0, 0, 0.06));
 }
 
-/* 회원가입: 초록 버튼 */
 .header-signup-btn {
   color: var(--text-white, #ffffff);
   background: var(--color-primary, #1e5c32);
@@ -367,6 +386,86 @@
 .header-btn:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(21, 68, 36, 0.25);
+}
+
+/* ===============================
+   로그인 상태 오른쪽 영역
+================================ */
+
+.header-actions-login {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-user-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--text-secondary, #3d5c48);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+
+  white-space: nowrap;
+}
+
+.header-user-link i {
+  color: var(--color-primary, #1e5c32);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.header-user-link:hover {
+  color: var(--color-primary, #1e5c32);
+  text-decoration: none;
+}
+
+.header-logout-form {
+  margin: 0;
+  padding: 0;
+
+  position: relative;
+  padding-left: 14px;
+}
+
+.header-logout-form::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+
+  width: 1px;
+  height: 15px;
+
+  background: var(--border-color, #c8dfd1);
+  transform: translateY(-50%);
+}
+
+.header-logout-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+
+  color: var(--text-secondary, #3d5c48);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-logout-text:hover {
+  color: var(--color-primary, #1e5c32);
 }
 
 /* ===============================
@@ -412,6 +511,15 @@
     min-width: 78px;
     height: 38px;
     padding: 0 12px;
+  }
+
+  .header-user-link,
+  .header-logout-text {
+    font-size: 14px;
+  }
+
+  .header-user-link i {
+    font-size: 19px;
   }
 }
 
@@ -499,14 +607,4 @@
   .brand-logo img {
     height: 36px;
   }
-}
-
-/* 추천받기 아이콘 */
-.nav-recommend i {
-  color: var(--color-primary, #1e5c32);
-}
- 
-/* 정보카드 아이콘 */
-.nav-policy i {
-  color: var(--color-primary, #1e5c32);
 }

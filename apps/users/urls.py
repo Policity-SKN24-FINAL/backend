@@ -46,4 +46,14 @@ urlpatterns = [
     path("debates/<int:debate_session_id>/action/",             views.DebateActionView.as_view(),         name="debate-action"),
     path("debates/<int:debate_session_id>/messages/",           views.DebateMessageCallbackView.as_view(), name="debate-messages-callback"),
     path("debates/<int:debate_session_id>/question/",           views.DebateQuestionView.as_view(),       name="debate-question"),
+
+    # ── 회원가입 / 이메일 인증
+    path("signup/",              views.SignupView.as_view(),          name="signup"),
+    path("email/send-code/",     views.SendEmailCodeView.as_view(),   name="email-send-code"),
+    path("email/verify-code/",   views.VerifyEmailCodeView.as_view(), name="email-verify-code"),
+    path("login/", views.LoginView.as_view(), name="login"),
+    path("password/send-code/",   views.SendPasswordFindCodeView.as_view(),   name="password-send-code"),
+    path("password/verify-code/", views.VerifyPasswordFindCodeView.as_view(),  name="password-verify-code"),
+    path("password/reset/",       views.PasswordResetView.as_view(),           name="password-reset"),
 ]
+
