@@ -43,9 +43,14 @@
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:18px;">
                 <div class="sum-category m-0">주거</div>
 
-                <button class="debate-shortcut-btn" type="button" id="debateShortcutBtn"
-                    onclick="(function(){var t=document.querySelector('#tabs .tab:nth-child(3)');if(t)t.click();})()">🗣️
-                    토론하기</button>
+                <a id="debateShortcutLink" href="#">
+                    <button class="debate-shortcut-btn" type="button" id="debateShortcutBtn">🗣️
+                        토론하기</button>
+                </a>
+                <a id="chatAboutLink" href="#" style="display:none;">
+                    <button class="debate-shortcut-btn" type="button" id="chatAboutBtn" style="background:#4a7fd4;">💬
+                        채팅하기</button>
+                </a>
             </div>
 
             <div class="tabs" id="tabs">
