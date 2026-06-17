@@ -1193,7 +1193,7 @@
           <div class="pixframe" style="width:44px;height:44px;">
             <div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>
           </div>
-          <div class="ch-title">폴리(Poly)와 정책 이야기 중이에요!</div>
+          <div class="ch-title">폴리(Poly)와 이야기 중이에요!</div>
         </div>
 
         <div class="chat-body" id="chatBody">
@@ -1627,10 +1627,14 @@
   }
 
   var RECO_CARD_STORE = {};
+  var recoCardIds = [];
+  var selectedRecoCardId = null;
 
   function renderRecoItems(cards) {
     console.log("renderRecoItems cards-", cards)
     ensureRecoCard();
+    recoCardIds = cards.map(function (c) { return c.card_id; });
+    selectedRecoCardId = null;
     var wrap = document.getElementById('recoItems');
     wrap.innerHTML = '';
     cards.forEach(function (card, i) {
@@ -1666,9 +1670,9 @@
     })
       .then(function (res) { return res.json(); })
       .then(function (data) {
-        currentSessionId = data.chat_session_id || null;
+        currentSessionId = null;
+        isNewChat = true;
         renderRecoItems(data.cards || []);
-        fetchHistoryList();
       })
       .catch(function (err) {
         console.error('추천 카드를 불러오지 못했어요.', err);
@@ -1733,6 +1737,8 @@
             'Authorization': 'Bearer ' + getAuthToken()
           },
         }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
+      } else {
+        selectedRecoCardId = r.getAttribute('data-card-id');
       }
 
       CardPanel.open(cardId, getAuthToken());
@@ -1897,6 +1903,12 @@
 
     var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
     if (cardIdParam) chatPayload.card_id = cardIdParam;
+    if (wasNewChat && recoCardIds.length) {
+      chatPayload.reco_card_ids = recoCardIds;
+      if (selectedRecoCardId) chatPayload.selected_reco_card_id = selectedRecoCardId;
+      recoCardIds = [];
+      selectedRecoCardId = null;
+    }
 
     fetch('/api/chatbots/chat/', {
       method: 'POST',
