@@ -194,8 +194,8 @@
 
         var sourceLinks = (sources || []).map(function (s) {
             return '<a href="' + s.source_url + '" target="_blank" rel="noopener" '
-                + 'style="color:var(--color-primary);text-decoration:underline;">'
-                + s.data_title + '</a>';
+                + 'style="color:var(--color-primary);text-decoration:underline;word-break:break-all;display:block;">'
+                + s.source_url + '</a>';
         }).join('<br>');
 
         infoList.innerHTML =

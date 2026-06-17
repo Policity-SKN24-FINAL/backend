@@ -197,14 +197,7 @@
     });
   }
 
-  /* ── 북마크 ── */
-  var detailBookmark = document.getElementById('detailBookmark');
-  if (detailBookmark) {
-    detailBookmark.addEventListener('click', function () {
-      this.classList.toggle('on');
-      this.querySelector('i').className = this.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
-    });
-  }
+  /* ── 북마크 — card_panel.js의 initBookmarkBtn이 처리 ── */
 </script>
 <script src="{% static 'js/scenery.js' %}"></script>
 {% endblock %}
