@@ -15,11 +15,10 @@
           <span class="section-chip"><i class="bi bi-chat-dots-fill"></i>채팅 히스토리</span>
           <div class="hist-tools">
             <button class="bm-select-btn" data-act="select"><i class="bi bi-check2-square"></i>선택</button>
-            <button class="btn-danger-soft" data-act="clear"><i class="bi bi-trash3"></i>전체 삭제</button>
             <div class="bm-select-actions d-none" data-actions>
               <span class="bm-count"><b>0</b>개 선택됨</span>
               <button class="bm-all-btn" data-act="all"><i class="bi bi-check-all"></i>전체 선택</button>
-              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>선택 삭제</button>
+              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>삭제</button>
               <button class="bm-cancel-btn" data-act="cancel">취소</button>
             </div>
           </div>
@@ -39,11 +38,10 @@
           <span class="section-chip"><i class="bi bi-people-fill"></i>토론 히스토리</span>
           <div class="hist-tools">
             <button class="bm-select-btn" data-act="select"><i class="bi bi-check2-square"></i>선택</button>
-            <button class="btn-danger-soft" data-act="clear"><i class="bi bi-trash3"></i>전체 삭제</button>
             <div class="bm-select-actions d-none" data-actions>
               <span class="bm-count"><b>0</b>개 선택됨</span>
               <button class="bm-all-btn" data-act="all"><i class="bi bi-check-all"></i>전체 선택</button>
-              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>선택 삭제</button>
+              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>삭제</button>
               <button class="bm-cancel-btn" data-act="cancel">취소</button>
             </div>
           </div>
@@ -154,7 +152,7 @@
   }
 
   function loadChatHistory() {
-    fetch('/member/chatbots/sessions/', {
+    fetch('/api/chatbots/history/', {
       headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
     })
     .then(function(res) {
@@ -163,12 +161,12 @@
     })
     .then(function(data) {
       if (!data) return;
-      chatSessions = data;
+      chatSessions = data.sessions || data;
       var tbody = document.getElementById('chatTbody');
-      if (!data.length) {
+      if (!chatSessions.length) {
         tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center" style="padding:28px;color:var(--text-muted);">채팅 히스토리가 없습니다.</td></tr>';
       } else {
-        tbody.innerHTML = data.map(renderChatRow).join('');
+        tbody.innerHTML = chatSessions.map(renderChatRow).join('');
       }
       var card = tbody.closest('.hist-card');
       if (card && card._paginate) card._paginate();
@@ -184,13 +182,13 @@
 
     // 이어하기
     if (e.target.closest('.btn-resume-chat')) {
-      window.location.href = '/chat/?session_id=' + sessionId;
+      window.location.href = '/chat/?session=' + sessionId;
       return;
     }
     // 삭제
     if (e.target.closest('.btn-delete-chat')) {
       showDeleteModal('채팅 삭제', '정말 삭제하시겠습니까?', function() {
-        fetch('/member/chatbots/sessions/' + sessionId + '/', {
+        fetch('/api/chatbots/history/' + sessionId + '/', {
           method: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
         }).then(function(res) { if (res.ok) loadChatHistory(); });
@@ -311,7 +309,6 @@
     var pager     = card.querySelector('.hist-pager');
     var tools     = card.querySelector('.hist-tools');
     var selectBtn = tools.querySelector('[data-act="select"]');
-    var clearBtn  = tools.querySelector('[data-act="clear"]');
     var actions   = tools.querySelector('[data-actions]');
     var countEl   = actions.querySelector('.bm-count b');
     var allBtn    = actions.querySelector('[data-act="all"]');
@@ -355,7 +352,6 @@
     function setMode(on) {
       table.classList.toggle('selecting', on);
       selectBtn.classList.toggle('d-none', on);
-      clearBtn.classList.toggle('d-none', on);
       actions.classList.toggle('d-none', !on);
       if (!on) {
         tbody.querySelectorAll('.row-check').forEach(function(c) { c.checked = false; });
@@ -396,7 +392,7 @@
       var promises = trs.map(function(tr) {
         var sid = tr.dataset.sessionId;
         if (isChat) {
-          return fetch('/member/chatbots/sessions/' + sid + '/', {
+          return fetch('/api/chatbots/history/' + sid + '/', {
             method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
           });
         } else {
@@ -410,27 +406,6 @@
       });
     });
 
-    // 전체 삭제
-    clearBtn.addEventListener('click', function() {
-      if (!rows().length) { showAlertModal('삭제할 내역이 없습니다.'); return; }
-      var label = isChat ? '채팅 삭제' : '토론 삭제';
-      showDeleteModal(label, '전체 히스토리를 삭제하시겠습니까?', function() {
-      var trs      = rows();
-      var promises = trs.map(function(tr) {
-        var sid = tr.dataset.sessionId;
-        if (isChat) {
-          return fetch('/member/chatbots/sessions/' + sid + '/', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-          });
-        } else {
-          return fetch('/member/debates/' + sid + '/delete/', { method: 'DELETE' });
-        }
-      });
-        Promise.all(promises).then(function() {
-          if (isChat) loadChatHistory(); else loadDebateHistory();
-        });
-      });
-    });
   });
 
   function showDeleteModal(title, msg, onConfirm) {
