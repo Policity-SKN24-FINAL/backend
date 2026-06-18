@@ -25,7 +25,7 @@ from typing import Any
 
 import httpx
 from django.conf import settings
-from django.db import transaction
+from django.db import models, transaction
 from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -328,6 +328,7 @@ class RecommendationsView(APIView):
                 )
             resp.raise_for_status()
             llm_resp = resp.json()
+            llm_message = llm_resp.get("message", "")
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -365,6 +366,7 @@ class RecommendationsView(APIView):
         #       created only when the user actually sends their first query) ──
         return Response(
             {
+                "message": llm_message,
                 "cards": [
                     {
                         "card_id":       card.pk,
@@ -429,6 +431,7 @@ class ChatView(APIView):
         card_id: str | None   = data.get("card_id")
         session_id: int | None = data.get("chat_session_id")
         reco_card_ids: list   = data.get("reco_card_ids") or []
+        reco_message: str     = data.get("reco_message", "").strip() or "오늘의 카드 추천이야. 뭐든지 물어봐! 😊"
         selected_reco_card_id: str | None = str(data.get("selected_reco_card_id", "") or "")
 
         if not user_query:
@@ -505,8 +508,25 @@ class ChatView(APIView):
             llm_resp = _post_llm("/chat/message", llm_payload)
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /chat error: %s", exc.response.text)
+            try:
+                err_body = exc.response.json()
+            except Exception:
+                err_body = {}
+            if err_body.get("detail", {}).get("error") == "profanity_detected":
+                user.__class__.objects.filter(pk=user.pk).update(
+                    foul_count=models.F("foul_count") + 1
+                )
+                user.refresh_from_db(fields=["foul_count"])
+                return Response(
+                    {
+                        "detail": "LLM server error.",
+                        "llm_detail": {"detail": err_body.get("detail")},
+                        "foul_count": user.foul_count,
+                    },
+                    status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                )
             return Response(
-                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+                {"detail": "LLM server error.", "llm_detail": err_body},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except httpx.RequestError as exc:
@@ -549,7 +569,7 @@ class ChatView(APIView):
                     initial_msg = ChatMessage.objects.create(
                         chat_session=session,
                         input="",
-                        output=", ".join(str(cid) for cid in reco_ids_int),
+                        output=reco_message,
                         is_memory=0,
                     )
                     ChatMsgCard.objects.bulk_create([

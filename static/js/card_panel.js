@@ -236,7 +236,8 @@
     if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
 
     var chatLink = document.getElementById('chatAboutLink');
-    if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
+    // if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
+    if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
 
 
     // 탭 표시/숨김 제어
@@ -371,7 +372,7 @@
   /* ── 썸네일 북마크 토글 (카드 리스트/버스 페이지 공용) ── */
   function toggleBookmark(cardId, btn) {
     if (btn._pending) return;  // 중복 요청 방지
-    var token  = localStorage.getItem('access_token');
+    var token = localStorage.getItem('access_token');
     var userId = token ? getUserIdFromToken(token) : null;
     if (!userId) return;
 
@@ -395,7 +396,7 @@
           btn.querySelector('i').className = 'bi bi-bookmark-fill';
         }
       }).catch(function (err) { console.error('북마크 추가 실패', err); })
-      .finally(function () { btn._pending = false; });
+        .finally(function () { btn._pending = false; });
     } else {
       fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
         method: 'DELETE',
@@ -406,7 +407,7 @@
           btn.querySelector('i').className = 'bi bi-bookmark';
         }
       }).catch(function (err) { console.error('북마크 삭제 실패', err); })
-      .finally(function () { btn._pending = false; });
+        .finally(function () { btn._pending = false; });
     }
   }
 

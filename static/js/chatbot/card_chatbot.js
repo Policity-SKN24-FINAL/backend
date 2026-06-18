@@ -1,6 +1,7 @@
 function getAuthToken() { return localStorage.getItem('access_token') || ''; }
 
-var cardIdParam = new URLSearchParams(window.location.search).get('card_id');
+var cardIdParam = new URLSearchParams(window.location.search).get('card');
+var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
 // ---- text selection → floating copy button ----
 var selCopyBtn = document.getElementById('selCopyBtn');
@@ -102,6 +103,15 @@ document.getElementById('deleteModalConfirm').addEventListener('click', function
 // Close modal when clicking the backdrop
 deleteModal.addEventListener('click', function (e) {
     if (e.target === deleteModal) closeDeleteModal();
+});
+
+// ---- profanity modal ----
+var profanityModal = document.getElementById('profanityModal');
+document.getElementById('profanityModalConfirm').addEventListener('click', function () {
+    profanityModal.style.display = 'none';
+});
+profanityModal.addEventListener('click', function (e) {
+    if (e.target === profanityModal) profanityModal.style.display = 'none';
 });
 
 // ---- history list: load from server, select, delete (delegated) ----
@@ -261,8 +271,28 @@ updateLayout();
 var isNewChat = false;
 
 document.getElementById('newChatBtn').addEventListener('click', function () {
+    // strip query parameters
+    window.history.replaceState({}, document.title, window.location.pathname);
+    cardIdParam = null;
     document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
-    document.getElementById('chatBody').innerHTML = '';
+
+    var body = document.getElementById('chatBody');
+    body.innerHTML = '';
+
+    // Restore the initial greeting message exactly as it appears on fresh page load
+    var defaultMsg = document.createElement('div');
+    defaultMsg.className = 'msg bot';
+    defaultMsg.id = 'defaultBotMsg';
+    defaultMsg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+        '</div>' +
+        '<div class="end">' +
+        '<div class="bubble"></div>' +
+        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
+        '</div>';
+    body.appendChild(defaultMsg);
+
     currentSessionId = null;
     isNewChat = true;
     fetchRecommendations();
@@ -290,6 +320,8 @@ function ensureRecoCard() {
 var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var selectedRecoCardId = null;
+// var recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
+var recoMessage = '';
 
 function renderRecoItems(cards) {
     console.log("renderRecoItems cards-", cards)
@@ -333,6 +365,16 @@ function fetchRecommendations() {
         .then(function (data) {
             currentSessionId = null;
             isNewChat = true;
+            if (data.message) {
+                recoMessage = data.message;
+                var msgEl = document.querySelector('#defaultBotMsg .bubble');
+                if (msgEl) msgEl.textContent = data.message;
+            } else {
+                recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊'
+                var msgEl = document.querySelector('#defaultBotMsg .bubble');
+                if (msgEl) msgEl.textContent = data.message;
+            }
+
             renderRecoItems(data.cards || []);
         })
         .catch(function (err) {
@@ -408,7 +450,13 @@ function bindRecoItem(r) {
     });
 }
 
-if (!cardIdParam) {
+if (sessionIdParam) {
+    var defaultBotMsgEl = document.getElementById('defaultBotMsg');
+    if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
+    var recoCardEl = document.getElementById('recoCard');
+    if (recoCardEl) recoCardEl.style.display = 'none';
+    loadSessionMessages(sessionIdParam);
+} else if (!cardIdParam) {
     var metaEl = document.getElementById('defaultBotMsgMeta');
     if (metaEl) metaEl.textContent = getTime();
     fetchRecommendations();
@@ -470,6 +518,48 @@ document.getElementById('detailClose').addEventListener('click', function () {
 });
 
 
+function fetchAndRenderChatRecoCards(cardIds) {
+    var token = getAuthToken();
+    Promise.all(cardIds.map(function (id) {
+        return fetch('/cards/api/' + id + '/', {
+            headers: (function () {
+                var h = { 'Content-Type': 'application/json' };
+                if (token) h['Authorization'] = 'Bearer ' + token;
+                return h;
+            })()
+        }).then(function (res) { return res.json(); });
+    })).then(function (cards) {
+        var body = document.getElementById('chatBody');
+        var wrap = document.createElement('article');
+        wrap.className = 'panel-card reco p-1';
+        wrap.innerHTML =
+            '<div class="reco-in">' +
+            '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+            '<div class="reco-items"></div>' +
+            '</div>';
+        var itemsWrap = wrap.querySelector('.reco-items');
+        cards.forEach(function (card) {
+            if (!card || !card.card_id) return;
+            RECO_CARD_STORE[card.card_id] = card;
+            var item = document.createElement('div');
+            item.className = 'reco-item';
+            item.setAttribute('data-card-id', card.card_id);
+            item.setAttribute('data-chat-msg-card-id', '');
+            item.setAttribute('data-policy', card.card_title);
+            item.setAttribute('data-category', card.category_id || '');
+            item.setAttribute('data-type', card.type || 'policy');
+            item.innerHTML =
+                '<div class="num">' + (card.type === 'news' ? '뉴스' : '정책') + '</div>' +
+                '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
+                '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+            bindRecoItem(item);
+            itemsWrap.appendChild(item);
+        });
+        body.appendChild(wrap);
+        body.scrollTop = body.scrollHeight;
+    }).catch(function (err) { console.error('추천 카드를 불러오지 못했어요.', err); });
+}
+
 // ---- chat send ----
 function getTime() {
     var now = new Date();
@@ -482,7 +572,9 @@ function appendUserMsg(text, quote) {
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
     msg.className = 'msg me';
-    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">user<br>avatar</div></div>'
+    var _gender = (typeof localStorage !== 'undefined' && localStorage.getItem('policity_gender')) || 'male';
+    var _avatarSrc = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '/static/assets/poli_profile.png' }[_gender] || '/static/assets/boy.png';
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="' + _avatarSrc + '" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;"></div></div>'
         + '<div class="end"><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
     var bubble = msg.querySelector('.bubble');
     if (quote) {
@@ -503,7 +595,7 @@ function appendBotMsg(text) {
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
     msg.className = 'msg bot';
-    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">곰<br>poly</div></div>'
+    msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>'
         + '<div class="end"><div class="name">폴리</div><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
     msg.querySelector('.bubble').textContent = text;
     body.appendChild(msg);
@@ -565,6 +657,7 @@ function sendMsg() {
     if (cardIdParam) chatPayload.card_id = cardIdParam;
     if (wasNewChat && recoCardIds.length) {
         chatPayload.reco_card_ids = recoCardIds;
+        chatPayload.reco_message = recoMessage;
         if (selectedRecoCardId) chatPayload.selected_reco_card_id = selectedRecoCardId;
         recoCardIds = [];
         selectedRecoCardId = null;
@@ -582,8 +675,27 @@ function sendMsg() {
         .then(function (res) { return res.json(); })
         .then(function (data) {
             currentSessionId = data.chat_session_id || currentSessionId;
-            var reply = data.answer || data.message || data.detail || JSON.stringify(data);
-            appendBotMsg(reply);
+            var llmError = data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error;
+            if (llmError === 'profanity_detected') {
+                var foulCount = data.foul_count || 1;
+                var profanityModal = document.getElementById('profanityModal');
+                document.getElementById('profanityFoulCount').textContent = foulCount;
+                document.getElementById('profanityModalMsg').textContent =
+                    '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
+                profanityModal.style.display = 'flex';
+                if (foulCount >= 3) {
+                    document.getElementById('profanityModalConfirm').addEventListener('click', function onKick() {
+                        this.removeEventListener('click', onKick);
+                        alert('서비스 이용 규정 위반으로 인해 서비스 이용이 영구 차단되었습니다.');
+                    }, { once: true });
+                }
+            } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
+                appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
+                fetchAndRenderChatRecoCards(data.recommendations);
+            } else {
+                var reply = data.answer || data.message || data.detail || JSON.stringify(data);
+                appendBotMsg(reply);
+            }
             if (wasNewChat) fetchHistoryList();
         })
         .catch(function (err) {
