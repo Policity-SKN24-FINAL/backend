@@ -1,5 +1,5 @@
 """
-apps/chatbots/views.py
+apps//views.py
 ======================
 Django-side HTTP clients for the two FastAPI LLM endpoints.
 

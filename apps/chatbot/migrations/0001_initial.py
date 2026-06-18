@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
                 ('chat_msg_card_id', models.AutoField(db_column='chat_msg_card_id', primary_key=True, serialize=False)),
                 ('is_selected', models.SmallIntegerField(verbose_name='사용자 카드 선택 여부')),
                 ('card', models.ForeignKey(db_column='card_id', on_delete=django.db.models.deletion.CASCADE, related_name='chat_msg_cards', to='cards.infocard', verbose_name='정보 카드')),
-                ('chat_message', models.ForeignKey(db_column='chat_msg_id', on_delete=django.db.models.deletion.CASCADE, related_name='recommended_cards', to='chatbots.chatmessage', verbose_name='채팅 메시지')),
+                ('chat_message', models.ForeignKey(db_column='chat_msg_id', on_delete=django.db.models.deletion.CASCADE, related_name='recommended_cards', to='chatbot.chatmessage', verbose_name='채팅 메시지')),
             ],
             options={
                 'verbose_name': 'Chat Msg Card',
@@ -62,7 +62,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='chatmessage',
             name='chat_session',
-            field=models.ForeignKey(db_column='chat_session_id', on_delete=django.db.models.deletion.CASCADE, related_name='messages', to='chatbots.chatsession', verbose_name='채팅 세션'),
+            field=models.ForeignKey(db_column='chat_session_id', on_delete=django.db.models.deletion.CASCADE, related_name='messages', to='chatbot.chatsession', verbose_name='채팅 세션'),
         ),
         migrations.CreateModel(
             name='ChatSummary',
@@ -71,7 +71,7 @@ class Migration(migrations.Migration):
                 ('chat_summary', models.TextField(verbose_name='대화 요약')),
                 ('is_memory', models.SmallIntegerField(verbose_name='사용 상태 (0=사용중, 1=미사용)')),
                 ('created_at', models.DateTimeField(auto_now_add=True, verbose_name='요약 생성 일시')),
-                ('chat_session', models.ForeignKey(db_column='chat_session_id', on_delete=django.db.models.deletion.CASCADE, related_name='summaries', to='chatbots.chatsession', verbose_name='채팅 세션')),
+                ('chat_session', models.ForeignKey(db_column='chat_session_id', on_delete=django.db.models.deletion.CASCADE, related_name='summaries', to='chatbot.chatsession', verbose_name='채팅 세션')),
             ],
             options={
                 'verbose_name': 'Chat Summary',
