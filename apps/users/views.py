@@ -245,7 +245,7 @@ def bus_detail_view(request):
 # CHATBOTS
 # =============================================================================
 
-from apps.chatbots.models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
+from apps.chatbot.models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float = getattr(settings, "LLM_TIMEOUT", 30.0)
