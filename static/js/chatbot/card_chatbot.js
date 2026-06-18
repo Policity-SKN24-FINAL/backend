@@ -271,6 +271,8 @@ updateLayout();
 var isNewChat = false;
 
 document.getElementById('newChatBtn').addEventListener('click', function () {
+    // strip query parameters 
+    window.history.replaceState({}, document.title, window.location.pathname);
     document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
     document.getElementById('chatBody').innerHTML = '';
     currentSessionId = null;
@@ -300,6 +302,7 @@ function ensureRecoCard() {
 var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var selectedRecoCardId = null;
+var recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
 
 function renderRecoItems(cards) {
     console.log("renderRecoItems cards-", cards)
@@ -343,6 +346,11 @@ function fetchRecommendations() {
         .then(function (data) {
             currentSessionId = null;
             isNewChat = true;
+            if (data.message) {
+                recoMessage = data.message;
+                var msgEl = document.querySelector('#defaultBotMsg .bubble');
+                if (msgEl) msgEl.textContent = data.message;
+            }
             renderRecoItems(data.cards || []);
         })
         .catch(function (err) {
@@ -625,6 +633,7 @@ function sendMsg() {
     if (cardIdParam) chatPayload.card_id = cardIdParam;
     if (wasNewChat && recoCardIds.length) {
         chatPayload.reco_card_ids = recoCardIds;
+        chatPayload.reco_message = recoMessage;
         if (selectedRecoCardId) chatPayload.selected_reco_card_id = selectedRecoCardId;
         recoCardIds = [];
         selectedRecoCardId = null;

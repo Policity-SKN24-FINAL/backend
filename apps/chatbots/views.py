@@ -328,6 +328,7 @@ class RecommendationsView(APIView):
                 )
             resp.raise_for_status()
             llm_resp = resp.json()
+            llm_message = llm_resp.get("message", "")
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -365,6 +366,7 @@ class RecommendationsView(APIView):
         #       created only when the user actually sends their first query) ──
         return Response(
             {
+                "message": llm_message,
                 "cards": [
                     {
                         "card_id":       card.pk,
@@ -429,6 +431,7 @@ class ChatView(APIView):
         card_id: str | None   = data.get("card_id")
         session_id: int | None = data.get("chat_session_id")
         reco_card_ids: list   = data.get("reco_card_ids") or []
+        reco_message: str     = data.get("reco_message", "").strip() or "오늘의 카드 추천이야. 뭐든지 물어봐! 😊"
         selected_reco_card_id: str | None = str(data.get("selected_reco_card_id", "") or "")
 
         if not user_query:
@@ -566,7 +569,7 @@ class ChatView(APIView):
                     initial_msg = ChatMessage.objects.create(
                         chat_session=session,
                         input="",
-                        output=", ".join(str(cid) for cid in reco_ids_int),
+                        output=reco_message,
                         is_memory=0,
                     )
                     ChatMsgCard.objects.bulk_create([
