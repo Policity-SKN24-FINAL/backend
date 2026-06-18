@@ -1,6 +1,6 @@
 /**
  * PoliCity — login.js
- * JWT 로그인 + 실패 횟수 표시 + 잠금 안내 + 챗봇 페이지 리다이렉트
+ * JWT 로그인 + 잠금 안내 + 챗봇 페이지 리다이렉트
  */
 (function () {
   "use strict";
@@ -11,20 +11,19 @@
   const pwInput    = form.querySelector('input[name="password"]');
 
   /* ── 에러 메시지 ── */
-  function showError(msg) {
-    removeError();
-    const el = document.createElement("p");
-    el.id = "login-error";
-    el.style.cssText = "margin:8px 0 0 0; color:#e53935; font-size:13px; font-weight:500; text-align:center;";
-    el.textContent = msg;
-    submitBtn.before(el);
-  }
+function showError(msg) {
+  const wrap = document.getElementById("login-error-wrap");
+  wrap.innerHTML = "";
+  const el = document.createElement("p");
+  el.style.cssText = "margin:0; color:#e53935; font-size:13px; font-weight:500; text-align:center; white-space:pre-line;";
+  el.textContent = msg;
+  wrap.appendChild(el);
+}
 
-  function removeError() {
-    const el = document.getElementById("login-error");
-    if (el) el.remove();
-  }
-
+function removeError() {
+  const wrap = document.getElementById("login-error-wrap");
+  if (wrap) wrap.innerHTML = "";
+}
   /* ── CSRF ── */
   function getCsrf() {
     const el = document.querySelector('[name=csrfmiddlewaretoken]');
@@ -53,7 +52,6 @@
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = "로그인 중...";
 
     try {
       const res = await fetch("/member/login/", {
@@ -74,20 +72,15 @@
         window.location.href = "/chat/";
       } else {
         if (data.locked) {
-          showError("로그인 실패 횟수 초과로 계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.");
-        } else if (data.fail_count !== undefined) {
-          showError(
-            `이메일 또는 비밀번호가 일치하지 않습니다. 현재 로그인 실패 횟수는 ${data.fail_count}/5회입니다.`
-          );
+          showError("계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.");
         } else {
-          showError(data.error || "이메일 또는 비밀번호가 올바르지 않습니다.");
+          showError("이메일 또는 비밀번호가 올바르지 않습니다.");
         }
       }
     } catch {
       showError("네트워크 오류가 발생했습니다. 다시 시도해 주세요.");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "로그인";
     }
   });
 

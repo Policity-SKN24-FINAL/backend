@@ -28,6 +28,7 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
     summary       = serializers.SerializerMethodField()
     perspectives  = serializers.SerializerMethodField()
     sources       = serializers.SerializerMethodField()
+    is_bookmarked = serializers.SerializerMethodField()
 
     class Meta:
         model  = InfoCard
@@ -44,6 +45,7 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "sources",
+            "is_bookmarked",
         ]
 
     def _parse_json(self, value):
@@ -62,8 +64,29 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
         return self._parse_json(obj.perspectives)
 
     def get_sources(self, obj):
-        raw_datas = RawData.objects.filter(category_id=obj.category_id)
-        return RawDataSerializer(raw_datas, many=True).data
+        """
+        InfoCard.source_urls (JSON 배열) → RawData에서 제목 조회 후 반환.
+        반환 형식: [{"data_title": "...", "source_url": "https://..."}, ...]
+        """
+        urls = self._parse_json(obj.source_urls) or []
+        if not urls:
+            return []
+        raw_datas = RawData.objects.filter(source_url__in=urls).values("data_title", "source_url")
+        url_to_title = {r["source_url"]: r["data_title"] for r in raw_datas}
+        return [
+            {
+                "data_title": url_to_title.get(url, url),  # 제목 없으면 URL 그대로
+                "source_url": url,
+            }
+            for url in urls
+            if url
+        ]
+
+    def get_is_bookmarked(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        return Bookmark.objects.filter(user_id=request.user.pk, card_id=obj.card_id).exists()
 
 
 class BookmarkSerializer(serializers.ModelSerializer):

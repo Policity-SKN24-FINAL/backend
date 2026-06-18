@@ -85,7 +85,7 @@ body {
   position: relative;
   z-index: 10;
 
-  padding: 32px 28px 42px;
+  padding: 32px 28px 120px;
 }
 
 .signup-row {
@@ -109,12 +109,36 @@ body {
   position: absolute;
 
   left: 22px;
-  top: -145px;
+  top: -195px;
 
   z-index: 70;
 }
 
-.signup-logo-link {
+/* 환영 문구 */
+.signup-intro h1 {
+  margin: 0 0 22px;
+  color: #111111;
+  font-size: clamp(36px, 3.2vw, 48px);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+  letter-spacing: -2px;
+}
+
+.signup-intro h1 span {
+  color: var(--color-primary);
+}
+
+/* 설명 문구 */
+.signup-intro p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-relaxed);
+  transform: translateY(-14px);
+}
+
+/* .signup-logo-link {
   display: inline-block;
   text-decoration: none;
   line-height: 0;
@@ -135,7 +159,7 @@ body {
   transform: translate(-44px, -18px);
 
   image-rendering: pixelated;
-}
+} */
 
 /* 환영 문구 */
 .signup-intro h1 {
@@ -234,7 +258,7 @@ body {
   justify-content: center;
   align-items: center;
 
-  transform: translateX(-26px) translateY(46px);
+  transform: translateX(-26px) translateY(100px);
 }
 
 .signup-card {
@@ -332,7 +356,7 @@ body {
 .signup-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .signup-field {
@@ -340,12 +364,14 @@ body {
   grid-template-columns: 96px 1fr;
   align-items: center;
   gap: 12px;
+  padding-bottom: 24px;
+  position: relative;
 }
 
 .signup-field label {
   margin: 0;
   color: var(--text-primary);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-extrabold);
   white-space: nowrap;
 }
@@ -362,7 +388,7 @@ body {
   background: var(--bg-card);
 
   color: var(--text-primary);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-medium);
 
   outline: none;
@@ -401,7 +427,7 @@ body {
   background: var(--color-primary);
   color: var(--text-white);
 
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
 
   cursor: pointer;
@@ -434,7 +460,7 @@ body {
   background: var(--bg-card);
   color: var(--color-primary);
 
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
 
   cursor: default;
@@ -459,7 +485,7 @@ body {
 
 /* 비활성화된 인증코드 input */
 #emailCode:disabled {
-  background: #f8fdfb;
+  background: var(--bg-card);
   color: var(--text-placeholder);
 }
 
@@ -514,7 +540,7 @@ body {
   gap: 6px;
 
   color: var(--text-primary);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
@@ -552,6 +578,7 @@ body {
 
 .signup-interest-block {
   width: 100%;
+  margin-bottom: 24px;
 }
 
 .signup-interest-title {
@@ -639,7 +666,7 @@ body {
 ================================ */
 
 .signup-terms {
-  margin-top: 6px;
+  margin-top: 0px;
   padding: 10px 12px;
 
   border: 2px solid var(--border-color);
@@ -684,7 +711,7 @@ body {
 .signup-submit {
   width: 100%;
   height: 54px;
-  margin-top: 6px;
+  margin-top: 24px;
 
   border: 0;
   border-radius: var(--border-radius-sm);

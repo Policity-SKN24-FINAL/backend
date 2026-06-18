@@ -194,8 +194,8 @@
 
     var sourceLinks = (sources || []).map(function (s) {
       return '<a href="' + s.source_url + '" target="_blank" rel="noopener" '
-        + 'style="color:var(--color-primary);text-decoration:underline;">'
-        + s.data_title + '</a>';
+        + 'style="color:var(--color-primary);text-decoration:underline;word-break:break-all;display:block;">'
+        + s.source_url + '</a>';
     }).join('<br>');
 
     infoList.innerHTML =
@@ -236,7 +236,8 @@
     if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
 
     var chatLink = document.getElementById('chatAboutLink');
-    if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
+    // if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
+    if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
 
 
     // 탭 표시/숨김 제어
@@ -268,6 +269,68 @@
     renderSources(card.sources, card.created_at);
   }
 
+  /* ── JWT에서 user_id 추출 ── */
+  function getUserIdFromToken(token) {
+    try {
+      var payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.user_id || payload.sub || null;
+    } catch (e) { return null; }
+  }
+
+  /* ── 북마크 버튼 초기화 ── */
+  function initBookmarkBtn(cardId, isBookmarked) {
+    var btn = document.getElementById('detailBookmark');
+    if (!btn) return;
+
+    var newBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(newBtn, btn);
+    newBtn._bookmarked = !!isBookmarked;
+
+    function setBookmarked(on) {
+      var icon = newBtn.querySelector('i');
+      if (on) {
+        icon.className = 'bi bi-bookmark-fill';
+        icon.style.color = '#2a9d5c';
+      } else {
+        icon.className = 'bi bi-bookmark';
+        icon.style.color = '';
+      }
+      newBtn._bookmarked = on;
+    }
+
+    setBookmarked(!!isBookmarked);
+
+    newBtn.addEventListener('click', function () {
+      var token = localStorage.getItem('access_token');
+      var userId = token ? getUserIdFromToken(token) : null;
+      if (!userId) return;
+
+      var headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      };
+      var csrfEl = document.cookie.split(';').find(function (c) { return c.trim().startsWith('csrftoken='); });
+      if (csrfEl) headers['X-CSRFToken'] = decodeURIComponent(csrfEl.trim().slice('csrftoken='.length));
+
+      if (!newBtn._bookmarked) {
+        fetch('/cards/api/bookmarks/' + userId + '/', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ user: userId, card: parseInt(cardId, 10) || cardId })
+        })
+          .then(function (res) { if (res.ok || res.status === 409) setBookmarked(true); })
+          .catch(function (err) { console.error('북마크 추가 실패', err); });
+      } else {
+        fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
+          method: 'DELETE',
+          headers: headers
+        })
+          .then(function (res) { if (res.ok || res.status === 404) setBookmarked(false); })
+          .catch(function (err) { console.error('북마크 삭제 실패', err); });
+      }
+    });
+  }
+
   /* ── API 호출 + 패널 열기 ── */
   function openCardPanel(cardId) {
     fetch('/cards/api/' + cardId + '/', {
@@ -284,6 +347,7 @@
       })
       .then(function (card) {
         renderPanel(card);
+        initBookmarkBtn(card.card_id, card.is_bookmarked);
         // detailCol 슬라이드인
         var col = document.getElementById('detailCol');
         if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
@@ -305,10 +369,53 @@
     if (overlay) overlay.classList.remove('open');
   }
 
+  /* ── 썸네일 북마크 토글 (카드 리스트/버스 페이지 공용) ── */
+  function toggleBookmark(cardId, btn) {
+    if (btn._pending) return;  // 중복 요청 방지
+    var token = localStorage.getItem('access_token');
+    var userId = token ? getUserIdFromToken(token) : null;
+    if (!userId) return;
+
+    var isOn = btn.classList.contains('on');
+    btn._pending = true;
+    var headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token
+    };
+    var csrfEl = document.cookie.split(';').find(function (c) { return c.trim().startsWith('csrftoken='); });
+    if (csrfEl) headers['X-CSRFToken'] = decodeURIComponent(csrfEl.trim().slice('csrftoken='.length));
+
+    if (!isOn) {
+      fetch('/cards/api/bookmarks/' + userId + '/', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({ user: userId, card: parseInt(cardId, 10) || cardId })
+      }).then(function (res) {
+        if (res.ok || res.status === 409) {
+          btn.classList.add('on');
+          btn.querySelector('i').className = 'bi bi-bookmark-fill';
+        }
+      }).catch(function (err) { console.error('북마크 추가 실패', err); })
+        .finally(function () { btn._pending = false; });
+    } else {
+      fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
+        method: 'DELETE',
+        headers: headers
+      }).then(function (res) {
+        if (res.ok || res.status === 404) {
+          btn.classList.remove('on');
+          btn.querySelector('i').className = 'bi bi-bookmark';
+        }
+      }).catch(function (err) { console.error('북마크 삭제 실패', err); })
+        .finally(function () { btn._pending = false; });
+    }
+  }
+
   /* ── 전역 공개 ── */
   window.CardPanel = {
     open: openCardPanel,
     close: closeCardPanel,
+    toggleBookmark: toggleBookmark,
   };
 
 })();
