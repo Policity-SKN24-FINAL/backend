@@ -302,7 +302,8 @@ async function startDebate(mode, stance, difficulty) {
     const res  = await fetch('/api/debates/', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json',
-                 'X-CSRFToken': _getCsrf() },
+                 'X-CSRFToken': _getCsrf(),
+                 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') },
       body:    JSON.stringify(body),
     });
     const data = await res.json();
