@@ -675,20 +675,35 @@ function sendMsg() {
         .then(function (res) { return res.json(); })
         .then(function (data) {
             currentSessionId = data.chat_session_id || currentSessionId;
-            var llmError = data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error;
+            var llmError = (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error)
+                || data.error;
             if (llmError === 'profanity_detected') {
-                var foulCount = data.foul_count || 1;
+                var foulCount = data.foul_count + 1;
                 var profanityModal = document.getElementById('profanityModal');
                 document.getElementById('profanityFoulCount').textContent = foulCount;
-                document.getElementById('profanityModalMsg').textContent =
-                    '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
-                profanityModal.style.display = 'flex';
                 if (foulCount >= 3) {
                     document.getElementById('profanityModalConfirm').addEventListener('click', function onKick() {
+                        document.getElementById('profanityModalMsg').textContent =
+                            '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
+                        profanityModal.style.display = 'flex';
+                        document.getElementById('warning_icon').textContent =
+                            '❌';
+                        profanityModal.style.display = 'flex';
                         this.removeEventListener('click', onKick);
-                        alert('서비스 이용 규정 위반으로 인해 서비스 이용이 영구 차단되었습니다.');
+                        // logout the user
                     }, { once: true });
+                } else {
+                    document.getElementById('profanityModalConfirm').addEventListener('click', function onKick() {
+                        document.getElementById('profanityModalMsg').textContent =
+                            '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
+                        profanityModal.style.display = 'flex';
+                        profanityModal.style.display = 'flex';
+                        this.removeEventListener('click', onKick);
+                    }, { once: true });
+
+
                 }
+
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
                 fetchAndRenderChatRecoCards(data.recommendations);

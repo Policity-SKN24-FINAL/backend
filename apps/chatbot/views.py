@@ -502,6 +502,7 @@ class ChatView(APIView):
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
             "daily_life_conversation_count":  daily_life_count,
+            "foul_count":                     user.foul_count,
         }
 
         try:
@@ -538,11 +539,16 @@ class ChatView(APIView):
 
         # Profanity gate — FastAPI returns this instead of a normal response
         if llm_resp.get("error") == "profanity_detected":
+            user.__class__.objects.filter(pk=user.pk).update(
+                foul_count=models.F("foul_count") + 1
+            )
+            user.refresh_from_db(fields=["foul_count"])
             return Response(
                 {
-                    "error":    "profanity_detected",
-                    "reason":   llm_resp.get("reason"),
-                    "censored": llm_resp.get("censored"),
+                    "error":      "profanity_detected",
+                    "reason":     llm_resp.get("reason"),
+                    "censored":   llm_resp.get("censored"),
+                    "foul_count": user.foul_count,
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
@@ -552,6 +558,7 @@ class ChatView(APIView):
         was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
         new_summary:     str       = llm_resp.get("chat_summary", "")
         updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
+        resp_foul_count: int | None = llm_resp.get("foul_count")
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
@@ -634,6 +641,11 @@ class ChatView(APIView):
                     latest_summary_obj.is_memory = 1
                     latest_summary_obj.save(update_fields=["is_memory"])
 
+            # Sync foul_count from LLM response if provided
+            if resp_foul_count is not None:
+                user.__class__.objects.filter(pk=user.pk).update(foul_count=resp_foul_count)
+                user.foul_count = resp_foul_count
+
             # Keep session updated_at fresh
             session.save(update_fields=["updated_at"])
 
@@ -642,6 +654,7 @@ class ChatView(APIView):
             "chat_session_id": session.chat_session_id,
             "chat_msg_id":     msg.chat_msg_id,
             "routing":         routing,
+            "foul_count":      user.foul_count,
         }
 
         if routing in ("daily_life", "card_inquiry"):
