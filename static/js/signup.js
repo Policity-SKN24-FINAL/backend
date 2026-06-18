@@ -223,6 +223,35 @@
     }, 1000);
   }
 
+  /* 3분 유효시간 타이머 */
+  let codeTimerInterval = null;
+  function startCodeTimer() {
+    const infoEl = document.getElementById("email-send-info");
+    if (!infoEl) return;
+    let timeLeft = 180;
+    clearInterval(codeTimerInterval);
+
+    function fmt(s) {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return m + ":" + (sec < 10 ? "0" : "") + sec;
+    }
+
+    infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
+    infoEl.style.color = "var(--color-success)";
+
+    codeTimerInterval = setInterval(function () {
+      timeLeft--;
+      if (timeLeft <= 0) {
+        clearInterval(codeTimerInterval);
+        infoEl.textContent = "인증코드가 만료되었습니다. 다시 발송해 주세요.";
+        infoEl.style.color = "#e53935";
+      } else {
+        infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
+      }
+    }, 1000);
+  }
+
   /* ══════════════════════════════════════════════
      인증코드 입력 → 확인 버튼 활성화
   ══════════════════════════════════════════════ */
