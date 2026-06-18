@@ -44,7 +44,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'apps.cards',
     'apps.users',
-    'apps.chatbots',
+    'apps.chatbot',
     'apps.debates',
 ]
 
@@ -159,8 +159,6 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-LOGIN_REDIRECT_URL = '/test/chatbot/'
 
 from datetime import timedelta
 SIMPLE_JWT = {
