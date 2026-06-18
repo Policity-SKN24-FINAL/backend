@@ -1,6 +1,7 @@
 function getAuthToken() { return localStorage.getItem('access_token') || ''; }
 
-var cardIdParam = new URLSearchParams(window.location.search).get('card_id');
+var cardIdParam = new URLSearchParams(window.location.search).get('card');
+var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
 // ---- text selection → floating copy button ----
 var selCopyBtn = document.getElementById('selCopyBtn');
@@ -417,7 +418,13 @@ function bindRecoItem(r) {
     });
 }
 
-if (!cardIdParam) {
+if (sessionIdParam) {
+    var defaultBotMsgEl = document.getElementById('defaultBotMsg');
+    if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
+    var recoCardEl = document.getElementById('recoCard');
+    if (recoCardEl) recoCardEl.style.display = 'none';
+    loadSessionMessages(sessionIdParam);
+} else if (!cardIdParam) {
     var metaEl = document.getElementById('defaultBotMsgMeta');
     if (metaEl) metaEl.textContent = getTime();
     fetchRecommendations();
