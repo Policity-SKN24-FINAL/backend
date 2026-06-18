@@ -138,9 +138,7 @@
     var bkmk = e.target.closest('.card-bkmk');
     if (!bkmk) return;
     e.stopPropagation();
-    bkmk.classList.toggle('on');
-    bkmk.querySelector('i').className = bkmk.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
-    // TODO: POST /cards/api/bookmarks/<user_id>/
+    CardPanel.toggleBookmark(bkmk.dataset.cardId, bkmk);
   });
 
   /* ── 탭 클릭 ── */
@@ -167,20 +165,39 @@
     });
   }
 
-  /* ── 북마크 토글 (패널) ── */
-  var detailBookmark = document.getElementById('detailBookmark');
-  if (detailBookmark) {
-    detailBookmark.addEventListener('click', function () {
-      this.classList.toggle('on');
-      this.querySelector('i').className = this.classList.contains('on') ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
-    });
-  }
+  /* ── 북마크 토글 (패널) — card_panel.js의 initBookmarkBtn이 처리 ── */
 
   /* ── 채팅하기 버튼 표시 ── */
   var chatAboutLink = document.getElementById('chatAboutLink');
   if (chatAboutLink) chatAboutLink.style.display = '';
 
   render();
+
+  /* ── 페이지 로드 시 북마크 상태 반영 ── */
+  (function initBookmarkStates() {
+    var token  = localStorage.getItem('access_token');
+    if (!token) return;
+    var payload = null;
+    try { payload = JSON.parse(atob(token.split('.')[1])); } catch (e) { return; }
+    var userId = payload && (payload.user_id || payload.sub);
+    if (!userId) return;
+
+    fetch('/cards/api/bookmarks/' + userId + '/', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(function (res) { return res.ok ? res.json() : []; })
+    .then(function (bookmarks) {
+      var bookmarkedIds = bookmarks.map(function (b) { return String(b.card); });
+      document.querySelectorAll('.card-bkmk').forEach(function (btn) {
+        if (bookmarkedIds.includes(btn.dataset.cardId)) {
+          btn.classList.add('on');
+          btn.querySelector('i').className = 'bi bi-bookmark-fill';
+        }
+      });
+    })
+    .catch(function () {});
+  })();
+
 })();
 </script>
 {% endblock %}

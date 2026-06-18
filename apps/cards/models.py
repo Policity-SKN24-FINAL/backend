@@ -80,6 +80,7 @@ class InfoCard(models.Model):
     core_content  = models.TextField(verbose_name="핵심 내용")
     perspectives  = models.TextField(verbose_name="다양한 입장")
     debate_topic  = models.TextField(null=True, blank=True, verbose_name="토론 주제 (뉴스 카드 전용)")
+    source_urls = models.TextField(default="[]", blank=False, verbose_name="출처 URL 목록")
     created_at    = models.DateTimeField(auto_now_add=True, verbose_name="발행 일시")
     updated_at    = models.DateTimeField(auto_now=True, verbose_name="갱신 일시")
 

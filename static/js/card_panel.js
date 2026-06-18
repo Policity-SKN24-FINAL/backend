@@ -194,8 +194,8 @@
 
     var sourceLinks = (sources || []).map(function (s) {
       return '<a href="' + s.source_url + '" target="_blank" rel="noopener" '
-        + 'style="color:var(--color-primary);text-decoration:underline;">'
-        + s.data_title + '</a>';
+        + 'style="color:var(--color-primary);text-decoration:underline;word-break:break-all;display:block;">'
+        + s.source_url + '</a>';
     }).join('<br>');
 
     infoList.innerHTML =
@@ -315,7 +315,7 @@
         fetch('/cards/api/bookmarks/' + userId + '/', {
           method: 'POST',
           headers: headers,
-          body: JSON.stringify({ user: userId, card: cardId })
+          body: JSON.stringify({ user: userId, card: parseInt(cardId, 10) || cardId })
         })
           .then(function (res) { if (res.ok || res.status === 409) setBookmarked(true); })
           .catch(function (err) { console.error('북마크 추가 실패', err); });
@@ -368,10 +368,53 @@
     if (overlay) overlay.classList.remove('open');
   }
 
+  /* ── 썸네일 북마크 토글 (카드 리스트/버스 페이지 공용) ── */
+  function toggleBookmark(cardId, btn) {
+    if (btn._pending) return;  // 중복 요청 방지
+    var token  = localStorage.getItem('access_token');
+    var userId = token ? getUserIdFromToken(token) : null;
+    if (!userId) return;
+
+    var isOn = btn.classList.contains('on');
+    btn._pending = true;
+    var headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token
+    };
+    var csrfEl = document.cookie.split(';').find(function (c) { return c.trim().startsWith('csrftoken='); });
+    if (csrfEl) headers['X-CSRFToken'] = decodeURIComponent(csrfEl.trim().slice('csrftoken='.length));
+
+    if (!isOn) {
+      fetch('/cards/api/bookmarks/' + userId + '/', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({ user: userId, card: parseInt(cardId, 10) || cardId })
+      }).then(function (res) {
+        if (res.ok || res.status === 409) {
+          btn.classList.add('on');
+          btn.querySelector('i').className = 'bi bi-bookmark-fill';
+        }
+      }).catch(function (err) { console.error('북마크 추가 실패', err); })
+      .finally(function () { btn._pending = false; });
+    } else {
+      fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
+        method: 'DELETE',
+        headers: headers
+      }).then(function (res) {
+        if (res.ok || res.status === 404) {
+          btn.classList.remove('on');
+          btn.querySelector('i').className = 'bi bi-bookmark';
+        }
+      }).catch(function (err) { console.error('북마크 삭제 실패', err); })
+      .finally(function () { btn._pending = false; });
+    }
+  }
+
   /* ── 전역 공개 ── */
   window.CardPanel = {
     open: openCardPanel,
     close: closeCardPanel,
+    toggleBookmark: toggleBookmark,
   };
 
 })();
