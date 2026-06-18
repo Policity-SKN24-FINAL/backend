@@ -116,11 +116,11 @@
     if (!header) return;
     header.querySelectorAll('.main-nav .nav-link').forEach(l => l.classList.remove('active'));
 
-    if (path.startsWith('/chat'))    header.querySelector('.nav-recommend')?.classList.add('active');
+    if (path.startsWith('/chat'))         header.querySelector('.nav-recommend')?.classList.add('active');
+    else if (path.startsWith('/cards/bus') || path.startsWith('/bus')) header.querySelector('.nav-tour')?.classList.add('active');
     else if (path.startsWith('/mypage'))  header.querySelector('.nav-mypage')?.classList.add('active');
     else if (path.startsWith('/history')) header.querySelector('.nav-history')?.classList.add('active');
     else if (path.startsWith('/cards'))   header.querySelector('.nav-policy')?.classList.add('active');
-    else if (path.startsWith('/bus'))     header.querySelector('.nav-tour')?.classList.add('active');
   }
 
   setActive('header-guest');
