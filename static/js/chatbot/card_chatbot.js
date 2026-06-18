@@ -679,8 +679,9 @@ function sendMsg() {
             if (llmError === 'profanity_detected') {
                 var foulCount = data.foul_count || 1;
                 var profanityModal = document.getElementById('profanityModal');
+                document.getElementById('profanityFoulCount').textContent = foulCount;
                 document.getElementById('profanityModalMsg').textContent =
-                    '[경고 ' + foulCount + '/3] 욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
+                    '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
                 profanityModal.style.display = 'flex';
                 if (foulCount >= 3) {
                     document.getElementById('profanityModalConfirm').addEventListener('click', function onKick() {
