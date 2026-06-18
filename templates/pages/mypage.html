@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block content %}
+<style>
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; }
+</style>
 <!-- ===== scenery ===== -->
 <div class="scenery"><div class="sky-clouds"></div></div>
 
@@ -40,7 +44,7 @@
             </div>
 
             <div class="name-edit" id="nameEdit">
-              <span id="displayName" class="name-text" title="클릭하여 닉네임 수정">도화</span>
+              <span id="displayName" class="name-text" title="클릭하여 닉네임 수정"></span>
               <input class="name-input d-none" type="text" maxlength="12" value="정책 탐험가" aria-label="닉네임 수정">
               <button class="name-pencil" type="button" aria-label="닉네임 수정"><i class="bi bi-pencil"></i></button>
               <span class="name-err"></span>
@@ -50,12 +54,12 @@
               <button type="button" class="active" data-gender="male"><i class="bi bi-gender-male"></i>남성</button>
               <button type="button" data-gender="female"><i class="bi bi-gender-female"></i>여성</button>
             </div>
-            <div class="tag mt-3"><i class="bi bi-calendar-check"></i>회원 가입일 2026.06.06</div>
+            <div class="tag mt-3"><i class="bi bi-calendar-check"></i>회원 가입일</div>
 
             <div class="d-grid gap-3 mt-4" style="width:100%;max-width:380px;">
               <div class="form-row-card" data-field="email">
                 <span class="lbl">이메일</span>
-                <span class="val">policy.explorer@policity.kr</span>
+                <span class="val"></span>
               </div>
             </div>
           </div>
@@ -244,7 +248,7 @@
                 <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
                 <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
                 <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
-                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);">생활복지 1</button>
+                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);"><img class="ni" src="{% static 'assets/welfare.png' %}" alt="">생활복지 <span class="cnt">0</span></button>
               </div>
               <div class="cluster-cap" id="clusterCap"><span class="cap-empty"><i class="bi bi-hand-index"></i> 분야를 누르면 담긴 카드 제목이 여기에 표시돼요.</span></div>
             </div>
@@ -255,6 +259,28 @@
     </div>
   </div>
 </main>
+
+
+<!-- ===== 삭제 확인 모달 ===== -->
+<div id="deleteModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;text-align:center;">
+    <div style="font-size:28px;margin-bottom:10px;">🗑️</div>
+    <div id="deleteModalTitle" style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;"></div>
+    <div id="deleteModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
+    <div style="display:flex;gap:10px;">
+      <button id="deleteModalCancel" style="flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;">취소</button>
+      <button id="deleteModalConfirm" style="flex:1;padding:10px;border:none;border-radius:var(--border-radius-md);background:#d94f4f;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;">삭제</button>
+    </div>
+  </div>
+</div>
+<!-- ===== 알림 모달 ===== -->
+<div id="alertModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:var(--border-radius-lg);padding:28px 28px 22px;max-width:320px;width:90%;text-align:center;">
+    <div id="alertModalTitle" style="font-weight:800;font-size:var(--font-size-lg);color:var(--text-primary);margin-bottom:8px;"></div>
+    <div id="alertModalMsg" style="font-size:var(--font-size-md);color:var(--text-secondary);margin-bottom:22px;line-height:1.6;"></div>
+    <button id="alertModalOk" style="width:100%;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;">확인</button>
+  </div>
+</div>
 
 <!-- ===== ground scene ===== -->
 <div class="ground">
@@ -454,13 +480,40 @@
       if (res.status === 401) { window.location.href = '/login/'; return; }
       return res.json();
     })
-    .then(function(data) {
-      if (!data) return;
-      allBookmarks.policy = data.filter(function(b) { return b.card.type === 'policy'; });
-      allBookmarks.news   = data.filter(function(b) { return b.card.type === 'news'; });
-      renderGrid('policy');
-      renderGrid('news');
-      updateCluster();
+    .then(function(bookmarks) {
+      if (!bookmarks || !bookmarks.length) {
+        allBookmarks.policy = [];
+        allBookmarks.news = [];
+        renderGrid('policy');
+        renderGrid('news');
+        updateCluster();
+        return;
+      }
+      // card가 ID만 올 경우 bulk API로 카드 정보 가져오기
+      var firstCard = bookmarks[0].card;
+      if (typeof firstCard === 'number' || typeof firstCard === 'string') {
+        var ids = bookmarks.map(function(b) { return b.card; }).join(',');
+        fetch('/cards/api/bulk/?ids=' + ids, {
+          headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(cards) {
+          var cardMap = {};
+          cards.forEach(function(c) { cardMap[c.card_id] = c; });
+          bookmarks.forEach(function(b) { b.card = cardMap[b.card] || b.card; });
+          allBookmarks.policy = bookmarks.filter(function(b) { return b.card && b.card.type === 'policy'; });
+          allBookmarks.news   = bookmarks.filter(function(b) { return b.card && b.card.type === 'news'; });
+          renderGrid('policy');
+          renderGrid('news');
+          updateCluster();
+        });
+      } else {
+        allBookmarks.policy = bookmarks.filter(function(b) { return b.card.type === 'policy'; });
+        allBookmarks.news   = bookmarks.filter(function(b) { return b.card.type === 'news'; });
+        renderGrid('policy');
+        renderGrid('news');
+        updateCluster();
+      }
     })
     .catch(function(e) { console.error('북마크 로드 실패', e); });
   }
@@ -658,22 +711,23 @@
     // 삭제 — API 호출
     delBtn.addEventListener('click', function () {
       var checked = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked');
-      if (!checked.length) { alert('삭제할 카드를 선택해주세요.'); return; }
-      if (!confirm(checked.length + '개의 북마크를 삭제하시겠습니까?')) return;
-
+      if (!checked.length) { showAlertModal('북마크 삭제', '삭제할 카드를 선택해주세요.'); return; }
       var items = Array.prototype.map.call(checked, function(c) { return c.closest('.bm-item'); });
-      var deletePromises = items.map(function(item) {
-        var cardId = item.dataset.cardId;
-        return fetch('/cards/bookmarks/' + USER_ID + '/cards/' + cardId + '/', {
-          method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+      showDeleteModal('북마크 삭제', checked.length + '개의 북마크를 삭제하시겠습니까?', function() {
+        var token = localStorage.getItem('access_token');
+        var userId = token ? getUserIdFromToken(token) : null;
+        var deletePromises = items.map(function(item) {
+          var cardId = item.dataset.cardId;
+          return fetch('/cards/api/bookmarks/' + userId + '/cards/' + cardId + '/', {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
         });
+        Promise.all(deletePromises).then(function() {
+          setMode(false);
+          loadBookmarks();
+        }).catch(function(e) { console.error('삭제 실패', e); });
       });
-
-      Promise.all(deletePromises).then(function() {
-        setMode(false);
-        loadBookmarks(); // 목록 새로고침
-      }).catch(function(e) { console.error('삭제 실패', e); });
     });
   })();
 
@@ -757,7 +811,7 @@
     // 1. 관심사 체크
     var selectedChips = document.querySelectorAll('.kw-chip.on');
     if (!selectedChips.length) {
-      alert('관심사를 최소 1개 이상 선택해주세요.');
+      showAlertModal('관심사 선택', '관심사를 최소 1개 이상 선택해주세요.');
       return;
     }
 
@@ -862,13 +916,15 @@
     Promise.all([profilePromise, pwPromise, interestPromise])
       .then(function() {
         localStorage.setItem('policity_nickname', nickname);
+        localStorage.setItem('nickname', nickname);
         localStorage.setItem('policity_gender', activeGender ? activeGender.dataset.gender : 'male');
-        alert('변경사항이 저장되었습니다.');
-        window.location.href = '/chat/';
+        var headerNick = document.getElementById('header-nickname');
+        if (headerNick) headerNick.textContent = nickname + '님';
+        showAlertModal('변경사항 저장', '변경사항이 저장되었습니다.');
       })
       .catch(function(e) {
         if (e.message !== 'pw_error') {
-          alert('저장 중 오류가 발생했습니다. 다시 시도해주세요.');
+          showAlertModal('오류', '저장 중 오류가 발생했습니다. 다시 시도해주세요.');
         }
       });
   });
@@ -882,14 +938,15 @@
     var pw        = pwInput ? pwInput.value.trim() : '';
 
     if (!pw) {
-      alert('현재 비밀번호를 입력해주세요.');
+      showAlertModal('본인 확인', '현재 비밀번호를 입력해주세요.');
       return;
     }
     if (!agreeChk || !agreeChk.checked) {
-      alert('탈퇴 동의 체크박스를 선택해주세요.');
+      showAlertModal('탈퇴 확인', '탈퇴 동의 체크박스를 선택해주세요.');
       return;
     }
 
+    showDeleteModal('계정 탈퇴', '정말 탈퇴하시겠습니까?', function() {
     fetch('/member/' + USER_ID + '/withdraw/', {
       method: 'POST',
       headers: {
@@ -901,14 +958,36 @@
     .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
     .then(function(r) {
       if (!r.ok) {
-        alert(r.data.detail || '비밀번호가 일치하지 않습니다.');
+        showAlertModal('오류', r.data.detail || '비밀번호가 일치하지 않습니다.');
         return;
       }
       localStorage.clear();
       window.location.href = '/';
     })
     .catch(function(e) { console.error('탈퇴 실패', e); });
+    }); // showDeleteModal
   });
+
+
+  function showDeleteModal(title, msg, onConfirm) {
+    var modal = document.getElementById('deleteModal');
+    document.getElementById('deleteModalTitle').textContent = title;
+    document.getElementById('deleteModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() { modal.style.display = 'none'; document.getElementById('deleteModalConfirm').onclick = null; document.getElementById('deleteModalCancel').onclick = null; }
+    document.getElementById('deleteModalConfirm').onclick = function() { cleanup(); onConfirm(); };
+    document.getElementById('deleteModalCancel').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
+  function showAlertModal(title, msg, onOk) {
+    var modal = document.getElementById('alertModal');
+    document.getElementById('alertModalTitle').textContent = title;
+    document.getElementById('alertModalMsg').textContent = msg;
+    modal.style.display = 'flex';
+    function cleanup() { modal.style.display = 'none'; document.getElementById('alertModalOk').onclick = null; if (onOk) onOk(); }
+    document.getElementById('alertModalOk').onclick = cleanup;
+    modal.onclick = function(e) { if (e.target === modal) cleanup(); };
+  }
 
   // 페이지 진입 시 프로필 로드
   loadProfile();

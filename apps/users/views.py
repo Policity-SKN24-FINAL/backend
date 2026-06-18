@@ -192,7 +192,9 @@ class BookmarkListCreateView(generics.ListCreateAPIView):
     serializer_class = BookmarkSerializer
 
     def get_queryset(self):
-        return Bookmark.objects.filter(user_id=self.kwargs["user_id"])
+        return Bookmark.objects.filter(
+            user_id=self.kwargs["user_id"]
+        ).select_related("card__category")
 
     def create(self, request, *args, **kwargs):
         try:
