@@ -271,10 +271,28 @@ updateLayout();
 var isNewChat = false;
 
 document.getElementById('newChatBtn').addEventListener('click', function () {
-    // strip query parameters 
+    // strip query parameters
     window.history.replaceState({}, document.title, window.location.pathname);
+    cardIdParam = null;
     document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
-    document.getElementById('chatBody').innerHTML = '';
+
+    var body = document.getElementById('chatBody');
+    body.innerHTML = '';
+
+    // Restore the initial greeting message exactly as it appears on fresh page load
+    var defaultMsg = document.createElement('div');
+    defaultMsg.className = 'msg bot';
+    defaultMsg.id = 'defaultBotMsg';
+    defaultMsg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+        '</div>' +
+        '<div class="end">' +
+        '<div class="bubble"></div>' +
+        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
+        '</div>';
+    body.appendChild(defaultMsg);
+
     currentSessionId = null;
     isNewChat = true;
     fetchRecommendations();
@@ -302,7 +320,8 @@ function ensureRecoCard() {
 var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var selectedRecoCardId = null;
-var recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
+// var recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
+var recoMessage = '';
 
 function renderRecoItems(cards) {
     console.log("renderRecoItems cards-", cards)
@@ -350,7 +369,12 @@ function fetchRecommendations() {
                 recoMessage = data.message;
                 var msgEl = document.querySelector('#defaultBotMsg .bubble');
                 if (msgEl) msgEl.textContent = data.message;
+            } else {
+                recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊'
+                var msgEl = document.querySelector('#defaultBotMsg .bubble');
+                if (msgEl) msgEl.textContent = data.message;
             }
+
             renderRecoItems(data.cards || []);
         })
         .catch(function (err) {
