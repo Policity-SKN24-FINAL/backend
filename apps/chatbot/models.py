@@ -1,4 +1,4 @@
-# apps/chatbots/models.py
+# apps/chatbot/models.py
 
 from django.db import models
 from apps.users.models import User

@@ -81,7 +81,7 @@ document.getElementById('deleteModalConfirm').addEventListener('click', function
         if (item) item.remove();
         return;
     }
-    fetch('/api/chatbots/history/' + sessionId + '/', {
+    fetch('/api/chatbot/history/' + sessionId + '/', {
         method: 'DELETE',
         headers: {
             'X-CSRFToken': getCsrfToken(),
@@ -150,7 +150,7 @@ function renderHistoryList(sessions) {
 }
 
 function fetchHistoryList() {
-    fetch('/api/chatbots/history/', {
+    fetch('/api/chatbot/history/', {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
@@ -174,7 +174,7 @@ function renderHistoryCardItems(card) {
 }
 
 function loadSessionMessages(sessionId) {
-    fetch('/api/chatbots/history/' + sessionId + '/', {
+    fetch('/api//history/' + sessionId + '/', {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
@@ -352,7 +352,7 @@ function renderRecoItems(cards) {
 
 function fetchRecommendations() {
     // TODO: replace dummy request body once real session data is wired up
-    fetch('/api/chatbots/recommendations/', {
+    fetch('/api/chatbot/recommendations/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -433,7 +433,7 @@ function bindRecoItem(r) {
 
         var chatMsgCardId = r.getAttribute('data-chat-msg-card-id');
         if (chatMsgCardId) {
-            fetch('/api/chatbots/cards/' + chatMsgCardId + '/select/', {
+            fetch('/api/chatbot/cards/' + chatMsgCardId + '/select/', {
                 method: 'PATCH',
                 headers: {
                     'X-CSRFToken': getCsrfToken(),
@@ -663,7 +663,7 @@ function sendMsg() {
         selectedRecoCardId = null;
     }
 
-    fetch('/api/chatbots/chat/', {
+    fetch('/api/chatbot/chat/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
