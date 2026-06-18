@@ -310,7 +310,7 @@ body {
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .login-input-wrap {
@@ -382,7 +382,7 @@ body {
 .login-submit {
   width: 100%;
   height: 54px;
-  margin-top: 6px;
+  margin-top: -10px;
 
   border: 0;
   border-radius: var(--border-radius-sm);
@@ -544,4 +544,20 @@ body {
   .login-title .spark {
     font-size: 16px;
   }
+}
+
+.login-error-area {
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -6px;
+  margin-bottom: 6px;
+}
+
+.login-warn {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
 }

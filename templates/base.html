@@ -21,7 +21,7 @@
 
 <script>
   (function () {
-    var PUBLIC = ['/', '/login/', '/signup/', '/terms/', '/privacy/'];
+    var PUBLIC = ['/', '/login/', '/signup/', '/terms/', '/privacy/', '/password/'];
     var path = window.location.pathname;
     if (PUBLIC.some(function(p){ return path === p || (p !== '/' && path.startsWith(p)); })) return;
     if (!localStorage.getItem('access_token')) {
