@@ -1,50 +1,45 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
 from django.urls import path, include
-from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
+from django.views.generic import TemplateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from rest_framework_simplejwt.tokens import RefreshToken
+from apps.cards.views import bus_detail_view
 
-@login_required
-def chatbot_test(request):
-    token = RefreshToken.for_user(request.user)
-    return render(request, "chatbot_test.html", {"jwt_access": str(token.access_token)})
-
+def page(tpl):
+    return TemplateView.as_view(template_name=tpl)
 
 urlpatterns = [
-    path("admin/",                  admin.site.urls),
-
-    path('cards/', include('apps.cards.urls')),
-
-    path("api/debates/", include("apps.debates.urls")),
-
-    # Test UI
-    path("test/chatbot/",           chatbot_test, name="chatbot-test"),
+    path("admin/", admin.site.urls),
 
 
-    path('api/token/',         TokenObtainPairView.as_view(), name='token_obtain'),
-    path('api/token/refresh/', TokenRefreshView.as_view(),    name='token_refresh'),
+    # Pages — defined before API includes to avoid prefix conflicts
+    path("",                    page("pages/landing.html"),          name="landing"),
+    path("login/",              page("pages/login.html"),            name="page-login"),
+    path("signup/",             page("pages/signup.html"),           name="page-signup"),
+    path("terms/",              page("pages/terms.html"),            name="page-terms"),
+    path("privacy/",            page("pages/privacy.html"),          name="page-privacy"),
+    path("cards/news/",         page("pages/card_list.html"),        name="page-news-card"),
+    path("cards/policy/",       page("pages/card_list.html"),      name="page-policy-card"),
+    path("bus/stop/",           page("pages/bus_stop.html"),         name="page-bus-stop"),
+    path("bus/detail/",         bus_detail_view,       name="page-bus-detail"),
+    path("debate/",             page("pages/debate.html"),           name="page-debate"),
+    path("debate/test-female/", page("pages/debate_female.html"),    name="page-debate-female"),
+    path("history/",            page("pages/history.html"),          name="page-history"),
+    path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
+    path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
+    path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
+    path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
+    path("chat/",              page("chatbot/card_chatbot.html"),   name="page-chatbot"),
+    path("password/find/",  page("pages/password_find.html"),  name="page-password-find"),
+    path("password/reset/", page("pages/password_reset.html"), name="page-password-reset"),
 
-    # Auth views (login/logout)
+    # ── API routes ────────────────────────────────────────────────────────────
+    path("cards/",          include("apps.cards.urls")),
+    path("api/debates/",    include("apps.debates.urls")),
+    path("member/",         include("apps.users.urls")),
+    path("api/chatbots/",   include("apps.chatbots.urls")),
+    path("api/token/",         TokenObtainPairView.as_view(), name="token_obtain"),
+    path("api/token/refresh/", TokenRefreshView.as_view(),    name="token_refresh"),
+
+    # Django built-in auth (admin login, password reset, etc.)
     path("accounts/", include("django.contrib.auth.urls")),
-
-    # App APIs
-    path("api/users/",              include("apps.users.urls")),
-    path("api/chatbots/",           include("apps.chatbots.urls")),
 ]

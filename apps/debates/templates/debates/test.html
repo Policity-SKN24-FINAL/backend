@@ -70,6 +70,19 @@
 
   /* 경고 */
   .warning-toast { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #856404; }
+
+  /* 성능 메트릭 */
+  .msg-metrics { margin-top: 7px; font-size: 11px; color: #888; border-top: 1px solid rgba(0,0,0,0.08); padding-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .metric-item { display: flex; align-items: center; gap: 4px; }
+  .score-badges { display: inline-flex; gap: 4px; }
+  .score-badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 700; line-height: 1.4; }
+  .score-good { background: #d4edda; color: #155724; }  /* ≥ 0.6 */
+  .score-warn { background: #fff3cd; color: #856404; }  /* 0.4 ~ 0.6 */
+  .score-bad  { background: #f8d7da; color: #721c24; }  /* < 0.4 */
+
+  /* 초기 로딩 정보 카드 */
+  .loading-info-card { background: #e8f4fd; border: 1px solid #b3d9f5; border-radius: 8px; padding: 10px 16px; font-size: 12px; color: #1a6496; text-align: center; align-self: center; max-width: 90%; }
+  .loading-info-card strong { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -83,6 +96,7 @@
   <!-- 설정 패널 -->
   <div class="setup-panel">
     <h2>토론 설정</h2>
+
     <div class="form-group">
       <label>카드 ID</label>
       <input type="number" id="card-id" value="1" min="1">
@@ -150,6 +164,11 @@ let currentMode = 'ai_vs_ai';
 let userStance = 'pro';
 let waitType = null;
 
+// ── 타이밍 추적 ────────────────────────────────────────────────────────────
+let debateStartTime   = null;   // 토론 시작 버튼 클릭 시각 (ms)
+let generationStartMs = null;   // 첫 generation_start 이벤트 수신 시각
+let firstAiMsgShown   = false;  // 최초 AI 메시지 표시 여부
+
 // 모드 변경 시 user-stance 토글
 document.getElementById('mode').addEventListener('change', (e) => {
   currentMode = e.target.value;
@@ -171,6 +190,11 @@ async function startDebate() {
   document.getElementById('start-btn').disabled = true;
   document.getElementById('messages').innerHTML = '';
   setStatus(true, '토론 세션 생성 중...');
+
+  // 타이밍 리셋
+  debateStartTime   = Date.now();
+  generationStartMs = null;
+  firstAiMsgShown   = false;
 
   const body = { card_id: cardId, user_id: userId, mode, difficulty };
   if (mode === 'ai_vs_user') body.user_stance = userStance;
@@ -219,7 +243,24 @@ function startStream() {
 
 function handleEvent(data) {
   switch(data.type) {
+    case 'generation_start':
+      // 첫 generation_start만 기록 (초기 로딩 = 여기까지의 시간)
+      if (!generationStartMs) {
+        generationStartMs = Date.now();
+      }
+      break;
+
     case 'message':
+      // 첫 AI 발언 직전에 초기 로딩 시간 카드 삽입
+      if (!firstAiMsgShown && data.participant !== 'user' && debateStartTime && generationStartMs) {
+        const initLoadSec = ((generationStartMs - debateStartTime) / 1000).toFixed(1);
+        const card = document.createElement('div');
+        card.className = 'loading-info-card';
+        card.innerHTML = `🚀 초기 로딩 시간: <strong>${initLoadSec}s</strong>
+          <span style="margin-left:8px; color:#888; font-size:11px;">(세션 생성 + 그래프 초기화)</span>`;
+        document.getElementById('messages').appendChild(card);
+        firstAiMsgShown = true;
+      }
       addMessage(data);
       break;
 
@@ -282,6 +323,37 @@ function addMessage(data) {
     html += `</div>`;
   }
 
+  // ── 성능 메트릭 (AI 발언만) ───────────────────────────────────────────
+  if (data.participant !== 'user' && data.participant !== 'system') {
+    const metrics = [];
+
+    // 응답시간
+    const rtMs = data.response_time_ms || 0;
+    if (rtMs > 0) {
+      const rtSec = (rtMs / 1000).toFixed(1);
+      const rtColor = rtMs <= 10000 ? '#155724' : '#721c24';
+      metrics.push(`<span class="metric-item">⏱ 응답시간: <strong style="color:${rtColor}">${rtSec}s</strong></span>`);
+    }
+
+    // RAG 코사인 유사도 점수
+    if (data.sources && data.sources.length > 0) {
+      const scores = data.sources
+        .map(s => s.score)
+        .filter(sc => sc != null && sc !== undefined);
+      if (scores.length > 0) {
+        const badgeHtml = scores.slice(0, 5).map(sc => {
+          const cls = sc >= 0.6 ? 'score-good' : (sc >= 0.4 ? 'score-warn' : 'score-bad');
+          return `<span class="score-badge ${cls}">${sc.toFixed(3)}</span>`;
+        }).join('');
+        metrics.push(`<span class="metric-item">🔍 유사도: <span class="score-badges">${badgeHtml}</span></span>`);
+      }
+    }
+
+    if (metrics.length > 0) {
+      html += `<div class="msg-metrics">${metrics.join('')}</div>`;
+    }
+  }
+
   div.innerHTML = html;
   document.getElementById('messages').appendChild(div);
   div.scrollIntoView({ behavior: 'smooth' });
@@ -309,10 +381,18 @@ function addSummary(data) {
       <div class="summary-section">
         <h4>✅ 찬성 핵심 주장</h4>
         <ul>${(p.key_arguments||[]).map(a=>`<li>${a}</li>`).join('')}</ul>
+        ${(p.key_evidence||[]).length ? `<h4 style="margin-top:8px">📎 주요 근거</h4>
+        <ul>${p.key_evidence.map(a=>`<li>${a}</li>`).join('')}</ul>` : ''}
+        ${(p.key_rebuttals||[]).length ? `<h4 style="margin-top:8px">↩ 주요 반박</h4>
+        <ul>${p.key_rebuttals.map(a=>`<li>${a}</li>`).join('')}</ul>` : ''}
       </div>
       <div class="summary-section">
         <h4>❌ 반대 핵심 주장</h4>
         <ul>${(c.key_arguments||[]).map(a=>`<li>${a}</li>`).join('')}</ul>
+        ${(c.key_evidence||[]).length ? `<h4 style="margin-top:8px">📎 주요 근거</h4>
+        <ul>${c.key_evidence.map(a=>`<li>${a}</li>`).join('')}</ul>` : ''}
+        ${(c.key_rebuttals||[]).length ? `<h4 style="margin-top:8px">↩ 주요 반박</h4>
+        <ul>${c.key_rebuttals.map(a=>`<li>${a}</li>`).join('')}</ul>` : ''}
       </div>
     </div>`;
 
@@ -360,7 +440,14 @@ function showControls(data) {
   const extraBtn = document.createElement('button');
   extraBtn.className = 'action-btn';
   extraBtn.textContent = '추가 토론';
-  extraBtn.onclick = () => sendAction('extra');
+  if (data.extra_available === false) {
+    extraBtn.disabled = true;
+    extraBtn.title = '추가 토론은 라운드당 최대 2회까지 가능합니다';
+    extraBtn.style.opacity = '0.4';
+    extraBtn.style.cursor = 'not-allowed';
+  } else {
+    extraBtn.onclick = () => sendAction('extra');
+  }
   btns.appendChild(extraBtn);
 
   if (currentMode === 'ai_vs_ai') {

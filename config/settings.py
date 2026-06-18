@@ -28,7 +28,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 DEBUG = os.getenv("DEBUG", "False") == "True"
 # ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS")
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["3.37.200.246", "localhost", "127.0.0.1"]
 
 # Application definition
 
@@ -48,16 +48,26 @@ INSTALLED_APPS = [
     'apps.debates',
 ]
 
+# REST_FRAMEWORK = {
+#     # 'DEFAULT_AUTHENTICATION_CLASSES': [
+#     #     'rest_framework.authentication.TokenAuthentication',
+#     #     'rest_framework.authentication.SessionAuthentication',
+#     # ],
+#     'DEFAULT_AUTHENTICATION_CLASSES': [
+#     'rest_framework_simplejwt.authentication.JWTAuthentication',
+#     ],
+#     'DEFAULT_PERMISSION_CLASSES': [
+#     'rest_framework.permissions.IsAuthenticated',
+#     ],
+# }
+
 REST_FRAMEWORK = {
-    # 'DEFAULT_AUTHENTICATION_CLASSES': [
-    #     'rest_framework.authentication.TokenAuthentication',
-    #     'rest_framework.authentication.SessionAuthentication',
-    # ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
-    'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.users.authentication.CustomJWTAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-    'rest_framework.permissions.IsAuthenticated',
+        'rest_framework.permissions.IsAuthenticated',
     ],
 }
 
@@ -107,7 +117,7 @@ DATABASES = {
         "PORT": os.getenv("DB_PORT"),
         "OPTIONS": {
             "charset": "utf8mb4",
-            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'", 
+            "init_command": "SET sql_mode='STRICT_TRANS_TABLES', time_zone='+00:00'",
         },
         "CONN_MAX_AGE": 60,  
     }
@@ -145,7 +155,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_URL = 'static/'
-
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+]
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_REDIRECT_URL = '/test/chatbot/'
@@ -155,3 +167,35 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME":  timedelta(days=1),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
+
+
+# ──────────────────────────────────────────────
+#  캐시 설정 (인증코드 저장용)
+#  기본값은 로컬 메모리 캐시 — 개발 환경에서 바로 사용 가능
+#  운영 환경에서는 Redis 권장:
+#
+#  pip install django-redis
+#
+#  CACHES = {
+#      "default": {
+#          "BACKEND": "django_redis.cache.RedisCache",
+#          "LOCATION": os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1"),
+#          "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+#      }
+#  }
+# ──────────────────────────────────────────────
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    }
+}
+
+EMAIL_BACKEND       = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST          = os.getenv("EMAIL_HOST", "smtp.naver.com")
+EMAIL_PORT          = int(os.getenv("EMAIL_PORT", 465))
+EMAIL_USE_TLS       = os.getenv("EMAIL_USE_TLS", "False") == "True"
+EMAIL_USE_SSL       = os.getenv("EMAIL_USE_SSL", "True") == "True"
+EMAIL_HOST_USER     = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL  = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)

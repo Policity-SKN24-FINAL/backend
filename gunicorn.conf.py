@@ -18,6 +18,6 @@ loglevel    = "info"
 access_log_format = '%(h)s "%(r)s" %(s)s %(b)s %(M)sms'
 
 # 프로세스
-preload_app = True           # 워커 fork 전에 앱 로드 (메모리 절약)
+preload_app = False          # UvicornWorker와 함께 쓸 때 fork 후 이벤트루프 꼬임 방지
 max_requests        = 1000   # 메모리 누수 방지용 워커 재시작
 max_requests_jitter = 100

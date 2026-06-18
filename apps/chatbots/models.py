@@ -35,7 +35,7 @@ class ChatSummary(models.Model):
 
     chat_summary_id = models.AutoField(primary_key=True, db_column="chat_summary_id")
     chat_summary    = models.TextField(verbose_name="대화 요약")
-    state           = models.SmallIntegerField(verbose_name="사용 상태 (0=사용중, 1=미사용)")
+    is_memory       = models.SmallIntegerField(verbose_name="사용 상태 (0=사용중, 1=미사용)")
     created_at      = models.DateTimeField(auto_now_add=True, verbose_name="요약 생성 일시")
     chat_session    = models.ForeignKey(
         ChatSession,

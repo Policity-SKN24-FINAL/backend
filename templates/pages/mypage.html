@@ -1,0 +1,916 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<!-- ===== scenery ===== -->
+<div class="scenery"><div class="sky-clouds"></div></div>
+
+<!-- ===== page ===== -->
+<main class="page-wrap">
+  <div class="row g-4">
+
+    <!-- sidebar -->
+    <div class="col-lg-3" style="font-family: Pretendard">
+      <aside class="mp-side" style="margin: 80px 0px 0px;">
+        <div class="crest"><img src="{% static 'assets/badge_p.png' %}" alt="PoliCity"></div>
+        <div class="mp-title"><span class="spark">✦</span>마이페이지<span class="spark">✦</span></div>
+        <nav class="mp-nav" id="mpNav">
+          <a href="#" class="active" data-view="profile" style="font-family: Pretendard"><i class="bi bi-person"></i>회원정보 관리</a>
+          <a href="#" data-view="withdraw" style="font-family: Pretendard"><i class="bi bi-shield-lock"></i>회원 탈퇴</a>
+          <a href="#" data-view="bookmark" style="font-family: Pretendard"><i class="bi bi-bookmark"></i>북마크</a>
+        </nav>
+      </aside>
+    </div>
+
+    <!-- content -->
+    <div class="col-lg-9">
+
+    <!-- ============ VIEW: 회원정보 관리 ============ -->
+    <section class="mp-view" data-view="profile">
+        <img class="twinkle" src="{% static 'assets/shine.png' %}" style="top:6px; right:18%;" alt="">
+  
+        <h1 class="page-title" style="justify-content:center; gap:10px; letter-spacing:1.5px;"><span class="spark">✦</span>회원정보 관리<span class="spark">✦</span></h1>
+        
+        <p class="page-sub" style="justify-content:center; text-align:center;">회원님의 정보를 확인하고 수정할 수 있습니다.</p>
+
+        <!-- profile header -->
+        <div class="panel-card mb-4 profile-card">
+          <div class="profile-head">
+            <div class="profile-avatar">
+              <img id="profileAvatar" src="{% static 'assets/boy.png' %}" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;">
+            </div>
+
+            <div class="name-edit" id="nameEdit">
+              <span id="displayName" class="name-text" title="클릭하여 닉네임 수정">도화</span>
+              <input class="name-input d-none" type="text" maxlength="12" value="정책 탐험가" aria-label="닉네임 수정">
+              <button class="name-pencil" type="button" aria-label="닉네임 수정"><i class="bi bi-pencil"></i></button>
+              <span class="name-err"></span>
+            </div>
+
+            <div class="gender-toggle" id="genderToggle">
+              <button type="button" class="active" data-gender="male"><i class="bi bi-gender-male"></i>남성</button>
+              <button type="button" data-gender="female"><i class="bi bi-gender-female"></i>여성</button>
+            </div>
+            <div class="tag mt-3"><i class="bi bi-calendar-check"></i>회원 가입일 2026.06.06</div>
+
+            <div class="d-grid gap-3 mt-4" style="width:100%;max-width:380px;">
+              <div class="form-row-card" data-field="email">
+                <span class="lbl">이메일</span>
+                <span class="val">policy.explorer@policity.kr</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- password + residence -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="panel-card h-100">
+              <h3 class="mini-title"><i class="bi bi-lock-fill"></i>비밀번호 변경</h3>
+              <div class="d-grid gap-3">
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" id="pwCurrent" placeholder="현재 비밀번호를 입력하세요">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" id="pwNew" placeholder="새 비밀번호 (8~16자, 영문/숫자/특수문자)">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+                <div class="input-with-eye">
+                  <input type="password" class="poli-input" id="pwConfirm" placeholder="새 비밀번호를 다시 입력하세요">
+                  <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+                </div>
+              </div>
+              <p id="pwError" style="font-size:12px; color:var(--color-danger); margin:4px 0 0; display:none;"></p>
+              <p id="pwSuccess" style="font-size:12px; color:var(--color-success); margin:4px 0 0; display:none;"></p>
+              <p class="help-note" style="font-size: 11px">※ 비밀번호는 8~16자이며, 영문 대소문자/숫자/특수문자를 포함해야 합니다.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="panel-card h-100">
+              <h3 class="mini-title"><i class="bi bi-geo-alt-fill"></i>거주지 수정</h3>
+              <div class="d-grid gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <span class="field-icon-label" style="font-family: Pretendard"><i class="bi bi-building"></i>시 / 도</span>
+                  <select class="poli-select flex-fill" id="sidoSelect"></select>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                  <span class="field-icon-label" style="font-family: Pretendard"><i class="bi bi-pin-map"></i>시 / 군 / 구</span>
+                  <select class="poli-select flex-fill" id="sigunguSelect"></select>
+                </div>
+              </div>
+              <p class="help-note" style="font-size: 12px">※ 거주지는 service 이용에 맞는 정보 제공을 위해 사용됩니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- interests -->
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-hash"></i>관심사 키워드 수정 <span style="font-weight:600;color:var(--text-muted);font-size:var(--font-size-sm);">(최대 3개 선택)</span></h3>
+          <div class="kw-grid" id="kwGrid">
+            <div class="kw-chip" data-kw="job" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/job.png' %}" alt="">일자리<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="housing" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/housing.png' %}" alt="">주거<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="education"><img class="kwi" src="{% static 'assets/education.png' %}" alt="">교육<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="culture"><img class="kwi" src="{% static 'assets/culture.png' %}" alt="">문화<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="finance" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/finance.png' %}" alt="">금융<span class="check"><i class="bi bi-check"></i></span></div>
+            <div class="kw-chip" data-kw="welfare" style="font-family: Pretendard"><img class="kwi" src="{% static 'assets/welfare.png' %}" alt="">생활복지<span class="check"><i class="bi bi-check"></i></span></div>
+          </div>
+          <p class="help-note">※ 최대 3개까지 선택할 수 있습니다.</p>
+        </div>
+
+        <div class="text-center">
+          <button class="btn-big-save" id="btnSave" style="font-family: Pretendard"><i class="bi bi-save"></i>변경사항 저장</button>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: 회원 탈퇴 ============ -->
+      <section class="mp-view d-none" data-view="withdraw">
+        <h1 class="page-title" style="justify-content:center; gap:12px; letter-spacing:1.5px;"><span class="spark">✦</span>회원 탈퇴<span class="spark">✦</span></h1>
+        <p class="page-sub" style="justify-content:center; text-align:center;">회원 탈퇴를 진행하기 전, 아래 내용을 꼭 확인해주세요.</p>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-7">
+            <div class="warn-box h-100">
+              <div class="wt"><i class="bi bi-exclamation-triangle-fill"></i>탈퇴 시 유의사항</div>
+              <ul>
+                <li>탈퇴 시 계정에 저장된 모든 정보가 즉시 삭제됩니다.</li>
+                <li>삭제된 정보는 복구할 수 없습니다.</li>
+                <li>본인 확인을 위해 현재 비밀번호를 입력해야 합니다.</li>
+                <li>탈퇴 후 동일한 이메일 및 닉네임으로 재가입이 가능합니다.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="panel-card text-center h-100 d-flex flex-column align-items-center justify-content-center" style="border-color:#cbe2d4;">
+              <img src="{% static 'assets/bear_warn.png' %}" alt="폴리" style="width:200px;height:auto;margin-bottom:10px;">
+              <div style="font-weight:900;color:var(--text-primary);font-size:var(--font-size-xl);">정말 떠나시나요?</div>
+              <div style="color:var(--text-muted);font-weight:600;margin-top:4px;">탈퇴 전에 다시 한 번 확인해주세요!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-person-check-fill"></i>본인 확인</h3>
+          <label class="field-label">현재 비밀번호 입력 <span class="req">*</span></label>
+          <div class="input-with-eye" style="max-width:520px;">
+            <input type="password" class="poli-input" placeholder="현재 비밀번호를 입력해주세요.">
+            <button class="eye" type="button"><i class="bi bi-eye-slash"></i></button>
+          </div>
+        </div>
+
+        <div class="panel-card mb-4">
+          <h3 class="mini-title"><i class="bi bi-check2-square"></i>탈퇴 확인</h3>
+          <div class="agree-row">
+            <input type="checkbox" id="agreeWithdraw">
+            <label for="agreeWithdraw">위 안내 사항을 모두 확인하였으며, 회원 탈퇴에 동의합니다. <span class="req-tag">(필수)</span></label>
+          </div>
+        </div>
+
+        <button class="btn-big-danger"><i class="bi bi-box-arrow-right"></i>회원 탈퇴 진행</button>
+      </section>
+
+      <!-- ============ VIEW: 북마크 ============ -->
+      <section class="mp-view d-none" data-view="bookmark">
+        <h1 class="page-title" style="justify-content:center;gap:10px; letter-spacing:1.5px;"><span class="spark">✦</span>북마크<span class="spark">✦</span></h1>
+        <p class="page-sub" style="justify-content:center;text-align:center;">북마크한 카드를 선택하면 해당 카드가 열린 새로운 채팅이 시작됩니다.</p>
+
+        <div class="row g-4 mt-1">
+          <!-- list -->
+          <div class="col-lg-8">
+            <div class="panel-card">
+              <div class="bm-tabs mb-3" id="bmTabs">
+                <button class="active" data-tab="policy"><i class="bi bi-journal-bookmark-fill"></i>정책 카드</button>
+                <button data-tab="news"><i class="bi bi-newspaper"></i>뉴스 카드</button>
+              </div>
+
+              <!-- toolbar: select / delete -->
+              <div class="bm-toolbar">
+                <span class="bm-toolbar-label"><i class="bi bi-grid-fill"></i>북마크한 카드</span>
+                <button class="bm-select-btn" id="bmSelectBtn"><i class="bi bi-check2-square"></i>선택 </button>
+                <div class="bm-select-actions d-none" id="bmSelectActions">
+                  <span class="bm-count"><b id="bmSelCount">0</b>개 선택됨</span>
+                  <button class="bm-all-btn" id="bmAllBtn"><i class="bi bi-check-all"></i>전체 선택</button>
+                  <button class="btn-danger-soft" id="bmDeleteBtn"><i class="bi bi-trash3"></i>삭제</button>
+                  <button class="bm-cancel-btn" id="bmCancelBtn">취소</button>
+                </div>
+              </div>
+
+              <!-- POLICY list -->
+              <div class="bm-list" data-tab="policy">
+                <div class="d-grid gap-3 bm-grid" id="bmGridPolicy"></div>
+                <div class="bm-pager" data-pager="policy"></div>
+              </div>
+
+              <!-- NEWS list -->
+              <div class="bm-list d-none" data-tab="news">
+                <div class="d-grid gap-3 bm-grid" id="bmGridNews"></div>
+                <div class="bm-pager" data-pager="news"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- right rail -->
+          <div class="col-lg-4">
+            <div class="panel-card mb-4">
+              <h3 class="mini-title mb-3"><i class="bi bi-eye-fill"></i>선택한 카드 미리보기</h3>
+              <div class="d-flex gap-3 align-items-start mb-3">
+                <div class="thumb" style="width:78px;height:78px;border-radius:var(--border-radius-md);overflow:hidden;flex:0 0 auto;border:1px solid var(--border-color);background:linear-gradient(180deg,#eaf6ef,#d9eede);">
+                  <img id="pvCardImg" src="" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px;display:none;">
+                </div>
+                <div>
+                  <div id="pvCardTitle" style="font-weight:800;color:var(--text-primary);">카드를 선택해주세요</div>
+                  <div id="pvCardDesc" style="font-size:var(--font-size-sm);color:var(--text-muted);margin-top:4px;line-height:1.5;"></div>
+                </div>
+              </div>
+              <a href="#" id="btnStartChat" class="btn-poli-outline w-100 justify-content-between" style="padding:11px 16px; pointer-events:none; opacity:0.5;">이 카드로 채팅 시작하기 <i class="bi bi-chevron-right"></i></a>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="mini-title mb-1"><i class="bi bi-diagram-3-fill"></i>북마크 클러스터</h3>
+              <p class="help-note mt-0 mb-2">분야를 누르면 담긴 카드 제목을 볼 수 있어요.</p>
+              <div class="cluster">
+                <svg viewBox="0 0 300 248" preserveAspectRatio="none">
+                  <g stroke="#cfe0d4" stroke-width="1.5" fill="none">
+                    <line x1="150" y1="124" x2="150" y2="42"></line>
+                    <line x1="150" y1="124" x2="46"  y2="80"></line>
+                    <line x1="150" y1="124" x2="254" y2="80"></line>
+                    <line x1="150" y1="124" x2="46"  y2="184"></line>
+                    <line x1="150" y1="124" x2="254" y2="184"></line>
+                    <line x1="150" y1="124" x2="150" y2="214"></line>
+                  </g>
+                </svg>
+                <div class="center"><i class="bi bi-bookmark-fill"></i></div>
+                <button class="node" data-cat="job" style="left:50%;top:4px;transform:translateX(-50%);"><img class="ni" src="{% static 'assets/job.png' %}" alt="">일자리 <span class="cnt">2</span></button>
+                <button class="node" data-cat="housing" style="left:0;top:60px;"><img class="ni" src="{% static 'assets/housing.png' %}" alt="">주거 <span class="cnt">2</span></button>
+                <button class="node" data-cat="education" style="right:0;top:60px;"><img class="ni" src="{% static 'assets/education.png' %}" alt="">교육 <span class="cnt">1</span></button>
+                <button class="node" data-cat="finance" style="left:0;bottom:52px;"><img class="ni" src="{% static 'assets/finance.png' %}" alt="">금융 <span class="cnt">1</span></button>
+                <button class="node" data-cat="culture" style="right:0;bottom:52px;"><img class="ni" src="{% static 'assets/culture.png' %}" alt="">문화 <span class="cnt">1</span></button>
+                <button class="node" data-cat="welfare" style="left:50%;bottom:4px;transform:translateX(-50%);">생활복지 1</button>
+              </div>
+              <div class="cluster-cap" id="clusterCap"><span class="cap-empty"><i class="bi bi-hand-index"></i> 분야를 누르면 담긴 카드 제목이 여기에 표시돼요.</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<!-- ===== ground scene ===== -->
+<div class="ground">
+  <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
+</div>
+{% endblock %}
+
+{% block script %}
+<!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
+<script src="{% static 'js/scenery.js' %}"></script>
+<script src="{% static 'js/regions.js' %}"></script>
+<script>
+  // 페이지 로드 시 헤더의 '마이페이지' 메뉴 활성화
+  document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
+
+  // region cascading selects (전국 시/도 → 시/군/구)
+  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect', { sido: '서울특별시', sigungu: '강남구' });
+
+  // inline nickname edit on the profile name (click name or pencil)
+  (function () {
+    var wrap = document.getElementById('nameEdit');
+    if (!wrap) return;
+    var text = document.getElementById('displayName');
+    var input = wrap.querySelector('.name-input');
+    var pencil = wrap.querySelector('.name-pencil');
+    var err = wrap.querySelector('.name-err');
+    var icon = pencil.querySelector('i');
+
+    try { var saved = localStorage.getItem('policity_nickname'); if (saved) { text.textContent = saved; input.value = saved; } } catch (e) {}
+
+    var BANNED = ['시발','씨발','병신','새끼','지랄','존나','보지','자지','섹스','죽어','꺼져','애미','niga','fuck','shit','bitch'];
+    function hasBanned(v) {
+      var low = v.toLowerCase().replace(/\s+/g, '');
+      return BANNED.some(function (w) { return low.indexOf(w.toLowerCase()) !== -1; });
+    }
+
+    function validate(v) {
+      v = v.trim();
+      if (v.length < 2 || v.length > 12) return '닉네임은 2~12자여야 합니다.';
+      if (/\s/.test(v)) return '공백은 사용할 수 없습니다.';
+      if (!/^[가-힣a-zA-Z0-9]+$/.test(v)) return '한글, 영문, 숫자만 사용할 수 있습니다. (특수문자 불가)';
+      if (hasBanned(v)) return '사용할 수 없는 닉네임입니다.';
+      return '';
+    }
+    function start() {
+      wrap.classList.add('editing'); wrap.classList.remove('invalid');
+      text.classList.add('d-none'); input.classList.remove('d-none');
+      input.value = text.textContent.trim();
+      input.focus(); input.select();
+      icon.className = 'bi bi-check-lg';
+    }
+    function stop() {
+      wrap.classList.remove('editing', 'invalid');
+      text.classList.remove('d-none'); input.classList.add('d-none');
+      icon.className = 'bi bi-pencil';
+    }
+    function save() {
+      var msg = validate(input.value);
+      if (msg) { wrap.classList.add('invalid'); err.textContent = msg; input.focus(); return; }
+      text.textContent = input.value.trim();
+      try { localStorage.setItem('policity_nickname', input.value.trim()); } catch (e) {}
+      stop();
+    }
+    pencil.addEventListener('click', function () { wrap.classList.contains('editing') ? save() : start(); });
+    text.addEventListener('click', start);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); save(); }
+      if (e.key === 'Escape') { stop(); }
+    });
+    input.addEventListener('input', function () {
+      if (wrap.classList.contains('invalid') && !validate(input.value)) wrap.classList.remove('invalid');
+    });
+  })();
+
+  // gender-aware profile avatar
+  (function () {
+    var tg = document.getElementById('genderToggle');
+    var avatar = document.getElementById('profileAvatar');
+    // 경로 인식을 위해 절대 경로로 안전하게 교체
+    var srcByGender = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '/static/assets/poli_profile.png' };
+    if (!tg) return;
+    tg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-gender]');
+      if (!b) return;
+      tg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      avatar.src = srcByGender[b.dataset.gender];
+    });
+  })();
+
+  // sidebar view switching
+  (function () {
+    var nav = document.getElementById('mpNav');
+    var views = document.querySelectorAll('.mp-view');
+    nav.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-view]');
+      if (!a) return;
+      e.preventDefault();
+      var v = a.dataset.view;
+      nav.querySelectorAll('a').forEach(function (n) { n.classList.toggle('active', n === a); });
+      views.forEach(function (s) { s.classList.toggle('d-none', s.dataset.view !== v); });
+      if (v === 'bookmark') loadBookmarks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+
+  // interest chips (max 3)
+  (function () {
+    var grid = document.getElementById('kwGrid');
+    grid.addEventListener('click', function (e) {
+      var chip = e.target.closest('.kw-chip');
+      if (!chip) return;
+      var on = grid.querySelectorAll('.kw-chip.on');
+      if (!chip.classList.contains('on') && on.length >= 3) { chip.animate([{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:160}); return; }
+      chip.classList.toggle('on');
+    });
+  })();
+
+  // password eye toggles
+  document.querySelectorAll('.input-with-eye .eye').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = btn.parentElement.querySelector('input');
+      var icon = btn.querySelector('i');
+      if (input.type === 'password') { input.type = 'text'; icon.className = 'bi bi-eye'; }
+      else { input.type = 'password'; icon.className = 'bi bi-eye-slash'; }
+    });
+  });
+
+  // =====================================================================
+  // 북마크 API 연동
+  // =====================================================================
+
+  function getUserIdFromToken(token) {
+    try {
+      var base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var payload = JSON.parse(atob(base64));
+      return payload.user_id;
+    } catch (e) { return null; }
+  }
+  var ACCESS_TOKEN = localStorage.getItem('access_token') || '';
+  var USER_ID = ACCESS_TOKEN ? getUserIdFromToken(ACCESS_TOKEN) : null;
+  if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
+
+  // 카테고리 → 이미지/레이블 매핑
+  var CAT_MAP = {
+    '일자리':  { img: '/static/assets/job.png',      key: 'job' },
+    '주거':    { img: '/static/assets/housing.png',   key: 'housing' },
+    '교육':    { img: '/static/assets/education.png', key: 'education' },
+    '문화':    { img: '/static/assets/culture.png',   key: 'culture' },
+    '금융':    { img: '/static/assets/finance.png',   key: 'finance' },
+    '생활복지':{ img: '/static/assets/welfare.png',   key: 'welfare' },
+  };
+
+  function getCatImg(categoryName) {
+    return (CAT_MAP[categoryName] || {}).img || '/static/assets/job.png';
+  }
+  function getCatKey(categoryName) {
+    return (CAT_MAP[categoryName] || {}).key || 'job';
+  }
+
+  // 날짜 포맷
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return d.getFullYear() + '.' +
+      String(d.getMonth() + 1).padStart(2, '0') + '.' +
+      String(d.getDate()).padStart(2, '0') + ' 추가';
+  }
+
+  // bm-item HTML 생성
+  function makeBmItem(bm) {
+    var card = bm.card;
+    var img = getCatImg(card.category_name);
+    var catKey = getCatKey(card.category_name);
+    var label = new Date(bm.created_at).toLocaleDateString('ko-KR').replace(/\. /g, '.').replace('.', '년 ').replace('.', '월 ') + '일';
+    return '<label class="bm-item" data-cat="' + catKey + '" data-card-id="' + card.card_id + '" data-card-type="' + card.type + '" data-bm-id="' + bm.id + '">' +
+      '<input type="checkbox" class="bm-check">' +
+      '<div class="thumb"><img src="' + img + '" alt=""></div>' +
+      '<div class="bm-body">' +
+        '<div class="bm-title">' + card.card_title + '</div>' +
+        '<div class="bm-desc">' + card.intro + '</div>' +
+        '<div class="bm-date"><i class="bi bi-calendar3"></i>' + fmtDate(bm.created_at) + '</div>' +
+      '</div>' +
+      '<span class="bm-mark on"><i class="bi bi-bookmark-fill"></i></span>' +
+    '</label>';
+  }
+
+  // 북마크 목록 불러오기
+  var allBookmarks = { policy: [], news: [] };
+
+  function loadBookmarks() {
+    var token = localStorage.getItem('access_token');
+    var userId = token ? getUserIdFromToken(token) : null;
+    if (!token || !userId) { window.location.href = '/login/'; return; }
+    fetch('/cards/api/bookmarks/' + userId + '/', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(function(res) {
+      if (res.status === 401) { window.location.href = '/login/'; return; }
+      return res.json();
+    })
+    .then(function(data) {
+      if (!data) return;
+      allBookmarks.policy = data.filter(function(b) { return b.card.type === 'policy'; });
+      allBookmarks.news   = data.filter(function(b) { return b.card.type === 'news'; });
+      renderGrid('policy');
+      renderGrid('news');
+      updateCluster();
+    })
+    .catch(function(e) { console.error('북마크 로드 실패', e); });
+  }
+
+  function renderGrid(type) {
+    var grid = document.getElementById('bmGrid' + (type === 'policy' ? 'Policy' : 'News'));
+    var list = grid.closest('.bm-list');
+    if (!allBookmarks[type].length) {
+      grid.innerHTML = '<p class="text-center" style="color:var(--text-muted);padding:24px 0;">북마크한 카드가 없습니다.</p>';
+      list._renderPager && list._renderPager();
+      return;
+    }
+    grid.innerHTML = allBookmarks[type].map(makeBmItem).join('');
+    paginate(list);
+  }
+
+  // bookmark tabs
+  (function () {
+    var tabs = document.getElementById('bmTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-tab]');
+      if (!b) return;
+      var t = b.dataset.tab;
+      tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.bm-list').forEach(function (l) { l.classList.toggle('d-none', l.dataset.tab !== t); });
+    });
+  })();
+
+  // 클러스터 업데이트
+  function updateCluster() {
+    var all = allBookmarks.policy.concat(allBookmarks.news);
+    document.querySelectorAll('.cluster .node').forEach(function(node) {
+      var catKey = node.dataset.cat;
+      var catName = Object.keys(CAT_MAP).find(function(k) { return CAT_MAP[k].key === catKey; });
+      var cnt = all.filter(function(b) { return b.card.category_name === catName; }).length;
+      var cntEl = node.querySelector('.cnt');
+      if (cntEl) cntEl.textContent = cnt;
+    });
+  }
+
+  // bookmark pagination (per list, 4 per page)
+  var PAGE_SIZE = 4;
+  function paginate(list) {
+    var grid = list.querySelector('.bm-grid');
+    var items = Array.prototype.slice.call(grid.querySelectorAll('.bm-item'));
+    var pager = list.querySelector('.bm-pager');
+    var pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+    if (list._page == null || list._page >= pages) list._page = 0;
+
+    function render() {
+      items.forEach(function (it, i) {
+        var p = Math.floor(i / PAGE_SIZE);
+        it.classList.toggle('d-none', p !== list._page);
+      });
+      pager.innerHTML = '';
+      if (pages <= 1) return;
+      var prev = document.createElement('button');
+      prev.innerHTML = '<i class="bi bi-chevron-left"></i>';
+      prev.disabled = list._page === 0;
+      prev.addEventListener('click', function () { list._page--; render(); });
+      pager.appendChild(prev);
+      for (var p = 0; p < pages; p++) (function (p) {
+        var b = document.createElement('button');
+        b.textContent = (p + 1);
+        b.className = p === list._page ? 'active' : '';
+        b.addEventListener('click', function () { list._page = p; render(); });
+        pager.appendChild(b);
+      })(p);
+      var next = document.createElement('button');
+      next.innerHTML = '<i class="bi bi-chevron-right"></i>';
+      next.disabled = list._page === pages - 1;
+      next.addEventListener('click', function () { list._page++; render(); });
+      pager.appendChild(next);
+    }
+    list._renderPager = render;
+    render();
+  }
+
+  // 카드 클릭 → 미리보기 업데이트 + 채팅 버튼 활성화
+  var selectedCardId = null;
+  var selectedCardType = null;
+
+  document.querySelectorAll('.bm-list').forEach(function (list) {
+    list.addEventListener('click', function (e) {
+      if (list.classList.contains('selecting')) return;
+      if (e.target.closest('.bm-check')) return;
+      var item = e.target.closest('.bm-item');
+      if (!item) return;
+      e.preventDefault();
+
+      selectedCardId   = item.dataset.cardId;
+      selectedCardType = item.dataset.cardType;
+
+      var img   = item.querySelector('.thumb img');
+      var title = item.querySelector('.bm-title');
+      var desc  = item.querySelector('.bm-desc');
+      var pvImg   = document.getElementById('pvCardImg');
+      var pvTitle = document.getElementById('pvCardTitle');
+      var pvDesc  = document.getElementById('pvCardDesc');
+      var btnChat = document.getElementById('btnStartChat');
+
+      if (img)   { pvImg.src = img.src; pvImg.style.display = ''; }
+      if (title)   pvTitle.textContent = title.textContent;
+      if (desc)    pvDesc.textContent  = desc.textContent;
+
+      // 채팅 버튼 활성화
+      btnChat.style.pointerEvents = '';
+      btnChat.style.opacity = '1';
+      btnChat.href = '/chat/?card_id=' + selectedCardId;
+
+      // 카드 상세 클릭 시 해당 카드 페이지로 이동 (더블클릭)
+      list.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('previewing'); });
+      item.classList.add('previewing');
+    });
+  });
+
+  // bookmark cluster nodes
+  (function () {
+    var rows = document.querySelectorAll('.cluster .node');
+    var cap = document.getElementById('clusterCap');
+    if (!rows.length || !cap) return;
+    var LABEL = { job:'일자리', housing:'주거', education:'교육', finance:'금융', culture:'문화', welfare:'생활복지' };
+    rows.forEach(function (row) {
+      row.addEventListener('click', function () {
+        var catKey = row.dataset.cat;
+        var catName = Object.keys(CAT_MAP).find(function(k) { return CAT_MAP[k].key === catKey; });
+        rows.forEach(function (r) { r.classList.toggle('active', r === row); });
+        var all = allBookmarks.policy.concat(allBookmarks.news);
+        var titles = all
+          .filter(function(b) { return b.card.category_name === catName; })
+          .map(function(b) { return b.card.card_title; });
+        if (!titles.length) {
+          cap.innerHTML = '<span class="cap-empty">이 분야에 담긴 카드가 없어요.</span>';
+          return;
+        }
+        cap.innerHTML = '<div class="cap-head"><b>' + (LABEL[catKey] || '') + '</b> · ' + titles.length + '건</div>' +
+          '<ul class="cap-list">' + titles.map(function (t) {
+            return '<li><i class="bi bi-dot"></i>' + t + '</li>';
+          }).join('') + '</ul>';
+      });
+    });
+  })();
+
+  // bookmark select & delete (API 연동)
+  (function () {
+    var selectBtn = document.getElementById('bmSelectBtn');
+    var actions   = document.getElementById('bmSelectActions');
+    var countEl   = document.getElementById('bmSelCount');
+    var allBtn    = document.getElementById('bmAllBtn');
+    var delBtn    = document.getElementById('bmDeleteBtn');
+    var cancelBtn = document.getElementById('bmCancelBtn');
+    if (!selectBtn) return;
+    var selecting = false;
+
+    function visibleList() {
+      return document.querySelector('.bm-list:not(.d-none)');
+    }
+    function updateCount() {
+      var n = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked').length;
+      countEl.textContent = n;
+    }
+    function setMode(on) {
+      selecting = on;
+      selectBtn.classList.toggle('d-none', on);
+      actions.classList.toggle('d-none', !on);
+      document.querySelectorAll('.bm-list').forEach(function (l) { l.classList.toggle('selecting', on); });
+      if (!on) {
+        document.querySelectorAll('.bm-check').forEach(function (c) { c.checked = false; });
+        document.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('checked'); });
+      }
+      updateCount();
+    }
+    selectBtn.addEventListener('click', function () { setMode(true); });
+    cancelBtn.addEventListener('click', function () { setMode(false); });
+
+    document.addEventListener('click', function (e) {
+      if (!selecting) return;
+      var item = e.target.closest('.bm-item');
+      if (!item || item.closest('.bm-list').classList.contains('d-none')) return;
+      var chk = item.querySelector('.bm-check');
+      if (e.target !== chk) { e.preventDefault(); chk.checked = !chk.checked; }
+      item.classList.toggle('checked', chk.checked);
+      updateCount();
+    });
+
+    allBtn.addEventListener('click', function () {
+      var list = visibleList();
+      var boxes = list.querySelectorAll('.bm-item:not(.d-none) .bm-check');
+      var allOn = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !allOn; b.closest('.bm-item').classList.toggle('checked', !allOn); });
+      updateCount();
+    });
+
+    // 삭제 — API 호출
+    delBtn.addEventListener('click', function () {
+      var checked = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked');
+      if (!checked.length) { alert('삭제할 카드를 선택해주세요.'); return; }
+      if (!confirm(checked.length + '개의 북마크를 삭제하시겠습니까?')) return;
+
+      var items = Array.prototype.map.call(checked, function(c) { return c.closest('.bm-item'); });
+      var deletePromises = items.map(function(item) {
+        var cardId = item.dataset.cardId;
+        return fetch('/cards/bookmarks/' + USER_ID + '/cards/' + cardId + '/', {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+        });
+      });
+
+      Promise.all(deletePromises).then(function() {
+        setMode(false);
+        loadBookmarks(); // 목록 새로고침
+      }).catch(function(e) { console.error('삭제 실패', e); });
+    });
+  })();
+
+  // 페이지 진입 시 북마크 로드
+  loadBookmarks();
+
+  // =====================================================================
+  // 프로필 조회 API 연동
+  // =====================================================================
+
+  // 관심사 키 → category_id 매핑 (DB 기준)
+  var KW_TO_CAT_ID = { job:1, housing:2, education:3, finance:6, culture:4, welfare:5 };
+  var CAT_ID_TO_KW = { 1:'job', 2:'housing', 3:'education', 4:'culture', 5:'welfare', 6:'finance' };
+
+  function loadProfile() {
+    fetch('/member/' + USER_ID + '/', {
+      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(u) {
+      // 닉네임
+      var displayName = document.getElementById('displayName');
+      var nameInput   = document.querySelector('.name-input');
+      if (displayName) displayName.textContent = u.nickname;
+      if (nameInput)   nameInput.value = u.nickname;
+      localStorage.setItem('policity_nickname', u.nickname);
+
+      // 이메일
+      var emailEl = document.querySelector('.form-row-card[data-field="email"] .val');
+      if (emailEl) emailEl.textContent = u.email;
+
+      // 가입일
+      var tagEl = document.querySelector('.tag');
+      if (tagEl && u.created_at) {
+        var d = new Date(u.created_at);
+        tagEl.innerHTML = '<i class="bi bi-calendar-check"></i>회원 가입일 ' +
+          d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0');
+      }
+
+      // 성별 토글
+      if (u.gender) {
+        var genderMap = { MALE: 'male', FEMALE: 'female', OTHER: 'other' };
+        var gKey = genderMap[u.gender] || 'male';
+        document.querySelectorAll('#genderToggle button').forEach(function(b) {
+          b.classList.toggle('active', b.dataset.gender === gKey);
+        });
+        var avatar = document.getElementById('profileAvatar');
+        if (avatar) {
+          var srcMap = { male:'/static/assets/boy.png', female:'/static/assets/girl.png', other:'/static/assets/poli_profile.png' };
+          avatar.src = srcMap[gKey];
+        }
+        localStorage.setItem('policity_gender', gKey);
+      }
+    })
+    .catch(function(e) { console.error('프로필 로드 실패', e); });
+
+    // 관심사 불러오기
+    fetch('/member/' + USER_ID + '/interests/', {
+      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      var chips = document.querySelectorAll('.kw-chip');
+      chips.forEach(function(c) { c.classList.remove('on'); });
+      data.forEach(function(interest) {
+        var kw = CAT_ID_TO_KW[interest.category];
+        if (kw) {
+          var chip = document.querySelector('.kw-chip[data-kw="' + kw + '"]');
+          if (chip) chip.classList.add('on');
+        }
+      });
+    })
+    .catch(function(e) { console.error('관심사 로드 실패', e); });
+  }
+
+  // =====================================================================
+  // 변경사항 저장 버튼
+  // =====================================================================
+  document.getElementById('btnSave').addEventListener('click', function() {
+
+    // 1. 관심사 체크
+    var selectedChips = document.querySelectorAll('.kw-chip.on');
+    if (!selectedChips.length) {
+      alert('관심사를 최소 1개 이상 선택해주세요.');
+      return;
+    }
+
+    // 2. 비번 변경 입력값 확인
+    var pwCurrent = document.getElementById('pwCurrent').value.trim();
+    var pwNew     = document.getElementById('pwNew').value.trim();
+    var pwConfirm = document.getElementById('pwConfirm').value.trim();
+    var pwError   = document.getElementById('pwError');
+    var pwSuccess = document.getElementById('pwSuccess');
+
+    if (pwNew || pwConfirm || pwCurrent) {
+      if (!pwCurrent) {
+        pwError.textContent = '현재 비밀번호를 입력해주세요.';
+        pwError.style.display = 'block';
+        pwSuccess.style.display = 'none';
+        return;
+      }
+      if (pwNew !== pwConfirm) {
+        pwError.textContent = '새 비밀번호가 일치하지 않습니다.';
+        pwError.style.display = 'block';
+        pwSuccess.style.display = 'none';
+        return;
+      }
+    }
+    pwError.style.display = 'none';
+
+    // 3. 닉네임/성별 저장
+    var nickname = document.getElementById('displayName').textContent.trim();
+    var activeGender = document.querySelector('#genderToggle button.active');
+    var genderMap = { male:'MALE', female:'FEMALE', other:'OTHER' };
+    var gender = activeGender ? (genderMap[activeGender.dataset.gender] || 'MALE') : 'MALE';
+
+    var profilePromise = fetch('/member/' + USER_ID + '/', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + ACCESS_TOKEN
+      },
+      body: JSON.stringify({ nickname: nickname, gender: gender })
+    });
+
+    // 4. 비번 변경
+    var pwPromise = Promise.resolve();
+    if (pwCurrent && pwNew) {
+      pwPromise = fetch('/member/' + USER_ID + '/password/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + ACCESS_TOKEN
+        },
+        body: JSON.stringify({ current_password: pwCurrent, new_password: pwNew })
+      }).then(function(res) {
+        return res.json().then(function(data) {
+          if (!res.ok) {
+            pwError.textContent = data.detail || '비밀번호 변경에 실패했습니다.';
+            pwError.style.display = 'block';
+            throw new Error('pw_error');
+          }
+          pwSuccess.textContent = '비밀번호가 변경되었습니다.';
+          pwSuccess.style.display = 'block';
+          document.getElementById('pwCurrent').value = '';
+          document.getElementById('pwNew').value = '';
+          document.getElementById('pwConfirm').value = '';
+        });
+      });
+    }
+
+    // 5. 관심사 저장 — 기존 전체 삭제 후 재등록
+    var selectedCatIds = Array.prototype.map.call(selectedChips, function(c) {
+      return KW_TO_CAT_ID[c.dataset.kw];
+    }).filter(Boolean);
+
+    var interestPromise = fetch('/member/' + USER_ID + '/interests/', {
+      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(existing) {
+      // 기존 삭제
+      var delPromises = existing.map(function(i) {
+        return fetch('/member/interests/' + i.interest_id + '/', {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+        });
+      });
+      return Promise.all(delPromises);
+    })
+    .then(function() {
+      // 새로 등록
+      var addPromises = selectedCatIds.map(function(catId) {
+        return fetch('/member/' + USER_ID + '/interests/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + ACCESS_TOKEN
+          },
+          body: JSON.stringify({ user: USER_ID, category: catId })
+        });
+      });
+      return Promise.all(addPromises);
+    });
+
+    Promise.all([profilePromise, pwPromise, interestPromise])
+      .then(function() {
+        localStorage.setItem('policity_nickname', nickname);
+        localStorage.setItem('policity_gender', activeGender ? activeGender.dataset.gender : 'male');
+        alert('변경사항이 저장되었습니다.');
+        window.location.href = '/chat/';
+      })
+      .catch(function(e) {
+        if (e.message !== 'pw_error') {
+          alert('저장 중 오류가 발생했습니다. 다시 시도해주세요.');
+        }
+      });
+  });
+
+  // =====================================================================
+  // 회원 탈퇴
+  // =====================================================================
+  document.querySelector('.btn-big-danger').addEventListener('click', function() {
+    var pwInput   = document.querySelector('[data-view="withdraw"] .poli-input');
+    var agreeChk  = document.getElementById('agreeWithdraw');
+    var pw        = pwInput ? pwInput.value.trim() : '';
+
+    if (!pw) {
+      alert('현재 비밀번호를 입력해주세요.');
+      return;
+    }
+    if (!agreeChk || !agreeChk.checked) {
+      alert('탈퇴 동의 체크박스를 선택해주세요.');
+      return;
+    }
+
+    fetch('/member/' + USER_ID + '/withdraw/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + ACCESS_TOKEN
+      },
+      body: JSON.stringify({ current_password: pw })
+    })
+    .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+    .then(function(r) {
+      if (!r.ok) {
+        alert(r.data.detail || '비밀번호가 일치하지 않습니다.');
+        return;
+      }
+      localStorage.clear();
+      window.location.href = '/';
+    })
+    .catch(function(e) { console.error('탈퇴 실패', e); });
+  });
+
+  // 페이지 진입 시 프로필 로드
+  loadProfile();
+</script>
+{% endblock %}
