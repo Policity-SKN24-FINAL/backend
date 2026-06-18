@@ -244,277 +244,277 @@ def bus_detail_view(request):
 
 
 # =============================================================================
-# CHATBOTS
+# CHATBOT — moved to apps/chatbot/views.py
 # =============================================================================
 
-from apps.chatbot.models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
+# from apps.chatbot.models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
-LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
-LLM_TIMEOUT: float = getattr(settings, "LLM_TIMEOUT", 30.0)
-
-
-def _post_llm(path: str, payload: dict) -> dict[str, Any]:
-    url = f"{LLM_SERVER_URL}{path}"
-    with httpx.Client(timeout=LLM_TIMEOUT) as client:
-        resp = client.post(url, json=payload)
-    resp.raise_for_status()
-    return resp.json()
+# LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
+# LLM_TIMEOUT: float = getattr(settings, "LLM_TIMEOUT", 30.0)
 
 
-def _resolve_service_user(auth_user) -> User:
-    try:
-        return User.objects.get(email=auth_user.email)
-    except User.DoesNotExist:
-        raise ValueError(f"No service user found for email {auth_user.email}")
+# def _post_llm(path: str, payload: dict) -> dict[str, Any]:
+#     url = f"{LLM_SERVER_URL}{path}"
+#     with httpx.Client(timeout=LLM_TIMEOUT) as client:
+#         resp = client.post(url, json=payload)
+#     resp.raise_for_status()
+#     return resp.json()
 
 
-@login_required
-def chatbot_test(request):
-    user = request.user
-    jwt_access_token = str(AccessToken.for_user(user))
-    return render(request, "chatbot_test.html", {"jwt_access": jwt_access_token})
+# def _resolve_service_user(auth_user) -> User:
+#     try:
+#         return User.objects.get(email=auth_user.email)
+#     except User.DoesNotExist:
+#         raise ValueError(f"No service user found for email {auth_user.email}")
 
 
-class RecommendationsView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request: Request) -> Response:
-        try:
-            user = _resolve_service_user(request.user)
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-        category_names: list[str] = list(
-            UserInterest.objects.filter(user=user)
-            .values_list("category__category_name", flat=True)
-        )
-        if not category_names:
-            return Response(
-                {"detail": "No interests found for this user."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        last_20_msgs: str | None = request.data.get("last_20_msgs")
-
-        try:
-            llm_resp = _post_llm(
-                "/chat/recommendations",
-                {
-                    "user_id":          user.pk,
-                    "target_categories": category_names,
-                    "last_20_msgs":     last_20_msgs,
-                },
-            )
-        except httpx.HTTPStatusError as exc:
-            logger.error("FastAPI /recommendations error: %s", exc.response.text)
-            return Response(
-                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        except httpx.RequestError as exc:
-            logger.error("FastAPI /recommendations unreachable: %s", exc)
-            return Response({"detail": "LLM server unreachable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-
-        card_ids: list[int] = []
-        for hit in llm_resp.get("results", []):
-            payload = hit.get("payload") or {}
-            raw_card_id = payload.get("card_id")
-            if raw_card_id is not None:
-                try:
-                    card_ids.append(int(raw_card_id))
-                except (TypeError, ValueError):
-                    logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
-
-        cards_qs = InfoCard.objects.filter(pk__in=card_ids)
-        card_map = {c.pk: c for c in cards_qs}
-        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
-
-        with transaction.atomic():
-            session = ChatSession.objects.create(
-                user=user,
-                session_title=f"추천 카드 ({', '.join(category_names[:2])})",
-            )
-            msg = ChatMessage.objects.create(
-                chat_session=session,
-                input="",
-                output=", ".join(str(c.pk) for c in ordered_cards),
-                is_memory=0,
-            )
-            ChatMsgCard.objects.bulk_create([
-                ChatMsgCard(chat_message=msg, card=card, is_selected=0)
-                for card in ordered_cards
-            ])
-
-        return Response(
-            {
-                "chat_session_id": session.chat_session_id,
-                "cards": [
-                    {"card_id": card.pk, "title": getattr(card, "title", str(card))}
-                    for card in ordered_cards
-                ],
-            },
-            status=status.HTTP_201_CREATED,
-        )
+# @login_required
+# def chatbot_test(request):
+#     user = request.user
+#     jwt_access_token = str(AccessToken.for_user(user))
+#     return render(request, "chatbot_test.html", {"jwt_access": jwt_access_token})
 
 
-class ChatView(APIView):
-    permission_classes = [IsAuthenticated]
+# class RecommendationsView(APIView):
+#     permission_classes = [IsAuthenticated]
 
-    def post(self, request: Request) -> Response:
-        try:
-            user = _resolve_service_user(request.user)
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+#     def post(self, request: Request) -> Response:
+#         try:
+#             user = _resolve_service_user(request.user)
+#         except ValueError as exc:
+#             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        data        = request.data
-        user_query: str        = data.get("user_query", "").strip()
-        card_id: str | None    = data.get("card_id")
-        session_id: int | None = data.get("chat_session_id")
+#         category_names: list[str] = list(
+#             UserInterest.objects.filter(user=user)
+#             .values_list("category__category_name", flat=True)
+#         )
+#         if not category_names:
+#             return Response(
+#                 {"detail": "No interests found for this user."},
+#                 status=status.HTTP_400_BAD_REQUEST,
+#             )
 
-        if not user_query:
-            return Response({"detail": "user_query is required."}, status=status.HTTP_400_BAD_REQUEST)
+#         last_20_msgs: str | None = request.data.get("last_20_msgs")
 
-        if session_id:
-            try:
-                session = ChatSession.objects.get(chat_session_id=session_id, user=user, is_delete=0)
-            except ChatSession.DoesNotExist:
-                return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
-        else:
-            session = ChatSession.objects.create(user=user, session_title=user_query[:50])
+#         try:
+#             llm_resp = _post_llm(
+#                 "/chat/recommendations",
+#                 {
+#                     "user_id":          user.pk,
+#                     "target_categories": category_names,
+#                     "last_20_msgs":     last_20_msgs,
+#                 },
+#             )
+#         except httpx.HTTPStatusError as exc:
+#             logger.error("FastAPI /recommendations error: %s", exc.response.text)
+#             return Response(
+#                 {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+#                 status=status.HTTP_502_BAD_GATEWAY,
+#             )
+#         except httpx.RequestError as exc:
+#             logger.error("FastAPI /recommendations unreachable: %s", exc)
+#             return Response({"detail": "LLM server unreachable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-        recent_msgs = ChatMessage.objects.filter(chat_session=session).order_by("-created_at")[:20]
-        chat_history: list[dict] = []
-        for msg in reversed(recent_msgs):
-            if msg.input:
-                chat_history.append({"role": "user",      "content": msg.input})
-            if msg.output:
-                chat_history.append({"role": "assistant", "content": msg.output})
+#         card_ids: list[int] = []
+#         for hit in llm_resp.get("results", []):
+#             payload = hit.get("payload") or {}
+#             raw_card_id = payload.get("card_id")
+#             if raw_card_id is not None:
+#                 try:
+#                     card_ids.append(int(raw_card_id))
+#                 except (TypeError, ValueError):
+#                     logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
 
-        latest_summary_obj = (
-            ChatSummary.objects.filter(chat_session=session).order_by("-created_at").first()
-        )
-        chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
-        daily_life_count: int = ChatMessage.objects.filter(chat_session=session, is_memory=0).count()
+#         cards_qs = InfoCard.objects.filter(pk__in=card_ids)
+#         card_map = {c.pk: c for c in cards_qs}
+#         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
 
-        llm_payload = {
-            "user_id":                       str(user.pk),
-            "user_query":                    user_query,
-            "card_id":                       card_id,
-            "chat_session_id":               str(session.chat_session_id),
-            "chat_history":                  chat_history,
-            "chat_summary":                  chat_summary,
-            "daily_life_conversation_count": daily_life_count,
-        }
+#         with transaction.atomic():
+#             session = ChatSession.objects.create(
+#                 user=user,
+#                 session_title=f"추천 카드 ({', '.join(category_names[:2])})",
+#             )
+#             msg = ChatMessage.objects.create(
+#                 chat_session=session,
+#                 input="",
+#                 output=", ".join(str(c.pk) for c in ordered_cards),
+#                 is_memory=0,
+#             )
+#             ChatMsgCard.objects.bulk_create([
+#                 ChatMsgCard(chat_message=msg, card=card, is_selected=0)
+#                 for card in ordered_cards
+#             ])
 
-        try:
-            llm_resp = _post_llm("/chat/message", llm_payload)
-        except httpx.HTTPStatusError as exc:
-            logger.error("FastAPI /chat error: %s", exc.response.text)
-            return Response(
-                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        except httpx.RequestError as exc:
-            logger.error("FastAPI /chat unreachable: %s", exc)
-            return Response({"detail": "LLM server unreachable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-
-        if llm_resp.get("error") == "profanity_detected":
-            return Response(
-                {
-                    "error":    "profanity_detected",
-                    "reason":   llm_resp.get("reason"),
-                    "censored": llm_resp.get("censored"),
-                },
-                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            )
-
-        routing         = llm_resp.get("routing", "card_inquiry")
-        answer          = llm_resp.get("answer") or ""
-        recommendations = llm_resp.get("recommendations") or []
-        was_compressed  = llm_resp.get("history_was_compressed", False)
-        new_summary     = llm_resp.get("chat_summary", "")
-
-        with transaction.atomic():
-            is_memory = 1 if routing == "card_inquiry" else 0
-            msg = ChatMessage.objects.create(
-                chat_session=session, input=user_query, output=answer, is_memory=is_memory,
-            )
-
-            if recommendations:
-                card_ids_int = []
-                for raw in recommendations:
-                    try:
-                        card_ids_int.append(int(raw))
-                    except (TypeError, ValueError):
-                        pass
-                cards_qs = InfoCard.objects.filter(pk__in=card_ids_int)
-                card_map = {c.pk: c for c in cards_qs}
-                ChatMsgCard.objects.bulk_create([
-                    ChatMsgCard(chat_message=msg, card=card_map[cid], is_selected=0)
-                    for cid in card_ids_int if cid in card_map
-                ])
-
-            if was_compressed and new_summary:
-                ChatSummary.objects.create(chat_session=session, chat_summary=new_summary, is_memory=0)
-                if latest_summary_obj:
-                    latest_summary_obj.is_memory = 1
-                    latest_summary_obj.save(update_fields=["is_memory"])
-
-            session.save(update_fields=["updated_at"])
-
-        response_body: dict[str, Any] = {
-            "chat_session_id": session.chat_session_id,
-            "chat_msg_id":     msg.chat_msg_id,
-            "routing":         routing,
-        }
-        if routing in ("daily_life", "card_inquiry"):
-            response_body["answer"] = answer
-        if routing == "recommend" and recommendations:
-            response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
-
-        return Response(response_body, status=status.HTTP_200_OK)
+#         return Response(
+#             {
+#                 "chat_session_id": session.chat_session_id,
+#                 "cards": [
+#                     {"card_id": card.pk, "title": getattr(card, "title", str(card))}
+#                     for card in ordered_cards
+#                 ],
+#             },
+#             status=status.HTTP_201_CREATED,
+#         )
 
 
-class ChatSessionListView(generics.ListAPIView):
-    permission_classes = [IsAuthenticated]
+# class ChatView(APIView):
+#     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
-        try:
-            user = _resolve_service_user(self.request.user)
-        except ValueError:
-            return ChatSession.objects.none()
-        return ChatSession.objects.filter(user=user, is_delete=0).order_by("-updated_at")
+#     def post(self, request: Request) -> Response:
+#         try:
+#             user = _resolve_service_user(request.user)
+#         except ValueError as exc:
+#             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-    def list(self, request, *args, **kwargs):
-        qs = self.get_queryset()
-        data = [
-            {
-                "chat_session_id": s.chat_session_id,
-                "session_title":   s.session_title,
-                "updated_at":      s.updated_at,
-            }
-            for s in qs
-        ]
-        return Response(data)
+#         data        = request.data
+#         user_query: str        = data.get("user_query", "").strip()
+#         card_id: str | None    = data.get("card_id")
+#         session_id: int | None = data.get("chat_session_id")
+
+#         if not user_query:
+#             return Response({"detail": "user_query is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+#         if session_id:
+#             try:
+#                 session = ChatSession.objects.get(chat_session_id=session_id, user=user, is_delete=0)
+#             except ChatSession.DoesNotExist:
+#                 return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+#         else:
+#             session = ChatSession.objects.create(user=user, session_title=user_query[:50])
+
+#         recent_msgs = ChatMessage.objects.filter(chat_session=session).order_by("-created_at")[:20]
+#         chat_history: list[dict] = []
+#         for msg in reversed(recent_msgs):
+#             if msg.input:
+#                 chat_history.append({"role": "user",      "content": msg.input})
+#             if msg.output:
+#                 chat_history.append({"role": "assistant", "content": msg.output})
+
+#         latest_summary_obj = (
+#             ChatSummary.objects.filter(chat_session=session).order_by("-created_at").first()
+#         )
+#         chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
+#         daily_life_count: int = ChatMessage.objects.filter(chat_session=session, is_memory=0).count()
+
+#         llm_payload = {
+#             "user_id":                       str(user.pk),
+#             "user_query":                    user_query,
+#             "card_id":                       card_id,
+#             "chat_session_id":               str(session.chat_session_id),
+#             "chat_history":                  chat_history,
+#             "chat_summary":                  chat_summary,
+#             "daily_life_conversation_count": daily_life_count,
+#         }
+
+#         try:
+#             llm_resp = _post_llm("/chat/message", llm_payload)
+#         except httpx.HTTPStatusError as exc:
+#             logger.error("FastAPI /chat error: %s", exc.response.text)
+#             return Response(
+#                 {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+#                 status=status.HTTP_502_BAD_GATEWAY,
+#             )
+#         except httpx.RequestError as exc:
+#             logger.error("FastAPI /chat unreachable: %s", exc)
+#             return Response({"detail": "LLM server unreachable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+#         if llm_resp.get("error") == "profanity_detected":
+#             return Response(
+#                 {
+#                     "error":    "profanity_detected",
+#                     "reason":   llm_resp.get("reason"),
+#                     "censored": llm_resp.get("censored"),
+#                 },
+#                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+#             )
+
+#         routing         = llm_resp.get("routing", "card_inquiry")
+#         answer          = llm_resp.get("answer") or ""
+#         recommendations = llm_resp.get("recommendations") or []
+#         was_compressed  = llm_resp.get("history_was_compressed", False)
+#         new_summary     = llm_resp.get("chat_summary", "")
+
+#         with transaction.atomic():
+#             is_memory = 1 if routing == "card_inquiry" else 0
+#             msg = ChatMessage.objects.create(
+#                 chat_session=session, input=user_query, output=answer, is_memory=is_memory,
+#             )
+
+#             if recommendations:
+#                 card_ids_int = []
+#                 for raw in recommendations:
+#                     try:
+#                         card_ids_int.append(int(raw))
+#                     except (TypeError, ValueError):
+#                         pass
+#                 cards_qs = InfoCard.objects.filter(pk__in=card_ids_int)
+#                 card_map = {c.pk: c for c in cards_qs}
+#                 ChatMsgCard.objects.bulk_create([
+#                     ChatMsgCard(chat_message=msg, card=card_map[cid], is_selected=0)
+#                     for cid in card_ids_int if cid in card_map
+#                 ])
+
+#             if was_compressed and new_summary:
+#                 ChatSummary.objects.create(chat_session=session, chat_summary=new_summary, is_memory=0)
+#                 if latest_summary_obj:
+#                     latest_summary_obj.is_memory = 1
+#                     latest_summary_obj.save(update_fields=["is_memory"])
+
+#             session.save(update_fields=["updated_at"])
+
+#         response_body: dict[str, Any] = {
+#             "chat_session_id": session.chat_session_id,
+#             "chat_msg_id":     msg.chat_msg_id,
+#             "routing":         routing,
+#         }
+#         if routing in ("daily_life", "card_inquiry"):
+#             response_body["answer"] = answer
+#         if routing == "recommend" and recommendations:
+#             response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
+
+#         return Response(response_body, status=status.HTTP_200_OK)
 
 
-class ChatSessionDeleteView(APIView):
-    permission_classes = [IsAuthenticated]
+# class ChatSessionListView(generics.ListAPIView):
+#     permission_classes = [IsAuthenticated]
 
-    def delete(self, request, session_id):
-        try:
-            user = _resolve_service_user(request.user)
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+#     def get_queryset(self):
+#         try:
+#             user = _resolve_service_user(self.request.user)
+#         except ValueError:
+#             return ChatSession.objects.none()
+#         return ChatSession.objects.filter(user=user, is_delete=0).order_by("-updated_at")
 
-        try:
-            session = ChatSession.objects.get(chat_session_id=session_id, user=user)
-        except ChatSession.DoesNotExist:
-            return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
+#     def list(self, request, *args, **kwargs):
+#         qs = self.get_queryset()
+#         data = [
+#             {
+#                 "chat_session_id": s.chat_session_id,
+#                 "session_title":   s.session_title,
+#                 "updated_at":      s.updated_at,
+#             }
+#             for s in qs
+#         ]
+#         return Response(data)
 
-        session.is_delete = 1
-        session.save(update_fields=["is_delete"])
-        return Response({"detail": "삭제되었습니다."}, status=status.HTTP_200_OK)
+
+# class ChatSessionDeleteView(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def delete(self, request, session_id):
+#         try:
+#             user = _resolve_service_user(request.user)
+#         except ValueError as exc:
+#             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+#         try:
+#             session = ChatSession.objects.get(chat_session_id=session_id, user=user)
+#         except ChatSession.DoesNotExist:
+#             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+#         session.is_delete = 1
+#         session.save(update_fields=["is_delete"])
+#         return Response({"detail": "삭제되었습니다."}, status=status.HTTP_200_OK)
 
 
 # =============================================================================
