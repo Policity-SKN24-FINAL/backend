@@ -224,7 +224,7 @@
     var actionBtn = s.is_done
       ? '<button class="btn-poli-outline btn-replay-debate"><i class="bi bi-eye"></i>다시 보기</button>'
       : '<button class="btn-poli-outline btn-resume-debate"><i class="bi bi-play-fill"></i>이어하기</button>';
-    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '">' +
+    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '" data-card-id="' + (s.card_id || '') + '" data-current-round="' + (s.current_round || 0) + '">' +
       '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
       '<td><span class="topic">' + (s.debate_topic || s.card_title) + '</span></td>' +
       '<td class="when">' + fmtDate(s.created_at) + '</td>' +
@@ -261,7 +261,14 @@
 
     // 이어하기
     if (e.target.closest('.btn-resume-debate')) {
-      window.location.href = '/debate/?session_id=' + sessionId;
+      var currentRound = parseInt(tr.dataset.currentRound || '0', 10);
+      if (currentRound <= 1) {
+        // 입장 제시 단계: 처음부터 다시 시작
+        var cardId = tr.dataset.cardId;
+        window.location.href = '/debate/?card_id=' + cardId;
+      } else {
+        window.location.href = '/debate/?session_id=' + sessionId;
+      }
       return;
     }
     // 다시 보기

@@ -3,8 +3,21 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
 
 /* ── Card info 초기 로딩 ─────────────────────────────────────── */
 (async function _initCardInfo() {
-  const params = new URLSearchParams(window.location.search);
-  const cardId = params.get('card_id');
+  const params    = new URLSearchParams(window.location.search);
+  let   cardId    = params.get('card_id');
+  const sessionId = params.get('session_id');
+
+  // session_id만 있는 경우(이어하기/다시보기): 세션 상세로 card_id 획득
+  if (!cardId && sessionId) {
+    try {
+      const sRes = await fetch(`/api/debates/${sessionId}/`);
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        cardId = sData.card_id;
+      }
+    } catch (_) {}
+  }
+
   if (!cardId) return;
   try {
     const res  = await fetch(`/api/debates/card-info/${cardId}/`);
@@ -198,6 +211,7 @@ const S = {
   currentAskTarget: 'pro',
   proSources:       [],
   conSources:       [],
+  _isFreshDebate:   false,  // startDebate로 시작한 신규 토론 여부 (이어하기와 구분)
 };
 
 let _selectedStance = null;
@@ -231,6 +245,10 @@ let _displayStage     = 'position'; // 배지에 표시할 스테이지 (S.curre
 let _displayTurn      = 1;          // 배지에 표시할 턴 (S.currentTurn와 별도 — 애니메이션 완료 후 갱신)
 let _lastAiMsgType    = null;       // AI vs USER: 직전 AI 발언의 msg_type ('argument'|'rebuttal'|'response')
 let _pendingInputPrompt = null;     // AI vs USER: 애니메이션 완료 후 표시할 B-type 프롬프트 { header, text }
+let _replayQueue        = [];         // state 이벤트 replay 중 수신된 이벤트 버퍼
+let _isReplaying        = false;      // position 발언 replay 중 여부 (모든 이벤트 큐잉)
+let _isDisplayingState  = false;      // 이어하기 복원 직후 message만 잠시 큐잉
+let _posSources         = { left: [], right: [] }; // position 발언 sources 추적
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -239,9 +257,14 @@ const IMG = window._DEBATE_IMG;
    START DEBATE
 ══════════════════════════════════════════════════════════════ */
 async function startDebate(mode, stance, difficulty) {
-  S.mode      = mode;
-  S.stance    = stance || null;
-  S.difficulty = difficulty || 'easy';
+  S.mode           = mode;
+  S.stance         = stance || null;
+  S.difficulty     = difficulty || 'easy';
+  S._isFreshDebate   = true;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _replayQueue       = [];
+  _posSources        = { left: [], right: [] };
 
   // Hide intro, update badges
   document.getElementById('introOverlay').style.display = 'none';
@@ -321,7 +344,14 @@ async function startDebate(mode, stance, difficulty) {
    RESUME DEBATE (이어하기)
 ══════════════════════════════════════════════════════════════ */
 function _resumeDebate(sessionId) {
-  S.sessionId  = sessionId;
+  S.sessionId        = sessionId;
+  S._isFreshDebate   = false;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _replayQueue       = [];
+  _posSources        = { left: [], right: [] };
+  _sideStage.left    = null;
+  _sideStage.right   = null;
   const params = new URLSearchParams(window.location.search);
   S._readonly  = params.get('readonly') === 'true';
 
@@ -340,7 +370,18 @@ function _startSSE() {
   _sse = new EventSource(`/api/debates/${S.sessionId}/stream/`);
 
   _sse.onmessage = (e) => {
-    try { _handleEvent(JSON.parse(e.data)); }
+    try {
+      const ev = JSON.parse(e.data);
+      if (_isReplaying) {
+        // position replay 중: 모든 이벤트 큐잉
+        _replayQueue.push(ev);
+      } else if (_isDisplayingState && ev.type === 'message') {
+        // 이어하기 복원 직후: message만 큐잉, round_update/waiting은 즉시 처리
+        _replayQueue.push(ev);
+      } else {
+        _handleEvent(ev);
+      }
+    }
     catch (_) { /* skip malformed */ }
   };
   _sse.onerror = () => { _sse.close(); _actionInProgress = false; };
@@ -367,6 +408,19 @@ function _nextIntroStage() {
   return null;
 }
 
+/* 큐 내 이벤트를 순차 처리 — message 이벤트는 타이핑 완료 후 다음 처리 */
+function _flushReplayQueue(queue) {
+  if (queue.length === 0) return;
+  const ev = queue.shift();
+  _handleEvent(ev);
+  if (ev.type === 'message' && ev.content) {
+    const typingMs = Math.ceil((ev.content || '').length / TW_CHUNK) * TW_MS + 400;
+    setTimeout(() => _flushReplayQueue(queue), typingMs);
+  } else {
+    setTimeout(() => _flushReplayQueue(queue), 0);
+  }
+}
+
 function _handleEvent(ev) {
   switch (ev.type) {
     case 'state':
@@ -378,6 +432,35 @@ function _handleEvent(ev) {
     case 'round_update': {
       const stage = ev.stage || 'position';
       if (!VALID_STAGES.has(stage)) break;
+
+      // ── 신규 토론에서 position → pro_round 전환: 입장 발언을 충분히 보여준 후 다음 단계로
+      // (AI가 빠르게 생성하면 position 발언 타이핑이 pro_round 메시지에 의해 즉시 취소됨을 방지)
+      if (S._isFreshDebate && S.currentStage === 'position' && stage === 'pro_round') {
+        S.currentStage = stage;
+        S.currentTurn  = 1;
+        _lastAiMsgType = null;
+        if (S.mode === 'aiuser') _showAiUserRoundIntro(stage);
+
+        // position 발언 즉시 완성 표시 (진행 중인 타이핑 애니메이션을 완료 상태로 확정)
+        const posLeft  = [..._messages].reverse().find(m => m.stage === 'position' && m.side === 'left');
+        const posRight = [..._messages].reverse().find(m => m.stage === 'position' && m.side === 'right');
+        if (posLeft)  _fillBubbleInstant('left',  posLeft.text,  _posSources.left  || []);
+        if (posRight) _fillBubbleInstant('right', posRight.text, _posSources.right || []);
+        // _sideStage는 _fillBubble이 position 발언 시 이미 'position'으로 설정해 둠
+
+        // 이후 SSE 이벤트(pro_round 발언 등)를 큐잉
+        _isReplaying = true;
+        const _totalLen = ((posLeft  ? posLeft.text.length  : 0) +
+                           (posRight ? posRight.text.length : 0));
+        const _delay = Math.max(4000, Math.min(8000, _totalLen * 20));
+        setTimeout(() => {
+          _isReplaying = false;
+          const queue = _replayQueue.splice(0);
+          _flushReplayQueue(queue);
+        }, _delay);
+        break;
+      }
+
       // S 상태 업데이트 — 배지 갱신은 ROUND_LEADER 발언 시 _fillBubble / submitUserInput 에서 처리
       if (stage !== S.currentStage) {
         S.currentStage = stage;
@@ -528,34 +611,80 @@ function _onState(ev) {
 
   _renderRecords();
 
-  if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
-  else           _clearBubble('left');
-  if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
-  else           _clearBubble('right');
-
   // ── 완료 세션(done) 또는 다시 보기(readonly) ──────────────────
   if (stage === 'done' || S._readonly) {
-    if (_sse) { _sse.close(); _sse = null; }
+    if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
+    else           _clearBubble('left');
+    if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
+    else           _clearBubble('right');
 
+    if (_sse) { _sse.close(); _sse = null; }
     if (stage === 'done') {
-      // messages 배열에서 summary JSON 추출 → 최종 화면 표시
       const summaryMsg = messages.find(m => m.msg_type === 'summary');
       let finalData = {};
       if (summaryMsg && summaryMsg.content) {
         try { finalData = JSON.parse(summaryMsg.content); }
         catch (_) { finalData = {}; }
       }
-      // DOM 업데이트가 끝난 뒤 최종 화면으로 전환
       setTimeout(() => _showFinal(finalData), 150);
     }
-    // readonly이지만 아직 done이 아닌 경우: 현재 내용만 표시 (action bar 없음)
     return;
+  }
+
+  // ── 신규 토론에서 position 발언이 state 이벤트에 이미 포함된 경우
+  // (AI agent가 SSE 연결 전에 position → pro_round 자동 진행을 완료한 상황)
+  // position 발언을 먼저 표시하고, 이후 현재 스테이지로 전환
+  const _posMsgs     = messages.filter(m => m.msg_type === 'position');
+  const _shouldReplay = S._isFreshDebate && _posMsgs.length > 0 && stage !== 'position';
+
+  if (_shouldReplay) {
+    const posLeft  = _posMsgs.find(m => m.participant === 'pro');
+    const posRight = _posMsgs.find(m => m.participant === 'con');
+
+    if (posLeft)  { _fillBubbleInstant('left',  posLeft.content,  posLeft.sources  || []); _sideStage['left']  = 'position'; }
+    if (posRight) { _fillBubbleInstant('right', posRight.content, posRight.sources || []); _sideStage['right'] = 'position'; }
+
+    // 큐잉 시작 — position 발언을 읽을 시간을 확보
+    _isReplaying = true;
+    const _posReadMs = Math.max(4000, Math.min(8000,
+      ((posLeft ? posLeft.content.length : 0) + (posRight ? posRight.content.length : 0)) * 20
+    ));
+    setTimeout(() => {
+      // pro_round 내용으로 전환 — _sideStage도 함께 갱신해 _fillBubble의 불필요한 clear 방지
+      _sideStage['left']  = stage;
+      _sideStage['right'] = stage;
+      if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
+      if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
+      _isReplaying = false;
+      const queue = _replayQueue.splice(0);
+      _flushReplayQueue(queue);
+    }, _posReadMs);
+
+  } else {
+    // _sideStage를 현재 stage로 갱신 — 이후 _fillBubble이 _clearBubble(otherSide)를 잘못 호출하지 않도록
+    if (lastLeft)  { _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources); _sideStage['left']  = stage; }
+    if (lastRight) { _fillBubbleInstant('right', lastRight.content, lastRight.sources); _sideStage['right'] = stage; }
+    // lastLeft/lastRight 없으면 로딩 유지 (진행 중 세션)
+    // 복원된 상태를 유저가 볼 수 있도록 message 이벤트를 1.5초 버퍼링
+    if (lastLeft || lastRight) {
+      _isDisplayingState = true;
+      setTimeout(() => {
+        _isDisplayingState = false;
+        const queue = _replayQueue.splice(0);
+        _flushReplayQueue(queue);
+      }, 1500);
+    }
   }
 }
 
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
   const { participant, content, msg_type, sources = [] } = ev;
+  // position 발언 sources 추적 (round_update 핸들러에서 fillBubbleInstant 호출 시 사용)
+  if (msg_type === 'position') {
+    if (participant === 'pro') _posSources.left  = sources;
+    if (participant === 'con') _posSources.right = sources;
+  }
   // AI vs USER: AI 발언 타입 추적 (B-type 프롬프트 종류 결정에 사용)
   if (S.mode === 'aiuser' && participant !== 'user') {
     _lastAiMsgType = msg_type || null;
@@ -1203,6 +1332,11 @@ function restartDebate() {
   _displayTurn       = 1;
   _lastAiMsgType     = null;
   _pendingInputPrompt = null;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _replayQueue       = [];
+  _posSources        = { left: [], right: [] };
+  S._isFreshDebate   = false;
   for (const k in _sectionMeta) delete _sectionMeta[k];
   _sectionMeta[0]    = { isExtra: false };
   _renderRecords();
