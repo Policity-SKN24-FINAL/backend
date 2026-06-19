@@ -229,6 +229,22 @@ class ChatHistoryDetailView(APIView):
             status=status.HTTP_200_OK,
         )
 
+    def patch(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        title = request.data.get("session_title", "").strip()
+        if not title:
+            return Response({"detail": "session_title is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        session.session_title = title[:100]
+        session.save(update_fields=["session_title"])
+        return Response({"session_title": session.session_title}, status=status.HTTP_200_OK)
+
     def delete(self, request: Request, chat_session_id: int) -> Response:
         try:
             session = self._get_session(request, chat_session_id)
@@ -538,6 +554,9 @@ class ChatView(APIView):
                         foul_count=models.F("foul_count") + 1
                     )
                     user.refresh_from_db(fields=["foul_count"])
+                if session.session_title == user_query[:50]:
+                    session.session_title = "제목 없음"
+                    session.save(update_fields=["session_title"])
                 detail = err_body.get("detail") or {}
                 return Response(
                     {
@@ -570,6 +589,9 @@ class ChatView(APIView):
                     foul_count=models.F("foul_count") + 1
                 )
                 user.refresh_from_db(fields=["foul_count"])
+            if session.session_title == user_query[:50]:
+                session.session_title = "제목 없음"
+                session.save(update_fields=["session_title"])
             return Response(
                 {
                     "error":      "profanity_detected",

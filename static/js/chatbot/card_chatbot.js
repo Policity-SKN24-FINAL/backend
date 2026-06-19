@@ -1,5 +1,14 @@
 function getAuthToken() { return localStorage.getItem('access_token') || ''; }
 
+function getUserId() {
+    var token = getAuthToken();
+    if (!token) return null;
+    try {
+        var payload = JSON.parse(atob(token.split('.')[1]));
+        return payload.user_id || payload.sub || null;
+    } catch (_) { return null; }
+}
+
 var cardIdParam = new URLSearchParams(window.location.search).get('card');
 var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
@@ -135,7 +144,10 @@ function renderHistoryList(sessions) {
             '<div class="history-name"></div>' +
             '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
             '</div>' +
-            '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
+            '<div class="history-actions">' +
+            '<button class="history-edit" title="제목 수정" aria-label="대화 제목 수정"><i class="bi bi-pencil"></i></button>' +
+            '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>' +
+            '</div>';
         item.querySelector('.history-name').textContent = s.session_title;
         list.appendChild(item);
     });
@@ -165,8 +177,10 @@ function renderHistoryCardItems(card) {
     return item;
 }
 
-function loadSessionMessages(sessionId) {
-    fetch('/api//history/' + sessionId + '/', {
+function loadSessionMessages(sessionId, user_id) {
+    var url = '/api/chatbot/history/' + sessionId + '/';
+    if (user_id) url += '?user_id=' + encodeURIComponent(user_id);
+    fetch(url, {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
@@ -207,9 +221,58 @@ function loadSessionMessages(sessionId) {
         .catch(function (err) { console.error('대화 내용을 불러오지 못했어요.', err); });
 }
 
+function startRenameSession(item) {
+    var nameEl = item.querySelector('.history-name');
+    var currentTitle = nameEl.textContent;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentTitle;
+    input.maxLength = 100;
+    input.className = 'history-rename-input';
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+
+    function commitRename() {
+        var newTitle = input.value.trim();
+        var newNameEl = document.createElement('div');
+        newNameEl.className = 'history-name';
+        newNameEl.textContent = newTitle || currentTitle;
+        input.replaceWith(newNameEl);
+        if (newTitle && newTitle !== currentTitle) {
+            var sessionId = item.getAttribute('data-session-id');
+            fetch('/api/chatbot/history/' + sessionId + '/', {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': 'Bearer ' + getAuthToken(),
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({ session_title: newTitle }),
+            }).catch(function (err) {
+                console.error('제목 수정 실패', err);
+                newNameEl.textContent = currentTitle;
+            });
+        }
+    }
+
+    input.addEventListener('blur', commitRename);
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { input.blur(); }
+        if (e.key === 'Escape') { input.value = currentTitle; input.blur(); }
+    });
+}
+
 document.getElementById('historyList').addEventListener('click', function (e) {
+    var editBtn = e.target.closest('.history-edit');
     var delBtn = e.target.closest('.history-del');
     var item = e.target.closest('.history-item');
+    if (editBtn) {
+        e.stopPropagation();
+        if (item) startRenameSession(item);
+        return;
+    }
     if (delBtn) {
         e.stopPropagation();
         openDeleteModal(item, item ? item.getAttribute('data-session-id') : null);
@@ -219,7 +282,7 @@ document.getElementById('historyList').addEventListener('click', function (e) {
         var sessionId = item.getAttribute('data-session-id');
         document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
         item.classList.add('active');
-        loadSessionMessages(sessionId);
+        loadSessionMessages(sessionId, getUserId());
         CardPanel.close();
         updateLayout();
     }
@@ -447,7 +510,7 @@ if (sessionIdParam) {
     if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
     var recoCardEl = document.getElementById('recoCard');
     if (recoCardEl) recoCardEl.style.display = 'none';
-    loadSessionMessages(sessionIdParam);
+    loadSessionMessages(sessionIdParam, getUserId());
 } else if (!cardIdParam) {
     var metaEl = document.getElementById('defaultBotMsgMeta');
     if (metaEl) metaEl.textContent = getTime();
@@ -580,7 +643,7 @@ function appendUserMsg(text, quote) {
     bubble.appendChild(textNode);
     body.appendChild(msg);
     body.scrollTop = body.scrollHeight;
-    return body;
+    return msg;
 }
 
 function appendBotMsg(text) {
@@ -639,7 +702,7 @@ function sendMsg() {
         quoteBar.classList.remove('visible');
     }
 
-    appendUserMsg(text, currentQuote);
+    var userMsgEl = appendUserMsg(text, currentQuote);
 
     var messageBody = currentQuote
         ? '[인용: ' + currentQuote + ']\n' + text
@@ -674,6 +737,7 @@ function sendMsg() {
                 || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
 
             if (isProfanity) {
+                if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
                 showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');

@@ -231,27 +231,35 @@
     margin-top: 2px;
 }
 
-.history-del {
+.history-actions {
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.history-item:hover .history-actions,
+.history-item.active .history-actions {
+    opacity: 1;
+}
+
+.history-del,
+.history-edit {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border: none;
     background: transparent;
     border-radius: var(--border-radius-sm);
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 11px;
     cursor: pointer;
-    opacity: 0;
-    transition: opacity .15s, background .15s, color .15s;
+    transition: background .15s, color .15s;
     padding: 0;
-}
-
-.history-item:hover .history-del,
-.history-item.active .history-del {
-    opacity: 1;
 }
 
 .history-del:hover {
@@ -259,11 +267,30 @@
     color: var(--color-danger);
 }
 
+.history-edit:hover {
+    background: var(--bg-sidebar);
+    color: var(--color-primary);
+}
+
+.history-rename-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--color-primary);
+    background: transparent;
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+    outline: none;
+    padding: 0;
+}
+
 /* ---- chat layout ---- */
 .chat-panel {
     display: flex;
     flex-direction: column;
     height: 100%;
+    /* min-height: 500px; */
 }
 
 .chat-head {
@@ -295,6 +322,10 @@
     background: var(--bg-sidebar-active);
     border-color: var(--color-secondary);
     color: var(--color-primary-hover);
+}
+
+#historyCol {
+    min-height: 250px;
 }
 
 #historyCol.collapsed {
@@ -1115,7 +1146,7 @@ body {
 .chat-stage {
     height: calc(100vh - 64px - 38px - 90px);
     /* viewport - header - page-top-pad - footer */
-    min-height: 500px;
+    min-height: 700px;
 }
 
 @media (max-width: 991px) {
@@ -1124,7 +1155,7 @@ body {
     }
 
     .chat-panel {
-        min-height: 480px;
+        min-height: 700px;
     }
 
     .detail-panel {
