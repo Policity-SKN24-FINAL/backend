@@ -12,6 +12,9 @@ function getUserId() {
 var cardIdParam = new URLSearchParams(window.location.search).get('card');
 var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
+var lastSentMessage = '';
+var isRetry = false;
+
 // ---- text selection → floating copy button ----
 var selCopyBtn = document.getElementById('selCopyBtn');
 var quoteBar = document.getElementById('quoteBar');
@@ -661,6 +664,30 @@ function appendBotMsg(text) {
     body.scrollTop = body.scrollHeight;
 }
 
+function appendBotErrorMsg() {
+    var body = document.getElementById('chatBody');
+    var msg = document.createElement('div');
+    msg.className = 'msg bot';
+    msg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>' +
+        '<div class="end"><div class="name">폴리</div>' +
+        '<div class="bubble error-bubble">' +
+        '<span>오류가 발생했어요. 잠시 후 다시 시도해주세요!</span>' +
+        '<button class="retry-btn" type="button">다시 시도</button>' +
+        '</div>' +
+        '<div class="meta">' + getTime() + '</div></div>';
+    msg.querySelector('.retry-btn').addEventListener('click', function () {
+        msg.remove();
+        var input = document.getElementById('chatInput');
+        input.value = lastSentMessage;
+        input.dispatchEvent(new Event('input'));
+        isRetry = true;
+        sendMsg();
+    });
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+}
+
 function showTypingIndicator() {
     var body = document.getElementById('chatBody');
     var el = document.createElement('div');
@@ -754,6 +781,7 @@ function sendMsg() {
     charCounter.style.color = 'var(--text-placeholder)';
     input.value = '';
 
+    lastSentMessage = text;
     var wasNewChat = isNewChat;
     isNewChat = false;
 
@@ -765,7 +793,8 @@ function sendMsg() {
         quoteBar.classList.remove('visible');
     }
 
-    var userMsgEl = appendUserMsg(text, currentQuote);
+    var userMsgEl = isRetry ? document.querySelector('.msg.me:last-of-type') : appendUserMsg(text, currentQuote);
+    isRetry = false;
     showTypingIndicator();
     setSendDisabled(true);
 
@@ -792,7 +821,10 @@ function sendMsg() {
         },
         body: JSON.stringify(chatPayload),
     })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('server_error');
+            return res.json();
+        })
         .then(function (data) {
             hideTypingIndicator();
             setSendDisabled(false);
@@ -815,10 +847,10 @@ function sendMsg() {
             }
             if (wasNewChat) fetchHistoryList();
         })
-        .catch(function (err) {
+        .catch(function () {
             hideTypingIndicator();
             setSendDisabled(false);
-            appendBotMsg('오류가 발생했어요. 잠시 후 다시 시도해줘! (' + err.message + ')');
+            appendBotErrorMsg();
         });
 }
 

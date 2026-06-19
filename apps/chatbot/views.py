@@ -538,6 +538,7 @@ class ChatView(APIView):
 
         try:
             llm_resp = _post_llm("/chat/message", llm_payload)
+            # llm_resp = _post_llm("/chat/message/stream", llm_payload)
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /chat error: %s", exc.response.text)
             try:
