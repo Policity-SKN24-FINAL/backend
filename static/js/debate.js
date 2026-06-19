@@ -3,8 +3,21 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
 
 /* ── Card info 초기 로딩 ─────────────────────────────────────── */
 (async function _initCardInfo() {
-  const params = new URLSearchParams(window.location.search);
-  const cardId = params.get('card_id');
+  const params    = new URLSearchParams(window.location.search);
+  let   cardId    = params.get('card_id');
+  const sessionId = params.get('session_id');
+
+  // session_id만 있는 경우(이어하기/다시보기): 세션 상세로 card_id 획득
+  if (!cardId && sessionId) {
+    try {
+      const sRes = await fetch(`/api/debates/${sessionId}/`);
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        cardId = sData.card_id;
+      }
+    } catch (_) {}
+  }
+
   if (!cardId) return;
   try {
     const res  = await fetch(`/api/debates/card-info/${cardId}/`);
