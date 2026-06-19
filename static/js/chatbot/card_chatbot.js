@@ -65,70 +65,97 @@ document.getElementById('quoteBarDismiss').addEventListener('click', function ()
     quoteBar.classList.remove('visible');
 });
 
+// ---- generic modal ----
+var genericModal = document.getElementById('genericModal');
+
+var BTN_STYLES = {
+    primary: 'flex:1;padding:10px;border:1.5px solid transparent;border-radius:var(--border-radius-md);background:var(--color-primary,#4f6ef7);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;',
+    danger:  'flex:1;padding:10px;border:1.5px solid transparent;border-radius:var(--border-radius-md);background:var(--color-danger,#d94f4f);font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:#fff;cursor:pointer;transition:background .15s;',
+    ghost:   'flex:1;padding:10px;border:1.5px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;font-family:inherit;font-size:var(--font-size-md);font-weight:700;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s;',
+};
+
+function showGenericModal(options) {
+    document.getElementById('genericModalIcon').textContent  = options.icon  || '';
+    document.getElementById('genericModalTitle').textContent = options.title || '';
+    document.getElementById('genericModalMsg').textContent   = options.msg   || '';
+    var btnsEl = document.getElementById('genericModalBtns');
+    btnsEl.innerHTML = '';
+    (options.buttons || []).forEach(function (btn) {
+        var b = document.createElement('button');
+        b.textContent = btn.label;
+        b.style.cssText = BTN_STYLES[btn.variant] || BTN_STYLES.ghost;
+        b.addEventListener('click', function () {
+            closeGenericModal();
+            if (btn.onClick) btn.onClick();
+        });
+        btnsEl.appendChild(b);
+    });
+    genericModal.style.display = 'flex';
+}
+
+function closeGenericModal() {
+    genericModal.style.display = 'none';
+}
+
+genericModal.addEventListener('click', function (e) {
+    if (e.target === genericModal) closeGenericModal();
+});
+
+// ---- shared new-chat reset ----
+function startNewChat() {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    cardIdParam = null;
+    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
+    CardPanel.close();
+    detailCol.classList.add('d-none');
+    updateLayout();
+    var body = document.getElementById('chatBody');
+    body.innerHTML = '';
+    var defaultMsg = document.createElement('div');
+    defaultMsg.className = 'msg bot';
+    defaultMsg.id = 'defaultBotMsg';
+    defaultMsg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+        '</div>' +
+        '<div class="end">' +
+        '<div class="bubble"></div>' +
+        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
+        '</div>';
+    body.appendChild(defaultMsg);
+    currentSessionId = null;
+    isNewChat = true;
+    fetchRecommendations();
+}
+
 // ---- delete modal ----
-var deleteModal = document.getElementById('deleteModal');
-var pendingDeleteItem = null;
-var pendingDeleteSessionId = null;
-
 function openDeleteModal(item, sessionId) {
-    pendingDeleteItem = item;
-    pendingDeleteSessionId = sessionId;
-    deleteModal.style.display = 'flex';
+    showGenericModal({
+        icon: '🗑️',
+        title: '대화 삭제',
+        msg: '정말 삭제하시겠습니까?',
+        buttons: [
+            { label: '취소', variant: 'ghost' },
+            {
+                label: '삭제', variant: 'danger', onClick: function () {
+                    if (!sessionId) { if (item) item.remove(); return; }
+                    fetch('/api/chatbot/history/' + sessionId + '/', {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRFToken': getCsrfToken(),
+                            'Authorization': 'Bearer ' + getAuthToken()
+                        },
+                    })
+                        .then(function () {
+                            if (item) item.remove();
+                            startNewChat();
+                        })
+                        .catch(function (err) { console.error('대화를 삭제하지 못했어요.', err); });
+                }
+            },
+        ],
+    });
 }
-
-function closeDeleteModal() {
-    pendingDeleteItem = null;
-    pendingDeleteSessionId = null;
-    deleteModal.style.display = 'none';
-}
-
-document.getElementById('deleteModalCancel').addEventListener('click', closeDeleteModal);
-
-document.getElementById('deleteModalConfirm').addEventListener('click', function () {
-    var item = pendingDeleteItem;
-    var sessionId = pendingDeleteSessionId;
-    closeDeleteModal();
-    if (!sessionId) {
-        if (item) item.remove();
-        return;
-    }
-    fetch('/api/chatbot/history/' + sessionId + '/', {
-        method: 'DELETE',
-        headers: {
-            'X-CSRFToken': getCsrfToken(),
-            'Authorization': 'Bearer ' + getAuthToken()
-        },
-    })
-        .then(function () {
-            if (item) item.remove();
-            currentSessionId = null;
-            isNewChat = true;
-            CardPanel.close();
-            detailCol.classList.add('d-none');
-            updateLayout();
-            var body = document.getElementById('chatBody');
-            body.innerHTML = '';
-            var defaultMsg = document.createElement('div');
-            defaultMsg.className = 'msg bot';
-            defaultMsg.id = 'defaultBotMsg';
-            defaultMsg.innerHTML =
-                '<div class="pixframe" style="width:40px;height:40px;">' +
-                '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-                '</div>' +
-                '<div class="end">' +
-                '<div class="bubble"></div>' +
-                '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
-                '</div>';
-            body.appendChild(defaultMsg);
-            fetchRecommendations();
-        })
-        .catch(function (err) { console.error('대화를 삭제하지 못했어요.', err); });
-});
-
-// Close modal when clicking the backdrop
-deleteModal.addEventListener('click', function (e) {
-    if (e.target === deleteModal) closeDeleteModal();
-});
 
 
 // ---- history list: load from server, select, delete (delegated) ----
@@ -350,33 +377,7 @@ updateLayout();
 // ---- new chat button ----
 var isNewChat = false;
 
-document.getElementById('newChatBtn').addEventListener('click', function () {
-    // strip query parameters
-    window.history.replaceState({}, document.title, window.location.pathname);
-    cardIdParam = null;
-    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
-
-    var body = document.getElementById('chatBody');
-    body.innerHTML = '';
-
-    // Restore the initial greeting message exactly as it appears on fresh page load
-    var defaultMsg = document.createElement('div');
-    defaultMsg.className = 'msg bot';
-    defaultMsg.id = 'defaultBotMsg';
-    defaultMsg.innerHTML =
-        '<div class="pixframe" style="width:40px;height:40px;">' +
-        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-        '</div>' +
-        '<div class="end">' +
-        '<div class="bubble"></div>' +
-        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
-        '</div>';
-    body.appendChild(defaultMsg);
-
-    currentSessionId = null;
-    isNewChat = true;
-    fetchRecommendations();
-});
+document.getElementById('newChatBtn').addEventListener('click', startNewChat);
 
 // ---- card recommendations ----
 var RECO_ICONS = ['house', 'news', 'bldg', 'job', 'edu'];
@@ -783,42 +784,14 @@ function showRecoSkeleton() {
 }
 
 // ---- not-found modal ----
-var notFoundModal = document.getElementById('notFoundModal');
-
 function showNotFoundModal(title, msg) {
-    document.getElementById('notFoundModalTitle').textContent = title;
-    document.getElementById('notFoundModalMsg').textContent = msg;
-    notFoundModal.style.display = 'flex';
+    showGenericModal({
+        icon: '🔍',
+        title: title,
+        msg: msg,
+        buttons: [{ label: '새 대화 시작', variant: 'primary', onClick: startNewChat }],
+    });
 }
-
-function closeNotFoundModal() {
-    notFoundModal.style.display = 'none';
-    window.history.replaceState({}, document.title, window.location.pathname);
-    cardIdParam = null;
-    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
-    var body = document.getElementById('chatBody');
-    body.innerHTML = '';
-    var defaultMsg = document.createElement('div');
-    defaultMsg.className = 'msg bot';
-    defaultMsg.id = 'defaultBotMsg';
-    defaultMsg.innerHTML =
-        '<div class="pixframe" style="width:40px;height:40px;">' +
-        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-        '</div>' +
-        '<div class="end">' +
-        '<div class="bubble"></div>' +
-        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
-        '</div>';
-    body.appendChild(defaultMsg);
-    currentSessionId = null;
-    isNewChat = true;
-    fetchRecommendations();
-}
-
-document.getElementById('notFoundModalConfirm').addEventListener('click', closeNotFoundModal);
-notFoundModal.addEventListener('click', function (e) {
-    if (e.target === notFoundModal) closeNotFoundModal();
-});
 
 function getCsrfToken() {
     var name = 'csrftoken';

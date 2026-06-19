@@ -124,57 +124,20 @@
 
 <!-- ===== footer ===== -->
 
-<!-- ===== not-found modal ===== -->
-<div id="notFoundModal" style="
+<!-- ===== generic modal (shared by delete, not-found, etc.) ===== -->
+<div id="genericModal" style="
   display:none; position:fixed; inset:0; z-index:10000;
   background:rgba(0,0,0,.35); align-items:center; justify-content:center;">
   <div style="
     background:#fff; border-radius:var(--border-radius-lg);
     padding:28px 28px 22px; max-width:400px; width:90%;
     box-shadow:var(--shadow-lg); text-align:center;">
-    <div style="font-size:28px; margin-bottom:10px;">🔍</div>
-    <div id="notFoundModalTitle"
+    <div id="genericModalIcon" style="font-size:28px; margin-bottom:10px;"></div>
+    <div id="genericModalTitle"
       style="font-weight:800; font-size:var(--font-size-lg); color:var(--text-primary); margin-bottom:8px;"></div>
-    <div id="notFoundModalMsg"
+    <div id="genericModalMsg"
       style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6; white-space:pre-line;"></div>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="notFoundModalConfirm" style="
-        flex:1; padding:10px; border:1.5px solid transparent;
-        border-radius:var(--border-radius-md); background:var(--color-primary, #4f6ef7);
-        font-family:inherit; font-size:var(--font-size-md); font-weight:700;
-        color:#fff; cursor:pointer;
-        transition:background .15s;">새 대화 시작</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== delete confirmation modal ===== -->
-<div id="deleteModal" style="
-  display:none; position:fixed; inset:0; z-index:10000;
-  background:rgba(0,0,0,.35); align-items:center; justify-content:center;">
-  <div style="
-    background:#fff; border-radius:var(--border-radius-lg);
-    padding:28px 28px 22px; max-width:400px; width:90%;
-    box-shadow:var(--shadow-lg); text-align:center;">
-    <div style="font-size:28px; margin-bottom:10px;">🗑️</div>
-    <div style="font-weight:800; font-size:var(--font-size-lg); color:var(--text-primary); margin-bottom:8px;">대화 삭제
-    </div>
-    <div style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6;">정말
-      삭제하시겠습니까?</div>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="deleteModalCancel" style="
-        flex:1; padding:10px; border:1.5px solid var(--border-color);
-        border-radius:var(--border-radius-md); background:#fff;
-        font-family:inherit; font-size:var(--font-size-md); font-weight:700;
-        color:var(--text-secondary); cursor:pointer;
-        transition:background .15s, border-color .15s;">취소</button>
-      <button id="deleteModalConfirm" style="
-        flex:1; padding:10px; border:1.5px solid transparent;
-        border-radius:var(--border-radius-md); background:var(--color-danger, #d94f4f);
-        font-family:inherit; font-size:var(--font-size-md); font-weight:700;
-        color:#fff; cursor:pointer;
-        transition:background .15s;">삭제</button>
-    </div>
+    <div id="genericModalBtns" style="display:flex; gap:10px; justify-content:center;"></div>
   </div>
 </div>
 
