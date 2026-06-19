@@ -105,14 +105,6 @@ deleteModal.addEventListener('click', function (e) {
     if (e.target === deleteModal) closeDeleteModal();
 });
 
-// ---- profanity modal ----
-var profanityModal = document.getElementById('profanityModal');
-document.getElementById('profanityModalConfirm').addEventListener('click', function () {
-    profanityModal.style.display = 'none';
-});
-profanityModal.addEventListener('click', function (e) {
-    if (e.target === profanityModal) profanityModal.style.display = 'none';
-});
 
 // ---- history list: load from server, select, delete (delegated) ----
 var currentSessionId = null;
@@ -682,42 +674,7 @@ function sendMsg() {
                 || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
 
             if (isProfanity) {
-                var confirmBtn = document.getElementById('profanityModalConfirm');
-                var foulCountEl = document.getElementById('profanityFoulCount');
-                var modalTitleEl = document.getElementById('profanityModalTitle');
-                var modalMsgEl = document.getElementById('profanityModalMsg');
-                var warningIconEl = document.getElementById('warning_icon');
-
-                if (foulCountEl) foulCountEl.textContent = foulCount;
-
-                if (parseInt(foulCount) >= 3) {
-                    if (warningIconEl) warningIconEl.textContent = '🛑  ❌';
-                    if (modalTitleEl) modalTitleEl.textContent = '서비스 이용 영구 제한 안내';
-                    const banNotice = `서비스 이용 영구 제한 안내
-                        이용약관 제10조 "이용자의 금지 행위" 위반 누적으로 인해 해당 계정은 더 이상 서비스를 이용하실 수 없습니다.
-
-                        사유: 지속적인 부적절한 표현(욕설, 모욕, 혐오 및 차별) 사용
-                        조치: 계정 영구 차단
-
-                        그동안 서비스를 이용해 주셔서 감사합니다.`;
-                    if (modalMsgEl) modalMsgEl.textContent = banNotice;
-                    profanityModal.style.display = 'flex';
-                    confirmBtn.addEventListener('click', function () {
-                        profanityModal.style.display = 'none';
-                        localStorage.removeItem('access_token');
-                        localStorage.removeItem('refresh_token');
-                        window.location.href = '/';
-                    }, { once: true });
-                } else {
-                    const warning_msg = `
-                        욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 
-                        
-                        부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.
-                        `;
-                    if (modalMsgEl) modalMsgEl.textContent = warning_msg;
-                    profanityModal.style.display = 'flex';
-                }
-
+                showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
                 fetchAndRenderChatRecoCards(data.recommendations);
