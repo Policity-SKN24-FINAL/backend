@@ -365,6 +365,7 @@ class DebateHistoryView(View):
         for s in sessions:
             result.append({
                 "debate_session_id": s.debate_session_id,
+                "card_id":           s.card.card_id,
                 "debate_topic":      s.card.debate_topic or "",
                 "card_title":        s.card.card_title,
                 "created_at":        s.created_at.isoformat(),
