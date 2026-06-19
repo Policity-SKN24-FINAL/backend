@@ -779,6 +779,7 @@ function sendMsg() {
     charCounter.textContent = '0 / ' + MAX_LEN;
     charCounter.style.color = 'var(--text-placeholder)';
     input.value = '';
+    input.style.height = 'auto';
 
     lastSentMessage = text;
     var wasNewChat = isNewChat;
@@ -859,7 +860,13 @@ var inputError = document.getElementById('inputError');
 var ciRow = document.getElementById('ciRow');
 var MAX_LEN = 500;
 
+function autoResizeChatInput() {
+    chatInput.style.height = 'auto';
+    chatInput.style.height = chatInput.scrollHeight + 'px';
+}
+
 chatInput.addEventListener('input', function () {
+    autoResizeChatInput();
     var len = chatInput.value.length;
     charCounter.textContent = len + ' / ' + MAX_LEN;
     var overLimit = len >= MAX_LEN;
@@ -872,7 +879,10 @@ chatInput.addEventListener('input', function () {
 
 document.getElementById('sendBtn').addEventListener('click', sendMsg);
 document.getElementById('chatInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.isComposing) sendMsg();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMsg();
+    }
 });
 
 // ---- open card panel from URL param ----

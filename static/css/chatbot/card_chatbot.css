@@ -628,13 +628,13 @@
 
 .ci-row {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px;
     background: var(--bg-input);
     border: 1.5px solid var(--border-color);
-    border-radius: var(--border-radius-full);
+    border-radius: var(--border-radius-lg);
     padding: 6px 8px 6px 18px;
-    transition: border-color .15s, box-shadow .15s;
+    transition: border-color .15s, box-shadow .15s, border-radius .15s;
 }
 
 .ci-row:focus-within {
@@ -642,7 +642,7 @@
     box-shadow: 0 0 0 3px rgba(82, 183, 136, .18);
 }
 
-.ci-row input {
+.ci-row textarea {
     flex: 1 1 auto;
     border: 0;
     outline: 0;
@@ -651,9 +651,14 @@
     font-size: var(--font-size-md);
     color: var(--text-primary);
     padding: 8px 0;
+    resize: none;
+    overflow-y: hidden;
+    line-height: 1.5;
+    max-height: 140px;
+    overflow-y: auto;
 }
 
-.ci-row input::placeholder {
+.ci-row textarea::placeholder {
     color: var(--text-placeholder);
 }
 
