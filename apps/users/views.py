@@ -884,10 +884,21 @@ class SendEmailCodeView(APIView):
             send_mail(
                 subject="[PoliCity] 이메일 인증 코드",
                 message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email=None,
+                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
                 recipient_list=[email],
                 fail_silently=False,
+                html_message=f"""
+                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
+                    <h2 style="color: #333;">PoliCity 이메일 인증</h2>
+                    <p>아래 인증 코드를 입력해주세요.</p>
+                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
+                        {code}
+                    </div>
+                    <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
+                </div>
+                """,
             )
+            
         except Exception:
             import logging
             logging.getLogger(__name__).warning("[DEV] 이메일 인증코드 (%s): %s", email, code)
@@ -1060,19 +1071,30 @@ class LoginView(APIView):
         email    = request.data.get("email", "").strip()
         password = request.data.get("password", "")
 
-        # 이메일 존재 확인
-        try:
-            user = User.objects.get(email=email, deleted_at__isnull=True)
-        except User.DoesNotExist:
+        # 이메일 존재 확인 (활성 계정 중 가장 최근 row)
+        user = (
+            User.objects
+            .filter(email=email, deleted_at__isnull=True)
+            .order_by("-created_at")
+            .first()
+        )
+        if user is None:
             return Response(
                 {"error": "이메일 또는 비밀번호가 일치하지 않습니다.", "fail_count": 0},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        # 잠금 상태 확인
+        # 잠금 상태 확인 (login_fail_count)
         if user.login_fail_count >= 5:
             return Response(
-                {"error": "계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.", "locked": True},
+                {"error": "계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.", "locked": True, "locked_reason": "fail"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # 잠금 상태 확인 (foul_count)
+        if user.foul_count >= 3:
+            return Response(
+                {"error": "혐오·욕설 표현 누적으로 계정이 제한되었습니다.\n고객센터에 문의해주세요.", "locked": True, "locked_reason": "foul"},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -1153,10 +1175,21 @@ class SendPasswordFindCodeView(APIView):
             send_mail(
                 subject="[PoliCity] 비밀번호 재설정 인증 코드",
                 message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email=None,
+                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
                 recipient_list=[email],
                 fail_silently=False,
-            )
+                html_message=f"""
+                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
+                    <h2 style="color: #333;">PoliCity 비밀번호 재설정</h2>
+                    <p>아래 인증 코드를 입력해주세요.</p>
+                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
+                    {code}
+                </div>
+                <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
+                <p style="color: #888; font-size: 13px;">본인이 요청하지 않은 경우 이 메일을 무시하세요.</p>
+            </div>
+            """,
+        )
         except Exception:
             import logging
             logging.getLogger(__name__).warning("[DEV] 비밀번호 재설정 인증코드 (%s): %s", email, code)
@@ -1222,10 +1255,15 @@ class PasswordResetView(APIView):
         if new_pw != confirm_pw:
             return Response({"error": "비밀번호가 일치하지 않습니다."}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            user = User.objects.get(email=email, deleted_at__isnull=True)
-        except User.DoesNotExist:
+        user = (
+            User.objects
+            .filter(email=email, deleted_at__isnull=True)
+            .order_by("-created_at")
+            .first()
+        )
+        if user is None:
             return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
+
 
         user.password         = make_password(new_pw)
         user.is_temp_password = 0

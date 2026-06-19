@@ -302,7 +302,8 @@ async function startDebate(mode, stance, difficulty) {
     const res  = await fetch('/api/debates/', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json',
-                 'X-CSRFToken': _getCsrf() },
+                 'X-CSRFToken': _getCsrf(),
+                 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') },
       body:    JSON.stringify(body),
     });
     const data = await res.json();
@@ -314,6 +315,20 @@ async function startDebate(mode, stance, difficulty) {
     alert('토론 시작에 실패했습니다: ' + err.message);
     document.getElementById('introOverlay').style.display = 'flex';
   }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RESUME DEBATE (이어하기)
+══════════════════════════════════════════════════════════════ */
+function _resumeDebate(sessionId) {
+  S.sessionId  = sessionId;
+  const params = new URLSearchParams(window.location.search);
+  S._readonly  = params.get('readonly') === 'true';
+
+  document.getElementById('introOverlay').style.display = 'none';
+  _loadingBubble('left');
+  _loadingBubble('right');
+  _startSSE();
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -354,6 +369,9 @@ function _nextIntroStage() {
 
 function _handleEvent(ev) {
   switch (ev.type) {
+    case 'state':
+      _onState(ev);
+      break;
     case 'message':
       _onMessage(ev);
       break;
@@ -405,6 +423,135 @@ const TW_CHUNK = 2;   // 틱당 글자 수
 const TW_MS    = 25;  // 틱 간격(ms) → 약 80자/초
 const _twTimer  = { left: null, right: null };  // 진행 중 타이머 핸들
 const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시 스테이지
+
+/* ══════════════════════════════════════════════════════════════
+   RESUME — state 이벤트 처리
+══════════════════════════════════════════════════════════════ */
+
+/* state 이벤트의 current_stage가 "user_choice" 등 내부 상태일 때 실제 스테이지 추론
+   (AI agent의 waiting 이벤트 inferred_stage 로직과 동일) */
+function _inferStageFromMessages(messages, rawStage) {
+  if (VALID_STAGES.has(rawStage)) return rawStage;
+  // 마지막 argument 메시지 발언자로 판단
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (msg.msg_type === 'argument') {
+      if (msg.participant === 'pro') return 'pro_round';
+      if (msg.participant === 'con') return 'con_round';
+    }
+  }
+  // argument 없으면 position 메시지 여부로 판단
+  return messages.some(m => m.msg_type === 'position') ? 'pro_round' : 'position';
+}
+
+/* AI vs User 모드에서 메시지 목록으로 stance 추론 */
+function _inferStanceFromMessages(messages) {
+  const firstUser = messages.find(m => m.participant === 'user');
+  if (!firstUser) return null;
+  const idx  = messages.indexOf(firstUser);
+  const prev = idx > 0 ? messages[idx - 1] : null;
+
+  if (firstUser.msg_type === 'position') {
+    // 이미 pro position 메시지가 있으면 user는 con
+    return messages.slice(0, idx).some(m => m.msg_type === 'position') ? 'con' : 'pro';
+  }
+  if (firstUser.msg_type === 'rebuttal') {
+    // 이전 발언자가 pro면 user는 con(반박), con이면 user는 pro(반박)
+    if (prev && prev.participant === 'pro') return 'con';
+    if (prev && prev.participant === 'con') return 'pro';
+    return 'con';
+  }
+  if (firstUser.msg_type === 'argument' || firstUser.msg_type === 'response') {
+    if (prev && prev.participant === 'con') return 'pro';
+    if (prev && prev.participant === 'pro') return 'con';
+  }
+  return 'pro';
+}
+
+/* state 이벤트 → UI 복원 */
+function _onState(ev) {
+  const messages = ev.messages || [];
+  const mode     = ev.mode === 'ai_vs_user' ? 'aiuser' : 'aiai';
+  const stage    = _inferStageFromMessages(messages, ev.current_stage || '');
+  const turn     = ev.current_round || 1;
+
+  S.mode         = mode;
+  S.currentStage = stage;
+  S.currentTurn  = turn;
+  _displayStage  = stage;
+  _displayTurn   = turn;
+
+  // AI vs User: stance 추론 + 캐릭터/배지 세팅
+  if (mode === 'aiuser') {
+    S.stance = _inferStanceFromMessages(messages) || 'pro';
+    document.getElementById('userBadges').style.display = 'flex';
+    document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
+    if (S.stance === 'pro') {
+      const lc  = document.getElementById('leftChar'),  lcf = document.getElementById('leftCharFinal');
+      lc.src  = IMG.meo;  lc.className  = 'stage-char stage-char-left';
+      lcf.src = IMG.meo;  lcf.className = 'stage-char-final stage-char-left-final';
+    } else {
+      const rc  = document.getElementById('rightChar'), rcf = document.getElementById('rightCharFinal');
+      rc.src  = IMG.mex;  rc.className  = 'stage-char stage-char-right-mex';
+      rcf.src = IMG.mex;  rcf.className = 'stage-char-final stage-char-right-mex-final';
+    }
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
+  }
+
+  document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
+
+  // 이미 지나간 스테이지 인트로는 다시 띄우지 않음
+  ['position', 'pro_round', 'con_round', 'summary', 'done'].forEach(s => {
+    _introShown.add(s);
+    _introShown.add('aiuser_' + s);
+  });
+
+  _updateStageDisplay();
+
+  // 이전 메시지 복원 — _messages 배열에 추가 후 마지막 메시지만 말풍선에 즉시 표시
+  let lastLeft = null, lastRight = null;
+  messages.forEach(msg => {
+    const { participant, content, sources = [] } = msg;
+    let side;
+    if      (participant === 'pro')  side = 'left';
+    else if (participant === 'con')  side = 'right';
+    else if (participant === 'user') side = S.stance === 'pro' ? 'left' : 'right';
+    else return;
+
+    const info = _charInfo(side);
+    _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av,
+                     text: content, stage, turn, sectionId: _sectionId });
+    if (side === 'left')  lastLeft  = { content, sources };
+    else                  lastRight = { content, sources };
+  });
+
+  _renderRecords();
+
+  if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
+  else           _clearBubble('left');
+  if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
+  else           _clearBubble('right');
+
+  // ── 완료 세션(done) 또는 다시 보기(readonly) ──────────────────
+  if (stage === 'done' || S._readonly) {
+    if (_sse) { _sse.close(); _sse = null; }
+
+    if (stage === 'done') {
+      // messages 배열에서 summary JSON 추출 → 최종 화면 표시
+      const summaryMsg = messages.find(m => m.msg_type === 'summary');
+      let finalData = {};
+      if (summaryMsg && summaryMsg.content) {
+        try { finalData = JSON.parse(summaryMsg.content); }
+        catch (_) { finalData = {}; }
+      }
+      // DOM 업데이트가 끝난 뒤 최종 화면으로 전환
+      setTimeout(() => _showFinal(finalData), 150);
+    }
+    // readonly이지만 아직 done이 아닌 경우: 현재 내용만 표시 (action bar 없음)
+    return;
+  }
+}
 
 /* ── Message → bubble ──────────────────────────────────────── */
 function _onMessage(ev) {
@@ -528,6 +675,20 @@ function _loadingBubble(side) {
   el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> AI 발언 생성 중...</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
   if (srcBtn) srcBtn.style.display = 'none';
+}
+
+/* 이어하기 복원용 — 타이핑 애니메이션 없이 즉시 표시 */
+function _fillBubbleInstant(side, text, sources) {
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+  const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  const ps = text.split('\n').filter(l => l.trim());
+  el.innerHTML = ps.map(p => `<p style="margin:0 0 6px;">${_esc(p)}</p>`).join('');
+  if (sources && sources.length) {
+    if (side === 'left')  S.proSources = sources;
+    if (side === 'right') S.conSources = sources;
+    const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
+    if (btn) btn.style.display = 'flex';
+  }
 }
 
 /* ── Stage / Turn 표시 ─────────────────────────────────────── */
@@ -1289,6 +1450,13 @@ function _getCsrf() {
     .find(c => c.startsWith('csrftoken='))
     ?.split('=')[1] || '';
 }
+
+/* ── URL에 session_id 있으면 이어하기 모드로 자동 진입 ────────── */
+(function _checkResume() {
+  const params    = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session_id');
+  if (sessionId && !MOCK_MODE) _resumeDebate(parseInt(sessionId, 10));
+})();
 
 /* ── Expose globals for onclick ────────────────────────────── */
 window.startDebate         = startDebate;

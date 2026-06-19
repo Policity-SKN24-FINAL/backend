@@ -105,14 +105,6 @@ deleteModal.addEventListener('click', function (e) {
     if (e.target === deleteModal) closeDeleteModal();
 });
 
-// ---- profanity modal ----
-var profanityModal = document.getElementById('profanityModal');
-document.getElementById('profanityModalConfirm').addEventListener('click', function () {
-    profanityModal.style.display = 'none';
-});
-profanityModal.addEventListener('click', function (e) {
-    if (e.target === profanityModal) profanityModal.style.display = 'none';
-});
 
 // ---- history list: load from server, select, delete (delegated) ----
 var currentSessionId = null;
@@ -675,20 +667,14 @@ function sendMsg() {
         .then(function (res) { return res.json(); })
         .then(function (data) {
             currentSessionId = data.chat_session_id || currentSessionId;
-            var llmError = data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error;
-            if (llmError === 'profanity_detected') {
-                var foulCount = data.foul_count || 1;
-                var profanityModal = document.getElementById('profanityModal');
-                document.getElementById('profanityFoulCount').textContent = foulCount;
-                document.getElementById('profanityModalMsg').textContent =
-                    '욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. 부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 서비스 이용이 영구 차단될 수 있습니다.';
-                profanityModal.style.display = 'flex';
-                if (foulCount >= 3) {
-                    document.getElementById('profanityModalConfirm').addEventListener('click', function onKick() {
-                        this.removeEventListener('click', onKick);
-                        alert('서비스 이용 규정 위반으로 인해 서비스 이용이 영구 차단되었습니다.');
-                    }, { once: true });
-                }
+            console.log("api chatbot chat :" + JSON.stringify(data))    //todo: delete
+
+            var foulCount = data.foul_count;
+            var isProfanity = data.error === 'profanity_detected'
+                || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
+
+            if (isProfanity) {
+                showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
                 fetchAndRenderChatRecoCards(data.recommendations);

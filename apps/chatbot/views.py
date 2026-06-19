@@ -38,6 +38,21 @@ from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
 
+class IsFirstChatView(APIView):
+    """GET /api/chatbot/is-first-chat/ — returns whether the user has ever had a chat session."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        has_session = ChatSession.objects.filter(user=user).exists()
+        return Response({"is_first_chat": not has_session}, status=status.HTTP_200_OK)
+
+
 load_dotenv()
 
 logger = logging.getLogger(__name__)
@@ -502,6 +517,7 @@ class ChatView(APIView):
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
             "daily_life_conversation_count":  daily_life_count,
+            "foul_count":                     user.foul_count,
         }
 
         try:
@@ -513,17 +529,24 @@ class ChatView(APIView):
             except Exception:
                 err_body = {}
             if err_body.get("detail", {}).get("error") == "profanity_detected":
-                user.__class__.objects.filter(pk=user.pk).update(
-                    foul_count=models.F("foul_count") + 1
-                )
-                user.refresh_from_db(fields=["foul_count"])
+                llm_foul_count = err_body.get("detail", {}).get("foul_count")
+                if llm_foul_count is not None:
+                    user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
+                    user.foul_count = llm_foul_count
+                else:
+                    user.__class__.objects.filter(pk=user.pk).update(
+                        foul_count=models.F("foul_count") + 1
+                    )
+                    user.refresh_from_db(fields=["foul_count"])
+                detail = err_body.get("detail") or {}
                 return Response(
                     {
-                        "detail": "LLM server error.",
-                        "llm_detail": {"detail": err_body.get("detail")},
+                        "error":      "profanity_detected",
+                        "reason":     detail.get("reason", ""),
+                        "censored":   detail.get("censored", ""),
                         "foul_count": user.foul_count,
                     },
-                    status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status=status.HTTP_200_OK,
                 )
             return Response(
                 {"detail": "LLM server error.", "llm_detail": err_body},
@@ -538,13 +561,23 @@ class ChatView(APIView):
 
         # Profanity gate — FastAPI returns this instead of a normal response
         if llm_resp.get("error") == "profanity_detected":
+            llm_foul_count = llm_resp.get("foul_count")
+            if llm_foul_count is not None:
+                user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
+                user.foul_count = llm_foul_count
+            else:
+                user.__class__.objects.filter(pk=user.pk).update(
+                    foul_count=models.F("foul_count") + 1
+                )
+                user.refresh_from_db(fields=["foul_count"])
             return Response(
                 {
-                    "error":    "profanity_detected",
-                    "reason":   llm_resp.get("reason"),
-                    "censored": llm_resp.get("censored"),
+                    "error":      "profanity_detected",
+                    "reason":     llm_resp.get("reason"),
+                    "censored":   llm_resp.get("censored"),
+                    "foul_count": user.foul_count,
                 },
-                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status=status.HTTP_200_OK,
             )
         routing:         str       = llm_resp.get("routing", "card_inquiry")
         answer:          str       = llm_resp.get("answer") or ""
@@ -552,6 +585,7 @@ class ChatView(APIView):
         was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
         new_summary:     str       = llm_resp.get("chat_summary", "")
         updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
+        resp_foul_count: int | None = llm_resp.get("foul_count")
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
@@ -634,6 +668,11 @@ class ChatView(APIView):
                     latest_summary_obj.is_memory = 1
                     latest_summary_obj.save(update_fields=["is_memory"])
 
+            # Sync foul_count from LLM response if provided
+            if resp_foul_count is not None:
+                user.__class__.objects.filter(pk=user.pk).update(foul_count=resp_foul_count)
+                user.foul_count = resp_foul_count
+
             # Keep session updated_at fresh
             session.save(update_fields=["updated_at"])
 
@@ -642,6 +681,7 @@ class ChatView(APIView):
             "chat_session_id": session.chat_session_id,
             "chat_msg_id":     msg.chat_msg_id,
             "routing":         routing,
+            "foul_count":      user.foul_count,
         }
 
         if routing in ("daily_life", "card_inquiry"):

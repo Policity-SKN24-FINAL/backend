@@ -35,24 +35,23 @@
      에러 메시지 헬퍼
   ══════════════════════════════════════════════ */
   function showError(input, msg) {
-    removeError(input);
-    const el = document.createElement("p");
-    el.className = "signup-error-msg";
-    el.style.cssText = "margin:3px 0 0 0; color:#e53935; font-size:12px; font-weight:500; grid-column:2;";
-    el.textContent = msg;
+      removeError(input);
+      const el = document.createElement("p");
+      el.className = "signup-error-msg";
+      el.style.cssText = "color:#e53935; font-size:12px; font-weight:500;";
+      el.textContent = msg;
 
-    // .signup-field 안이면 grid 2열에 붙이기
-    const field = input.closest(".signup-field");
-    if (field) {
-      field.appendChild(el);
-    } else {
-      input.closest(".signup-password-wrap")
-        ? input.closest(".signup-password-wrap").after(el)
-        : input.after(el);
+      const field = input.closest(".signup-field");
+      if (field) {
+        field.appendChild(el);
+      } else {
+        input.closest(".signup-password-wrap")
+          ? input.closest(".signup-password-wrap").after(el)
+          : input.after(el);
+      }
+
+      input.style.borderColor = "#e53935";
     }
-
-    input.style.borderColor = "#e53935";
-  }
 
   function removeError(input) {
     const field = input.closest(".signup-field");
@@ -87,16 +86,16 @@
   }
 
   function showSuccess(input, msg) {
-    removeError(input);
-    const field = input.closest(".signup-field");
-    if (!field) return;
-    const el = document.createElement("p");
-    el.className = "signup-error-msg";
-    el.style.cssText = "margin:3px 0 0 0; color:#2e7d32; font-size:12px; font-weight:500; grid-column:2;";
-    el.textContent = msg;
-    field.appendChild(el);
-    input.style.borderColor = "#2e7d32";
-  }
+      removeError(input);
+      const field = input.closest(".signup-field");
+      if (!field) return;
+      const el = document.createElement("p");
+      el.className = "signup-error-msg";
+      el.style.cssText = "color:#2e7d32; font-size:12px; font-weight:500;";
+      el.textContent = msg;
+      field.appendChild(el);
+      input.style.borderColor = "#2e7d32";
+    }
 
   /* ══════════════════════════════════════════════
      제출 버튼 활성화 조건 확인
@@ -310,7 +309,7 @@
     if (!val) { removeError(this); updateSubmitBtn(); return; }
 
     if (!PW_PATTERN.test(val)) {
-      showError(this, "비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
+      showError(this, "영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
     } else {
       removeError(this);
     }
@@ -553,3 +552,26 @@
   }
 
 })();
+
+// 약관 모달
+const termsOverlay = document.getElementById("terms-modal");
+const termsIframe  = termsOverlay.querySelector(".terms-modal-iframe");
+
+document.querySelectorAll(".terms-modal-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    termsIframe.src = btn.dataset.src + "?modal=1";
+    termsOverlay.style.display = "flex";
+  });
+});
+
+termsOverlay.addEventListener("click", (e) => {
+  if (e.target === termsOverlay) {
+    termsOverlay.style.display = "none";
+    termsIframe.src = "";
+  }
+});
+
+termsOverlay.querySelector(".terms-modal-close").addEventListener("click", () => {
+  termsOverlay.style.display = "none";
+  termsIframe.src = "";
+});

@@ -48,9 +48,6 @@
       return;
     }
 
-    var catEl = p0.querySelector('.sum-category');
-    if (catEl) catEl.textContent = '🏷️ ' + (summary.category || '');
-
     var pointsEl = p0.querySelector('.sum-points');
     if (pointsEl && summary.summary_points) {
       pointsEl.innerHTML = summary.summary_points.map(function (text, i) {
@@ -91,6 +88,7 @@
 
     // DB에서 \n이 실제 줄바꿈 또는 \\n 문자열로 올 수 있으므로 둘 다 처리
     var text = coreContent.replace(/\\n/g, '\n');
+    text = text.trim().replace(/^"|"$/g, '');  // ← 이 줄 추가 (앞뒤 따옴표 제거)
 
     var sections = text.split(/\n(?=■)/);
 
@@ -117,7 +115,8 @@
     };
 
     infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
-      var lines = section.replace(/^■\s*/, '').split('\n');
+      var lines = section.replace(/^\s*■\s*/, '').split('\n');
+      var title = lines[0].trim().replace(/^■\s*/, '');  // title에서도 한번 더 제거
       var title = lines[0].trim();
       var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
       var icon = '📌';
@@ -167,16 +166,30 @@
   }
 
   /* ── 탭 3: 언론사별 시각 (뉴스 카드) ── */
-  function renderPerspectivesNews(perspectives) {
+  function renderPerspectivesNews(perspectives, sources) {
     var list = document.getElementById('perspectivesList');
     if (!list || !perspectives) return;
+
+    // press → source_url 매핑
+    var pressToUrl = {};
+    (sources || []).forEach(function (s) {
+      if (s.press) pressToUrl[s.press] = s.source_url;
+    });
+
     list.innerHTML = perspectives.map(function (item) {
       var badge = detectStanceBadge(item.stance);
+      var url   = pressToUrl[item.media];
+      var mediaEl = url
+        ? '<a href="' + url + '" target="_blank" rel="noopener" '
+          + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
+          + item.media + '</a>'
+        : '<span>' + item.media + '</span>';
+
       return '<div class="info" style="align-items:flex-start;">'
         + '<div class="ii">📰</div>'
         + '<div style="flex:1;min-width:0;">'
         + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
-        + '<div class="il" style="margin:0;">' + item.media + '</div>'
+        + '<div class="il" style="margin:0;">' + mediaEl + '</div>'
         + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;'
         + 'color:' + badge.color + ';background:' + badge.bg + ';">' + badge.label + '</span>'
         + '</div>'
@@ -226,8 +239,8 @@
     if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
     // 카테고리 뱃지 (detail-pad 최상단)
-    var sumCat = document.querySelector('.detail-pad > .sum-category');
-    if (sumCat) sumCat.textContent = card.category_name;
+    var sumCat = document.getElementById('detailCategory');
+    if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
 
     // 토론하기 버튼
     // var debateBtn = document.getElementById('debateShortcutBtn');
@@ -262,7 +275,7 @@
     renderSummary(card.summary, card.type);
     renderCoreContent(card.core_content);
     if (isNews) {
-      renderPerspectivesNews(card.perspectives);
+      renderPerspectivesNews(card.perspectives, card.sources);
     } else {
       renderPerspectivesPolicy(card.perspectives);
     }
@@ -296,6 +309,16 @@
         icon.style.color = '';
       }
       newBtn._bookmarked = on;
+      var thumbBtn = document.querySelector('.card-bkmk[data-card-id="' + cardId + '"]');
+      if (thumbBtn) {
+        if (on) {
+          thumbBtn.classList.add('on');
+          thumbBtn.querySelector('i').className = 'bi bi-bookmark-fill';
+        } else {
+          thumbBtn.classList.remove('on');
+          thumbBtn.querySelector('i').className = 'bi bi-bookmark';
+        }
+      }
     }
 
     setBookmarked(!!isBookmarked);
@@ -350,7 +373,10 @@
         initBookmarkBtn(card.card_id, card.is_bookmarked);
         // detailCol 슬라이드인
         var col = document.getElementById('detailCol');
-        if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
+        if (col) {
+          col.classList.remove('d-none');
+          requestAnimationFrame(function () { col.classList.add('panel-open'); });
+        }
         // 오버레이
         var overlay = document.getElementById('detailOverlay');
         if (overlay) overlay.classList.add('open');
@@ -364,7 +390,13 @@
   /* ── 패널 닫기 ── */
   function closeCardPanel() {
     var col = document.getElementById('detailCol');
-    if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); }
+    if (col) {
+      col.classList.remove('panel-open');
+      col.addEventListener('transitionend', function handler() {
+        col.classList.add('d-none');
+        col.removeEventListener('transitionend', handler);
+      });
+    }
     var overlay = document.getElementById('detailOverlay');
     if (overlay) overlay.classList.remove('open');
   }
@@ -410,6 +442,98 @@
         .finally(function () { btn._pending = false; });
     }
   }
+
+  /* ── 패널 드래그 리사이즈 ── */
+  (function initResizable() {
+    var MIN_WIDTH = 500;
+    var MAX_WIDTH = Math.min(1200, window.innerWidth - 80);
+
+    // 핸들 엘리먼트 생성
+    var handle = document.createElement('div');
+    handle.id = 'panelResizeHandle';
+    handle.style.cssText = [
+      'position:fixed',
+      'top:0',
+      'bottom:0',
+      'width:6px',
+      'cursor:ew-resize',
+      'z-index:1051',
+      'background:transparent',
+      'transition:background .15s',
+    ].join(';');
+    handle.addEventListener('mouseenter', function () {
+      handle.style.background = 'rgba(0,0,0,.08)';
+    });
+    handle.addEventListener('mouseleave', function () {
+      if (!isDragging) handle.style.background = 'transparent';
+    });
+    document.body.appendChild(handle);
+
+    var isDragging = false;
+    var startX     = 0;
+    var startWidth = 0;
+
+    function getCol() { return document.getElementById('detailCol'); }
+
+    function positionHandle() {
+      var col = getCol();
+      if (!col || !col.classList.contains('panel-open')) {
+        handle.style.display = 'none';
+        return;
+      }
+      var rect = col.getBoundingClientRect();
+      handle.style.display = 'block';
+      handle.style.left    = rect.left + 'px';
+    }
+
+    handle.addEventListener('mousedown', function (e) {
+      var col = getCol();
+      if (!col) return;
+      isDragging = true;
+      startX     = e.clientX;
+      startWidth = col.offsetWidth;
+      handle.style.background = 'rgba(0,0,0,.15)';
+      document.body.style.userSelect  = 'none';
+      document.body.style.cursor      = 'ew-resize';
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', function (e) {
+      if (!isDragging) return;
+      var col = getCol();
+      if (!col) return;
+      MAX_WIDTH = Math.min(1200, window.innerWidth - 80);
+      var newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidth - (e.clientX - startX)));
+      col.style.width = newWidth + 'px';
+      positionHandle();
+    });
+
+    document.addEventListener('mouseup', function () {
+      if (!isDragging) return;
+      isDragging = false;
+      handle.style.background    = 'transparent';
+      document.body.style.userSelect = '';
+      document.body.style.cursor     = '';
+      // 너비 localStorage에 저장
+      var col = getCol();
+      if (col) localStorage.setItem('cardPanelWidth', col.offsetWidth);
+    });
+
+    // 저장된 너비 복원
+    var savedWidth = parseInt(localStorage.getItem('cardPanelWidth'), 10);
+    if (savedWidth && savedWidth >= MIN_WIDTH) {
+      var col = getCol();
+      if (col) col.style.width = savedWidth + 'px';
+    }
+
+    // 패널 열릴 때마다 핸들 위치 갱신 — 원본 함수 대신 이벤트 감지로 처리
+    var col0 = document.getElementById('detailCol');
+    if (col0) {
+      col0.addEventListener('transitionend', positionHandle);
+    }
+
+    window.addEventListener('resize', positionHandle);
+  })();
 
   /* ── 전역 공개 ── */
   window.CardPanel = {
