@@ -72,7 +72,11 @@ function removeError() {
         window.location.href = "/chat/";
       } else {
         if (data.locked) {
-          showError("계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.");
+          if (data.locked_reason === "fail") {
+            showError("계정이 잠겼습니다. 비밀번호 찾기를 진행해주세요.");
+          } else {
+            showError("혐오·욕설 표현 누적으로 계정이 제한되었습니다.\n고객센터에 문의해주세요.");
+          }
         } else {
           showError("이메일 또는 비밀번호가 올바르지 않습니다.");
         }

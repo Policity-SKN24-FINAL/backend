@@ -197,3 +197,9 @@ EMAIL_USE_SSL       = os.getenv("EMAIL_USE_SSL", "True") == "True"
 EMAIL_HOST_USER     = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL  = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+
+# 회원가입 페이지의 약관/개인정보처리방침 "보기" 버튼을
+# 모달(iframe) 안에서 띄우기 위한 설정.
+# Django 기본값은 'DENY'라서 iframe 안에서 페이지를 띄우는 게
+# 전부 차단됨(클릭재킹 방지 목적) → 같은 사이트 안에서는 허용하도록 변경.
+X_FRAME_OPTIONS = 'SAMEORIGIN'
