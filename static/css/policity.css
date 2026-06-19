@@ -1998,10 +1998,9 @@ img {
 }
 
 /* footer */
-.site-footer {
+/* .site-footer {
   position: relative;
   z-index: 10;
-  text-align: center;
   padding: 16px 16px 28px;
   color: var(--text-muted);
 }
@@ -2028,7 +2027,7 @@ img {
 .site-footer .copy {
   color: var(--text-placeholder);
   font-size: var(--font-size-sm);
-}
+} */
 
 /* sparkle twinkles in content */
 .twinkle {
