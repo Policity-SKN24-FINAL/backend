@@ -523,13 +523,15 @@ class ChatView(APIView):
                         foul_count=models.F("foul_count") + 1
                     )
                     user.refresh_from_db(fields=["foul_count"])
+                detail = err_body.get("detail") or {}
                 return Response(
                     {
-                        "detail": "LLM server error.",
-                        "llm_detail": {"detail": err_body.get("detail")},
+                        "error":      "profanity_detected",
+                        "reason":     detail.get("reason", ""),
+                        "censored":   detail.get("censored", ""),
                         "foul_count": user.foul_count,
                     },
-                    status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status=status.HTTP_200_OK,
                 )
             return Response(
                 {"detail": "LLM server error.", "llm_detail": err_body},
@@ -560,7 +562,7 @@ class ChatView(APIView):
                     "censored":   llm_resp.get("censored"),
                     "foul_count": user.foul_count,
                 },
-                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status=status.HTTP_200_OK,
             )
         routing:         str       = llm_resp.get("routing", "card_inquiry")
         answer:          str       = llm_resp.get("answer") or ""
