@@ -406,6 +406,7 @@ function renderRecoItems(cards) {
 }
 
 function fetchRecommendations() {
+    showRecoSkeleton();
     // TODO: replace dummy request body once real session data is wired up
     fetch('/api/chatbot/recommendations/', {
         method: 'POST',
@@ -420,20 +421,23 @@ function fetchRecommendations() {
         .then(function (data) {
             currentSessionId = null;
             isNewChat = true;
+            var msgEl = document.querySelector('#defaultBotMsg .bubble');
             if (data.message) {
                 recoMessage = data.message;
-                var msgEl = document.querySelector('#defaultBotMsg .bubble');
                 if (msgEl) msgEl.textContent = data.message;
             } else {
-                recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊'
-                var msgEl = document.querySelector('#defaultBotMsg .bubble');
-                if (msgEl) msgEl.textContent = data.message;
+                recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
+                if (msgEl) msgEl.textContent = recoMessage;
             }
 
             renderRecoItems(data.cards || []);
         })
         .catch(function (err) {
             console.error('추천 카드를 불러오지 못했어요.', err);
+            var msgEl = document.querySelector('#defaultBotMsg .bubble');
+            if (msgEl) msgEl.textContent = '추천 카드를 불러오지 못했어요. 다시 시도해줘! 😅';
+            var wrap = document.getElementById('recoItems');
+            if (wrap) wrap.innerHTML = '';
         });
 }
 
@@ -657,6 +661,65 @@ function appendBotMsg(text) {
     body.scrollTop = body.scrollHeight;
 }
 
+function showTypingIndicator() {
+    var body = document.getElementById('chatBody');
+    var el = document.createElement('div');
+    el.className = 'typing-indicator';
+    el.id = 'typingIndicator';
+    el.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+        '</div>' +
+        '<div class="end">' +
+        '<div class="name">폴리</div>' +
+        '<div class="typing-bubble">' +
+        '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>' +
+        '</div>' +
+        '</div>';
+    body.appendChild(el);
+    body.scrollTop = body.scrollHeight;
+}
+
+function hideTypingIndicator() {
+    var el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+}
+
+function setSendDisabled(disabled) {
+    var btn = document.getElementById('sendBtn');
+    var input = document.getElementById('chatInput');
+    btn.disabled = disabled;
+    input.disabled = disabled;
+    if (disabled) {
+        btn.setAttribute('aria-busy', 'true');
+    } else {
+        btn.removeAttribute('aria-busy');
+        input.focus();
+    }
+}
+
+function recoSkeletonHTML() {
+    return '<div class="reco-skeleton">' +
+        '<div class="sk sk-badge"></div>' +
+        '<div class="sk sk-pill"></div>' +
+        '<div class="sk-lines"><div class="sk sk-line-t"></div><div class="sk sk-line-d"></div></div>' +
+        '</div>';
+}
+
+function showRecoSkeleton() {
+    ensureRecoCard();
+    var wrap = document.getElementById('recoItems');
+    if (wrap) {
+        wrap.innerHTML = recoSkeletonHTML() + recoSkeletonHTML() + recoSkeletonHTML();
+    }
+    var bubble = document.querySelector('#defaultBotMsg .bubble');
+    if (bubble) {
+        bubble.innerHTML = '<div class="typing-bubble" style="background:transparent;border:none;padding:4px 0;">' +
+            '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>' +
+            '</div>';
+    }
+}
+
 function getCsrfToken() {
     var name = 'csrftoken';
     var cookies = document.cookie.split(';');
@@ -703,6 +766,8 @@ function sendMsg() {
     }
 
     var userMsgEl = appendUserMsg(text, currentQuote);
+    showTypingIndicator();
+    setSendDisabled(true);
 
     var messageBody = currentQuote
         ? '[인용: ' + currentQuote + ']\n' + text
@@ -729,6 +794,8 @@ function sendMsg() {
     })
         .then(function (res) { return res.json(); })
         .then(function (data) {
+            hideTypingIndicator();
+            setSendDisabled(false);
             currentSessionId = data.chat_session_id || currentSessionId;
             console.log("api chatbot chat :" + JSON.stringify(data))    //todo: delete
 
@@ -749,6 +816,8 @@ function sendMsg() {
             if (wasNewChat) fetchHistoryList();
         })
         .catch(function (err) {
+            hideTypingIndicator();
+            setSendDisabled(false);
             appendBotMsg('오류가 발생했어요. 잠시 후 다시 시도해줘! (' + err.message + ')');
         });
 }
