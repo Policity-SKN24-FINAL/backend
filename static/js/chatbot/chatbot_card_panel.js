@@ -91,6 +91,7 @@
 
         // DB에서 \n이 실제 줄바꿈 또는 \\n 문자열로 올 수 있으므로 둘 다 처리
         var text = coreContent.replace(/\\n/g, '\n');
+        text = text.trim().replace(/^"|"$/g, '');  // 앞뒤 따옴표 제거
 
         var sections = text.split(/\n(?=■)/);
 
@@ -117,8 +118,8 @@
         };
 
         infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
-            var lines = section.replace(/^■\s*/, '').split('\n');
-            var title = lines[0].trim();
+            var lines = section.replace(/^\s*■\s*/, '').split('\n');
+            var title = lines[0].trim().replace(/^■\s*/, '');
             var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
             var icon = '📌';
             Object.keys(iconMap).forEach(function (k) { if (title.includes(k)) icon = iconMap[k]; });
@@ -167,16 +168,30 @@
     }
 
     /* ── 탭 3: 언론사별 시각 (뉴스 카드) ── */
-    function renderPerspectivesNews(perspectives) {
+    function renderPerspectivesNews(perspectives, sources) {
         var list = document.getElementById('perspectivesList');
         if (!list || !perspectives) return;
+
+        // press → source_url 매핑
+        var pressToUrl = {};
+        (sources || []).forEach(function (s) {
+            if (s.press) pressToUrl[s.press] = s.source_url;
+        });
+
         list.innerHTML = perspectives.map(function (item) {
             var badge = detectStanceBadge(item.stance);
+            var url   = pressToUrl[item.media];
+            var mediaEl = url
+                ? '<a href="' + url + '" target="_blank" rel="noopener" '
+                  + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
+                  + item.media + '</a>'
+                : '<span>' + item.media + '</span>';
+
             return '<div class="info" style="align-items:flex-start;">'
                 + '<div class="ii">📰</div>'
                 + '<div style="flex:1;min-width:0;">'
                 + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
-                + '<div class="il" style="margin:0;">' + item.media + '</div>'
+                + '<div class="il" style="margin:0;">' + mediaEl + '</div>'
                 + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;'
                 + 'color:' + badge.color + ';background:' + badge.bg + ';">' + badge.label + '</span>'
                 + '</div>'
@@ -226,14 +241,17 @@
         if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
         // 카테고리 뱃지 (detail-pad 최상단)
-        var sumCat = document.querySelector('.detail-pad > .sum-category');
-        if (sumCat) sumCat.textContent = card.category_name;
+        var sumCat = document.getElementById('detailCategory');
+        if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
 
         // 토론하기 버튼
         // var debateBtn = document.getElementById('debateShortcutBtn');
         // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
         var debateLink = document.getElementById('debateShortcutLink');
         if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
+
+        var chatLink = document.getElementById('chatAboutLink');
+        if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
 
         // 탭 표시/숨김 제어
         var newsTab = document.querySelector('#tabs .news-tab');
@@ -257,7 +275,7 @@
         renderSummary(card.summary, card.type);
         renderCoreContent(card.core_content);
         if (isNews) {
-            renderPerspectivesNews(card.perspectives);
+            renderPerspectivesNews(card.perspectives, card.sources);
         } else {
             renderPerspectivesPolicy(card.perspectives);
         }
