@@ -41,10 +41,25 @@
     }, { passive: true });
   }
 
+// 헤더가 2개(비로그인/로그인) 동시에 존재해서 querySelector(단수) 대신 querySelectorAll로 전체 버튼에 이벤트를 걸고,
+// 클릭된 버튼이 속한 헤더의 main-nav만 토글하도록 수정. 외부 클릭 시 닫기 로직도 추가.
   function mobileNav() {
-    var btn = document.querySelector('.nav-toggle');
-    var nav = document.querySelector('.main-nav');
-    if (btn && nav) btn.addEventListener('click', function () { nav.classList.toggle('open'); });
+    document.querySelectorAll('.nav-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var header = btn.closest('.site-header');
+        var nav = header.querySelector('.main-nav');
+        nav.classList.toggle('open');
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.site-header')) {
+        document.querySelectorAll('.main-nav.open').forEach(function (nav) {
+          nav.classList.remove('open');
+        });
+      }
+    });
   }
 
   function navDropdown() {

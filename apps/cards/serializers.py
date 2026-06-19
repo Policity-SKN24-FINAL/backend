@@ -1,6 +1,7 @@
 import json
 from rest_framework import serializers
 from .models import InfoCard, RawData, Bookmark
+from django.db import connection
 
 
 class InfoCardListSerializer(serializers.ModelSerializer):
@@ -65,18 +66,37 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
 
     def get_sources(self, obj):
         """
-        InfoCard.source_urls (JSON 배열) → RawData에서 제목 조회 후 반환.
-        반환 형식: [{"data_title": "...", "source_url": "https://..."}, ...]
+        InfoCard.source_urls (JSON 배열) → RawData + RAW_ARTICLES JOIN으로
+        data_title, press, source_url 반환.
+        반환 형식: [{"data_title": "...", "source_url": "...", "press": "..."}, ...]
         """
         urls = self._parse_json(obj.source_urls) or []
         if not urls:
             return []
-        raw_datas = RawData.objects.filter(source_url__in=urls).values("data_title", "source_url")
-        url_to_title = {r["source_url"]: r["data_title"] for r in raw_datas}
+
+        # RAW_DATAS + RAW_ARTICLES JOIN으로 press 조회
+        placeholders = ', '.join(['%s'] * len(urls))
+        with connection.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT d.source_url, d.data_title, a.press
+                FROM RAW_DATAS d
+                LEFT JOIN RAW_ARTICLES a ON d.data_id = a.data_id
+                WHERE d.source_url IN ({placeholders})
+                """,
+                urls,
+            )
+            rows = cur.fetchall()
+
+        url_to_info = {
+            row[0]: {"data_title": row[1], "press": row[2] or ""}
+            for row in rows
+        }
         return [
             {
-                "data_title": url_to_title.get(url, url),  # 제목 없으면 URL 그대로
+                "data_title": url_to_info.get(url, {}).get("data_title", url),
                 "source_url": url,
+                "press":      url_to_info.get(url, {}).get("press", ""),
             }
             for url in urls
             if url
