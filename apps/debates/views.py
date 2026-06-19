@@ -346,6 +346,48 @@ class DebateCardInfoView(View):
         })
 
 
+# ── 토론 히스토리 조회 ────────────────────────────────────────────────────────────
+
+class DebateHistoryView(View):
+    def get(self, request):
+        user_id = request.GET.get("user_id")
+        if not user_id:
+            return JsonResponse({"error": "user_id required"}, status=400)
+
+        sessions = (
+            DebateSession.objects
+            .filter(user_id=user_id)
+            .select_related("card")
+            .order_by("-created_at")
+        )
+
+        result = []
+        for s in sessions:
+            result.append({
+                "debate_session_id": s.debate_session_id,
+                "debate_topic":      s.card.debate_topic or "",
+                "card_title":        s.card.card_title,
+                "created_at":        s.created_at.isoformat(),
+                "is_done":           s.current_round == "4",
+                "current_round":     int(s.current_round),
+            })
+
+        return JsonResponse({"sessions": result})
+
+
+# ── 토론 세션 삭제 ────────────────────────────────────────────────────────────────
+
+class DebateDeleteView(View):
+    def delete(self, request, debate_session_id):
+        try:
+            session = DebateSession.objects.get(debate_session_id=debate_session_id)
+        except DebateSession.DoesNotExist:
+            return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        session.delete()
+        return JsonResponse({"ok": True})
+
+
 # ── 테스트 페이지 ─────────────────────────────────────────────────────────────
 
 def test_page(request):
