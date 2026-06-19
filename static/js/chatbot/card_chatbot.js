@@ -166,7 +166,7 @@ function renderHistoryCardItems(card) {
 }
 
 function loadSessionMessages(sessionId) {
-    fetch('/api//history/' + sessionId + '/', {
+    fetch('/api/chatbot/history/' + sessionId + '/', {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
