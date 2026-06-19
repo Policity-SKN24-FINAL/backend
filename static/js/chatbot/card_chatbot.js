@@ -1,5 +1,14 @@
 function getAuthToken() { return localStorage.getItem('access_token') || ''; }
 
+function getUserId() {
+    var token = getAuthToken();
+    if (!token) return null;
+    try {
+        var payload = JSON.parse(atob(token.split('.')[1]));
+        return payload.user_id || payload.sub || null;
+    } catch (_) { return null; }
+}
+
 var cardIdParam = new URLSearchParams(window.location.search).get('card');
 var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
@@ -168,8 +177,10 @@ function renderHistoryCardItems(card) {
     return item;
 }
 
-function loadSessionMessages(sessionId) {
-    fetch('/api/chatbot/history/' + sessionId + '/', {
+function loadSessionMessages(sessionId, user_id) {
+    var url = '/api/chatbot/history/' + sessionId + '/';
+    if (user_id) url += '?user_id=' + encodeURIComponent(user_id);
+    fetch(url, {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
@@ -271,7 +282,7 @@ document.getElementById('historyList').addEventListener('click', function (e) {
         var sessionId = item.getAttribute('data-session-id');
         document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
         item.classList.add('active');
-        loadSessionMessages(sessionId);
+        loadSessionMessages(sessionId, getUserId());
         CardPanel.close();
         updateLayout();
     }
@@ -499,7 +510,7 @@ if (sessionIdParam) {
     if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
     var recoCardEl = document.getElementById('recoCard');
     if (recoCardEl) recoCardEl.style.display = 'none';
-    loadSessionMessages(sessionIdParam);
+    loadSessionMessages(sessionIdParam, getUserId());
 } else if (!cardIdParam) {
     var metaEl = document.getElementById('defaultBotMsgMeta');
     if (metaEl) metaEl.textContent = getTime();
