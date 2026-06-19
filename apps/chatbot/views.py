@@ -38,6 +38,21 @@ from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
 
+class IsFirstChatView(APIView):
+    """GET /api/chatbot/is-first-chat/ — returns whether the user has ever had a chat session."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        has_session = ChatSession.objects.filter(user=user).exists()
+        return Response({"is_first_chat": not has_session}, status=status.HTTP_200_OK)
+
+
 load_dotenv()
 
 logger = logging.getLogger(__name__)
