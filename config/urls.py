@@ -34,8 +34,9 @@ urlpatterns = [
     # ── API routes ────────────────────────────────────────────────────────────
     path("cards/",          include("apps.cards.urls")),
     path("api/debates/",    include("apps.debates.urls")),
+    path("member/debates/", include("apps.debates.urls")),
     path("member/",         include("apps.users.urls")),
-    path("api/chatbot/",   include("apps.chatbot.urls")),
+    path("api/chatbots/",  include("apps.chatbot.urls")),
     path("api/token/",         TokenObtainPairView.as_view(), name="token_obtain"),
     path("api/token/refresh/", TokenRefreshView.as_view(),    name="token_refresh"),
 

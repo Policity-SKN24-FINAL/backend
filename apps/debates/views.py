@@ -11,6 +11,8 @@ from django.shortcuts import render
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 from apps.cards.models import InfoCard
 
@@ -79,13 +81,15 @@ class DebateStartView(View):
         except InfoCard.DoesNotExist:
             return JsonResponse({"error": "카드를 찾을 수 없습니다."}, status=404)
 
-        # TODO: 테스트용 임시 코드 — 실서비스 전 아래 주석 해제하고 이 블록 제거
-        # 세션 인증 기반: request.user 사용 (CSRF 쿠키로 보호된 브라우저 요청)
-        # if not request.user.is_authenticated:
-        #     return JsonResponse({"error": "로그인이 필요합니다."}, status=401)
-        # user = request.user
         from apps.users.models import User as _User
-        user = _User.objects.get(user_id=1)
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return JsonResponse({"error": "로그인이 필요합니다."}, status=401)
+        try:
+            token = AccessToken(auth_header.split(" ")[1])
+            user = _User.objects.get(user_id=token["user_id"])
+        except (TokenError, KeyError, _User.DoesNotExist):
+            return JsonResponse({"error": "유효하지 않은 토큰입니다."}, status=401)
 
         session = DebateSession.objects.create(
             card=card, user=user, current_round="1"
@@ -340,6 +344,48 @@ class DebateCardInfoView(View):
             "card_title":   card.card_title,
             "debate_topic": card.debate_topic,
         })
+
+
+# ── 토론 히스토리 조회 ────────────────────────────────────────────────────────────
+
+class DebateHistoryView(View):
+    def get(self, request):
+        user_id = request.GET.get("user_id")
+        if not user_id:
+            return JsonResponse({"error": "user_id required"}, status=400)
+
+        sessions = (
+            DebateSession.objects
+            .filter(user_id=user_id)
+            .select_related("card")
+            .order_by("-created_at")
+        )
+
+        result = []
+        for s in sessions:
+            result.append({
+                "debate_session_id": s.debate_session_id,
+                "debate_topic":      s.card.debate_topic or "",
+                "card_title":        s.card.card_title,
+                "created_at":        s.created_at.isoformat(),
+                "is_done":           s.current_round == "4",
+                "current_round":     int(s.current_round),
+            })
+
+        return JsonResponse({"sessions": result})
+
+
+# ── 토론 세션 삭제 ────────────────────────────────────────────────────────────────
+
+class DebateDeleteView(View):
+    def delete(self, request, debate_session_id):
+        try:
+            session = DebateSession.objects.get(debate_session_id=debate_session_id)
+        except DebateSession.DoesNotExist:
+            return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        session.delete()
+        return JsonResponse({"ok": True})
 
 
 # ── 테스트 페이지 ─────────────────────────────────────────────────────────────
