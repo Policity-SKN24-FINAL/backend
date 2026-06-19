@@ -4,6 +4,7 @@ from .views import (
     ChatHistoryListView,
     ChatMsgCardSelectView,
     ChatView,
+    IsFirstChatView,
     RecommendationsView,
 )
 
@@ -13,4 +14,5 @@ urlpatterns = [
     path("history/",         ChatHistoryListView.as_view(),  name="chatbot-history-list"),
     path("history/<int:chat_session_id>/", ChatHistoryDetailView.as_view(), name="chatbot-history-detail"),
     path("cards/<int:chat_msg_card_id>/select/", ChatMsgCardSelectView.as_view(), name="chatbot-card-select"),
+    path("is-first-chat/", IsFirstChatView.as_view(), name="chatbot-is-first-chat"),
 ]
