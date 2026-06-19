@@ -135,8 +135,10 @@ function renderHistoryList(sessions) {
             '<div class="history-name"></div>' +
             '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
             '</div>' +
+            '<div class="history-actions">' +
             '<button class="history-edit" title="제목 수정" aria-label="대화 제목 수정"><i class="bi bi-pencil"></i></button>' +
-            '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
+            '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>' +
+            '</div>';
         item.querySelector('.history-name').textContent = s.session_title;
         list.appendChild(item);
     });
