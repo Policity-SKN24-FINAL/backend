@@ -554,6 +554,9 @@ class ChatView(APIView):
                         foul_count=models.F("foul_count") + 1
                     )
                     user.refresh_from_db(fields=["foul_count"])
+                if session.session_title == user_query[:50]:
+                    session.session_title = "제목 없음"
+                    session.save(update_fields=["session_title"])
                 detail = err_body.get("detail") or {}
                 return Response(
                     {
@@ -586,6 +589,9 @@ class ChatView(APIView):
                     foul_count=models.F("foul_count") + 1
                 )
                 user.refresh_from_db(fields=["foul_count"])
+            if session.session_title == user_query[:50]:
+                session.session_title = "제목 없음"
+                session.save(update_fields=["session_title"])
             return Response(
                 {
                     "error":      "profanity_detected",

@@ -630,7 +630,7 @@ function appendUserMsg(text, quote) {
     bubble.appendChild(textNode);
     body.appendChild(msg);
     body.scrollTop = body.scrollHeight;
-    return body;
+    return msg;
 }
 
 function appendBotMsg(text) {
@@ -689,7 +689,7 @@ function sendMsg() {
         quoteBar.classList.remove('visible');
     }
 
-    appendUserMsg(text, currentQuote);
+    var userMsgEl = appendUserMsg(text, currentQuote);
 
     var messageBody = currentQuote
         ? '[인용: ' + currentQuote + ']\n' + text
@@ -724,6 +724,7 @@ function sendMsg() {
                 || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
 
             if (isProfanity) {
+                if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
                 showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
