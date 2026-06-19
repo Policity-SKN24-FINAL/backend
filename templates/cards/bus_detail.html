@@ -184,6 +184,9 @@
     });
   });
 
+  var chatAboutLink = document.getElementById('chatAboutLink');
+  if (chatAboutLink) chatAboutLink.style.display = '';
+
   /* ── 닫기 ── */
   document.getElementById('detailClose').addEventListener('click', CardPanel.close);
   document.getElementById('detailOverlay').addEventListener('click', CardPanel.close);
