@@ -1071,10 +1071,14 @@ class LoginView(APIView):
         email    = request.data.get("email", "").strip()
         password = request.data.get("password", "")
 
-        # 이메일 존재 확인
-        try:
-            user = User.objects.get(email=email, deleted_at__isnull=True)
-        except User.DoesNotExist:
+        # 이메일 존재 확인 (활성 계정 중 가장 최근 row)
+        user = (
+            User.objects
+            .filter(email=email, deleted_at__isnull=True)
+            .order_by("-created_at")
+            .first()
+        )
+        if user is None:
             return Response(
                 {"error": "이메일 또는 비밀번호가 일치하지 않습니다.", "fail_count": 0},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -1251,10 +1255,15 @@ class PasswordResetView(APIView):
         if new_pw != confirm_pw:
             return Response({"error": "비밀번호가 일치하지 않습니다."}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            user = User.objects.get(email=email, deleted_at__isnull=True)
-        except User.DoesNotExist:
+        user = (
+            User.objects
+            .filter(email=email, deleted_at__isnull=True)
+            .order_by("-created_at")
+            .first()
+        )
+        if user is None:
             return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
+
 
         user.password         = make_password(new_pw)
         user.is_temp_password = 0
