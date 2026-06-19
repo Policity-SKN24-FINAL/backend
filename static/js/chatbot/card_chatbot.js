@@ -13,7 +13,6 @@ var cardIdParam = new URLSearchParams(window.location.search).get('card');
 var sessionIdParam = new URLSearchParams(window.location.search).get('session');
 
 var lastSentMessage = '';
-var isRetry = false;
 
 // ---- text selection → floating copy button ----
 var selCopyBtn = document.getElementById('selCopyBtn');
@@ -664,7 +663,8 @@ function appendBotMsg(text) {
     body.scrollTop = body.scrollHeight;
 }
 
-function appendBotErrorMsg() {
+function appendBotErrorMsg(userMsgEl) {
+    if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
     msg.className = 'msg bot';
@@ -672,7 +672,7 @@ function appendBotErrorMsg() {
         '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>' +
         '<div class="end"><div class="name">폴리</div>' +
         '<div class="bubble error-bubble">' +
-        '<span>오류가 발생했어요. 잠시 후 다시 시도해주세요!</span>' +
+        '<span>오류가 발생했어요. 잠시 후 다시 시도해줘!</span>' +
         '<button class="retry-btn" type="button">다시 시도</button>' +
         '</div>' +
         '<div class="meta">' + getTime() + '</div></div>';
@@ -681,7 +681,6 @@ function appendBotErrorMsg() {
         var input = document.getElementById('chatInput');
         input.value = lastSentMessage;
         input.dispatchEvent(new Event('input'));
-        isRetry = true;
         sendMsg();
     });
     body.appendChild(msg);
@@ -793,8 +792,7 @@ function sendMsg() {
         quoteBar.classList.remove('visible');
     }
 
-    var userMsgEl = isRetry ? document.querySelector('.msg.me:last-of-type') : appendUserMsg(text, currentQuote);
-    isRetry = false;
+    var userMsgEl = appendUserMsg(text, currentQuote);
     showTypingIndicator();
     setSendDisabled(true);
 
@@ -850,7 +848,7 @@ function sendMsg() {
         .catch(function () {
             hideTypingIndicator();
             setSendDisabled(false);
-            appendBotErrorMsg();
+            appendBotErrorMsg(userMsgEl);
         });
 }
 
