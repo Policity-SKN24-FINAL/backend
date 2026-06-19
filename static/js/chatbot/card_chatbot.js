@@ -135,6 +135,7 @@ function renderHistoryList(sessions) {
             '<div class="history-name"></div>' +
             '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
             '</div>' +
+            '<button class="history-edit" title="제목 수정" aria-label="대화 제목 수정"><i class="bi bi-pencil"></i></button>' +
             '<button class="history-del" title="삭제" aria-label="대화 삭제"><i class="bi bi-trash3"></i></button>';
         item.querySelector('.history-name').textContent = s.session_title;
         list.appendChild(item);
@@ -207,9 +208,58 @@ function loadSessionMessages(sessionId) {
         .catch(function (err) { console.error('대화 내용을 불러오지 못했어요.', err); });
 }
 
+function startRenameSession(item) {
+    var nameEl = item.querySelector('.history-name');
+    var currentTitle = nameEl.textContent;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentTitle;
+    input.maxLength = 100;
+    input.className = 'history-rename-input';
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+
+    function commitRename() {
+        var newTitle = input.value.trim();
+        var newNameEl = document.createElement('div');
+        newNameEl.className = 'history-name';
+        newNameEl.textContent = newTitle || currentTitle;
+        input.replaceWith(newNameEl);
+        if (newTitle && newTitle !== currentTitle) {
+            var sessionId = item.getAttribute('data-session-id');
+            fetch('/api/chatbot/history/' + sessionId + '/', {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': 'Bearer ' + getAuthToken(),
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({ session_title: newTitle }),
+            }).catch(function (err) {
+                console.error('제목 수정 실패', err);
+                newNameEl.textContent = currentTitle;
+            });
+        }
+    }
+
+    input.addEventListener('blur', commitRename);
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { input.blur(); }
+        if (e.key === 'Escape') { input.value = currentTitle; input.blur(); }
+    });
+}
+
 document.getElementById('historyList').addEventListener('click', function (e) {
+    var editBtn = e.target.closest('.history-edit');
     var delBtn = e.target.closest('.history-del');
     var item = e.target.closest('.history-item');
+    if (editBtn) {
+        e.stopPropagation();
+        if (item) startRenameSession(item);
+        return;
+    }
     if (delBtn) {
         e.stopPropagation();
         openDeleteModal(item, item ? item.getAttribute('data-session-id') : null);
