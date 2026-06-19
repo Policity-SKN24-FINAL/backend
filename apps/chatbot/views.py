@@ -514,10 +514,15 @@ class ChatView(APIView):
             except Exception:
                 err_body = {}
             if err_body.get("detail", {}).get("error") == "profanity_detected":
-                user.__class__.objects.filter(pk=user.pk).update(
-                    foul_count=models.F("foul_count") + 1
-                )
-                user.refresh_from_db(fields=["foul_count"])
+                llm_foul_count = err_body.get("detail", {}).get("foul_count")
+                if llm_foul_count is not None:
+                    user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
+                    user.foul_count = llm_foul_count
+                else:
+                    user.__class__.objects.filter(pk=user.pk).update(
+                        foul_count=models.F("foul_count") + 1
+                    )
+                    user.refresh_from_db(fields=["foul_count"])
                 return Response(
                     {
                         "detail": "LLM server error.",
@@ -539,10 +544,15 @@ class ChatView(APIView):
 
         # Profanity gate — FastAPI returns this instead of a normal response
         if llm_resp.get("error") == "profanity_detected":
-            user.__class__.objects.filter(pk=user.pk).update(
-                foul_count=models.F("foul_count") + 1
-            )
-            user.refresh_from_db(fields=["foul_count"])
+            llm_foul_count = llm_resp.get("foul_count")
+            if llm_foul_count is not None:
+                user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
+                user.foul_count = llm_foul_count
+            else:
+                user.__class__.objects.filter(pk=user.pk).update(
+                    foul_count=models.F("foul_count") + 1
+                )
+                user.refresh_from_db(fields=["foul_count"])
             return Response(
                 {
                     "error":      "profanity_detected",

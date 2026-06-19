@@ -678,7 +678,7 @@ function sendMsg() {
             var llmError = (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error)
                 || data.error;
             if (llmError === 'profanity_detected') {
-                var foulCount = data.foul_count + 1;
+                var foulCount = data.foul_count;
                 var profanityModal = document.getElementById('profanityModal');
                 document.getElementById('profanityFoulCount').textContent = foulCount;
                 if (foulCount >= 3) {
