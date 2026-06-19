@@ -101,12 +101,26 @@ document.getElementById('deleteModalConfirm').addEventListener('click', function
     })
         .then(function () {
             if (item) item.remove();
-            if (String(currentSessionId) === String(sessionId)) {
-                currentSessionId = null;
-                document.getElementById('chatBody').innerHTML = '';
-                isNewChat = true;
-                fetchRecommendations();
-            }
+            currentSessionId = null;
+            isNewChat = true;
+            CardPanel.close();
+            detailCol.classList.add('d-none');
+            updateLayout();
+            var body = document.getElementById('chatBody');
+            body.innerHTML = '';
+            var defaultMsg = document.createElement('div');
+            defaultMsg.className = 'msg bot';
+            defaultMsg.id = 'defaultBotMsg';
+            defaultMsg.innerHTML =
+                '<div class="pixframe" style="width:40px;height:40px;">' +
+                '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+                '</div>' +
+                '<div class="end">' +
+                '<div class="bubble"></div>' +
+                '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
+                '</div>';
+            body.appendChild(defaultMsg);
+            fetchRecommendations();
         })
         .catch(function (err) { console.error('대화를 삭제하지 못했어요.', err); });
 });
@@ -141,7 +155,7 @@ function renderHistoryList(sessions) {
         item.className = 'history-item' + (s.chat_session_id === currentSessionId ? ' active' : '');
         item.setAttribute('data-session-id', s.chat_session_id);
         item.innerHTML =
-            '<i class="bi bi-chat-left-text history-ic"></i>' +
+            // '<i class="bi bi-chat-left-text history-ic"></i>' +
             '<div class="history-info">' +
             '<div class="history-name"></div>' +
             '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
@@ -186,7 +200,10 @@ function loadSessionMessages(sessionId, user_id) {
         method: 'GET',
         headers: { 'Authorization': 'Bearer ' + getAuthToken() },
     })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('session_not_found');
+            return res.json();
+        })
         .then(function (data) {
             currentSessionId = data.chat_session_id;
             isNewChat = false;
@@ -220,7 +237,13 @@ function loadSessionMessages(sessionId, user_id) {
                 x.classList.toggle('active', x.getAttribute('data-session-id') === String(sessionId));
             });
         })
-        .catch(function (err) { console.error('대화 내용을 불러오지 못했어요.', err); });
+        .catch(function (err) {
+            console.error('대화 내용을 불러오지 못했어요.', err);
+            showNotFoundModal(
+                '대화를 찾을 수 없어요',
+                '요청하신 대화 세션이 존재하지 않거나\n삭제된 세션이에요.\n\n새로운 대화를 시작해 주세요!'
+            );
+        });
 }
 
 function startRenameSession(item) {
@@ -540,7 +563,10 @@ if (sessionIdParam) {
             return h;
         })()
     })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('card_not_found');
+            return res.json();
+        })
         .then(function (card) {
             RECO_CARD_STORE[card.card_id] = card;
 
@@ -568,8 +594,18 @@ if (sessionIdParam) {
             wrap.querySelector('.reco-items').appendChild(item);
             document.getElementById('chatBody').appendChild(wrap);
             document.getElementById('chatBody').scrollTop = document.getElementById('chatBody').scrollHeight;
+
+            CardPanel.open(cardIdParam, getAuthToken());
+            detailCol.classList.remove('d-none');
+            updateLayout();
         })
-        .catch(function (err) { console.error('카드 정보를 불러오지 못했어요.', err); });
+        .catch(function (err) {
+            console.error('카드 정보를 불러오지 못했어요.', err);
+            showNotFoundModal(
+                '카드를 찾을 수 없어요',
+                '요청하신 카드가 존재하지 않거나\n더 이상 제공되지 않는 카드예요.\n\n새로운 대화를 시작해 주세요!'
+            );
+        });
 }
 
 // ---- close detail ----
@@ -746,6 +782,44 @@ function showRecoSkeleton() {
     }
 }
 
+// ---- not-found modal ----
+var notFoundModal = document.getElementById('notFoundModal');
+
+function showNotFoundModal(title, msg) {
+    document.getElementById('notFoundModalTitle').textContent = title;
+    document.getElementById('notFoundModalMsg').textContent = msg;
+    notFoundModal.style.display = 'flex';
+}
+
+function closeNotFoundModal() {
+    notFoundModal.style.display = 'none';
+    window.history.replaceState({}, document.title, window.location.pathname);
+    cardIdParam = null;
+    document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
+    var body = document.getElementById('chatBody');
+    body.innerHTML = '';
+    var defaultMsg = document.createElement('div');
+    defaultMsg.className = 'msg bot';
+    defaultMsg.id = 'defaultBotMsg';
+    defaultMsg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+        '</div>' +
+        '<div class="end">' +
+        '<div class="bubble"></div>' +
+        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
+        '</div>';
+    body.appendChild(defaultMsg);
+    currentSessionId = null;
+    isNewChat = true;
+    fetchRecommendations();
+}
+
+document.getElementById('notFoundModalConfirm').addEventListener('click', closeNotFoundModal);
+notFoundModal.addEventListener('click', function (e) {
+    if (e.target === notFoundModal) closeNotFoundModal();
+});
+
 function getCsrfToken() {
     var name = 'csrftoken';
     var cookies = document.cookie.split(';');
@@ -885,9 +959,3 @@ document.getElementById('chatInput').addEventListener('keydown', function (e) {
     }
 });
 
-// ---- open card panel from URL param ----
-if (cardIdParam) {
-    CardPanel.open(cardIdParam, getAuthToken());
-    detailCol.classList.remove('d-none');
-    updateLayout();
-}

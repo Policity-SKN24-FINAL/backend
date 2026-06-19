@@ -180,11 +180,11 @@
 
         list.innerHTML = perspectives.map(function (item) {
             var badge = detectStanceBadge(item.stance);
-            var url   = pressToUrl[item.media];
+            var url = pressToUrl[item.media];
             var mediaEl = url
                 ? '<a href="' + url + '" target="_blank" rel="noopener" '
-                  + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
-                  + item.media + '</a>'
+                + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
+                + item.media + '</a>'
                 : '<span>' + item.media + '</span>';
 
             return '<div class="info" style="align-items:flex-start;">'
@@ -367,7 +367,7 @@
             })()
         })
             .then(function (res) {
-                if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
+                // if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
                 return res.json();
             })
             .then(function (card) {
@@ -382,7 +382,7 @@
             })
             .catch(function (err) {
                 console.error(err);
-                alert('카드 정보를 불러오지 못했습니다.');
+                // alert('카드 정보를 불러오지 못했습니다.');
             });
     }
 
