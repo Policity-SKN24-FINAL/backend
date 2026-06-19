@@ -1,6 +1,14 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block content %}
+{% if request.GET.modal %}
+<style>
+  .site-header, .site-footer, .ground, .scenery { display: none !important; }
+  .page-wrap { padding-top: 24px !important; }
+  body { background: #fff !important; }
+</style>
+{% endif %}
+
 <!-- ===== scenery ===== -->
 <div class="scenery"><div class="sky-clouds"></div></div>
 
