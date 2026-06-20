@@ -95,7 +95,7 @@
             <button class="quote-bar-dismiss" id="quoteBarDismiss" aria-label="인용 제거" title="제거">✕</button>
           </div>
           <div class="ci-row" id="ciRow">
-            <input id="chatInput" type="text" placeholder="궁금한 정책을 질문해보세요!" aria-label="질문 입력" maxlength="500">
+            <textarea id="chatInput" placeholder="궁금한 정책을 질문해보세요!" aria-label="질문 입력" maxlength="500" rows="1"></textarea>
             <!-- <span class="ci-attach" title="첨부">📎</span> -->
             <button class="ci-send" id="sendBtn" aria-label="보내기"><span>➤</span></button>
           </div>
@@ -124,33 +124,20 @@
 
 <!-- ===== footer ===== -->
 
-<!-- ===== delete confirmation modal ===== -->
-<div id="deleteModal" style="
+<!-- ===== generic modal (shared by delete, not-found, etc.) ===== -->
+<div id="genericModal" style="
   display:none; position:fixed; inset:0; z-index:10000;
   background:rgba(0,0,0,.35); align-items:center; justify-content:center;">
   <div style="
     background:#fff; border-radius:var(--border-radius-lg);
     padding:28px 28px 22px; max-width:400px; width:90%;
     box-shadow:var(--shadow-lg); text-align:center;">
-    <div style="font-size:28px; margin-bottom:10px;">🗑️</div>
-    <div style="font-weight:800; font-size:var(--font-size-lg); color:var(--text-primary); margin-bottom:8px;">대화 삭제
-    </div>
-    <div style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6;">정말
-      삭제하시겠습니까?</div>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="deleteModalCancel" style="
-        flex:1; padding:10px; border:1.5px solid var(--border-color);
-        border-radius:var(--border-radius-md); background:#fff;
-        font-family:inherit; font-size:var(--font-size-md); font-weight:700;
-        color:var(--text-secondary); cursor:pointer;
-        transition:background .15s, border-color .15s;">취소</button>
-      <button id="deleteModalConfirm" style="
-        flex:1; padding:10px; border:1.5px solid transparent;
-        border-radius:var(--border-radius-md); background:var(--color-danger, #d94f4f);
-        font-family:inherit; font-size:var(--font-size-md); font-weight:700;
-        color:#fff; cursor:pointer;
-        transition:background .15s;">삭제</button>
-    </div>
+    <div id="genericModalIcon" style="font-size:28px; margin-bottom:10px;"></div>
+    <div id="genericModalTitle"
+      style="font-weight:800; font-size:var(--font-size-lg); color:var(--text-primary); margin-bottom:8px;"></div>
+    <div id="genericModalMsg"
+      style="font-size:var(--font-size-md); color:var(--text-secondary); margin-bottom:22px; line-height:1.6; white-space:pre-line;"></div>
+    <div id="genericModalBtns" style="display:flex; gap:10px; justify-content:center;"></div>
   </div>
 </div>
 

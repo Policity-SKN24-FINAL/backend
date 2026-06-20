@@ -231,27 +231,35 @@
     margin-top: 2px;
 }
 
-.history-del {
+.history-actions {
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.history-item:hover .history-actions,
+.history-item.active .history-actions {
+    opacity: 1;
+}
+
+.history-del,
+.history-edit {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border: none;
     background: transparent;
     border-radius: var(--border-radius-sm);
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 11px;
     cursor: pointer;
-    opacity: 0;
-    transition: opacity .15s, background .15s, color .15s;
+    transition: background .15s, color .15s;
     padding: 0;
-}
-
-.history-item:hover .history-del,
-.history-item.active .history-del {
-    opacity: 1;
 }
 
 .history-del:hover {
@@ -259,11 +267,30 @@
     color: var(--color-danger);
 }
 
+.history-edit:hover {
+    background: var(--bg-sidebar);
+    color: var(--color-primary);
+}
+
+.history-rename-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--color-primary);
+    background: transparent;
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+    outline: none;
+    padding: 0;
+}
+
 /* ---- chat layout ---- */
 .chat-panel {
     display: flex;
     flex-direction: column;
     height: 100%;
+    /* min-height: 500px; */
 }
 
 .chat-head {
@@ -295,6 +322,10 @@
     background: var(--bg-sidebar-active);
     border-color: var(--color-secondary);
     color: var(--color-primary-hover);
+}
+
+#historyCol {
+    min-height: 250px;
 }
 
 #historyCol.collapsed {
@@ -597,13 +628,13 @@
 
 .ci-row {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px;
     background: var(--bg-input);
     border: 1.5px solid var(--border-color);
-    border-radius: var(--border-radius-full);
+    border-radius: var(--border-radius-lg);
     padding: 6px 8px 6px 18px;
-    transition: border-color .15s, box-shadow .15s;
+    transition: border-color .15s, box-shadow .15s, border-radius .15s;
 }
 
 .ci-row:focus-within {
@@ -611,7 +642,7 @@
     box-shadow: 0 0 0 3px rgba(82, 183, 136, .18);
 }
 
-.ci-row input {
+.ci-row textarea {
     flex: 1 1 auto;
     border: 0;
     outline: 0;
@@ -620,9 +651,14 @@
     font-size: var(--font-size-md);
     color: var(--text-primary);
     padding: 8px 0;
+    resize: none;
+    overflow-y: hidden;
+    line-height: 1.5;
+    max-height: 140px;
+    overflow-y: auto;
 }
 
-.ci-row input::placeholder {
+.ci-row textarea::placeholder {
     color: var(--text-placeholder);
 }
 
@@ -1115,7 +1151,7 @@ body {
 .chat-stage {
     height: calc(100vh - 64px - 38px - 90px);
     /* viewport - header - page-top-pad - footer */
-    min-height: 500px;
+    min-height: 700px;
 }
 
 @media (max-width: 991px) {
@@ -1124,7 +1160,7 @@ body {
     }
 
     .chat-panel {
-        min-height: 480px;
+        min-height: 700px;
     }
 
     .detail-panel {
@@ -1140,4 +1176,151 @@ body {
     .msg {
         max-width: 100%;
     }
+}
+
+/* ---- typing indicator ---- */
+.typing-indicator {
+    display: flex;
+    gap: 10px;
+    max-width: 86%;
+}
+
+.typing-indicator .pixframe {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-full);
+    flex: 0 0 auto;
+}
+
+.typing-indicator .pixframe > .imgslot {
+    border-radius: var(--border-radius-full);
+    width: 100%;
+    height: 100%;
+}
+
+.typing-indicator .end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.typing-indicator .name {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.typing-bubble {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.typing-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    opacity: .4;
+    animation: typingBounce 1.2s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) { animation-delay: .2s; }
+.typing-dot:nth-child(3) { animation-delay: .4s; }
+
+@keyframes typingBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+    40%           { transform: translateY(-6px); opacity: 1; }
+}
+
+/* ---- skeleton loading for reco items ---- */
+.reco-skeleton {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.reco-skeleton:last-child {
+    margin-bottom: 0;
+}
+
+.sk {
+    background: linear-gradient(90deg, #e8f5ee 0%, #f4faf7 50%, #e8f5ee 100%);
+    background-size: 200% 100%;
+    border-radius: var(--border-radius-sm);
+    animation: shimmer 1.6s infinite;
+}
+
+@keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.sk-badge  { width: 32px; height: 32px; border-radius: var(--border-radius-sm); flex: 0 0 auto; }
+.sk-pill   { width: 52px; height: 22px; border-radius: var(--border-radius-full); flex: 0 0 auto; }
+.sk-lines  { flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px; }
+.sk-line-t { height: 14px; border-radius: 4px; width: 70%; }
+.sk-line-d { height: 11px; border-radius: 4px; width: 90%; }
+
+/* ---- skeleton bot bubble ---- */
+.bubble-skeleton {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 160px;
+}
+
+.bubble-skeleton .sk-line-t { width: 80%; }
+.bubble-skeleton .sk-line-d { width: 55%; }
+
+/* ---- disabled state for send row ---- */
+.ci-send:disabled span {
+    background: var(--text-placeholder);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.ci-send:disabled {
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ---- error bubble with retry ---- */
+.error-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.retry-btn {
+    align-self: flex-start;
+    background: var(--color-primary, #3e8f5e);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.retry-btn:hover {
+    opacity: 0.85;
 }
