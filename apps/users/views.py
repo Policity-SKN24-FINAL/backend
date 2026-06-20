@@ -1273,3 +1273,132 @@ class PasswordResetView(APIView):
         cache.delete(verified_key)
 
         return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
+
+
+# ── 채팅 히스토리 (card_type 포함) ────────────────────────────────────────────
+
+class ChatHistoryWithTypeView(APIView):
+    """
+    GET /member/chat-history/
+    채팅 세션 목록 + card_type 반환
+    """
+    def get(self, request):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession, ChatMessage, ChatMsgCard
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        def get_card_type(session):
+            msg = ChatMessage.objects.filter(chat_session=session).first()
+            if msg:
+                card_ref = ChatMsgCard.objects.filter(chat_message=msg).select_related('card').first()
+                if card_ref and card_ref.card:
+                    return card_ref.card.type
+            return 'policy'
+
+        sessions = ChatSession.objects.filter(user_id=user_id, is_delete=0).order_by('-updated_at')
+        return Response({
+            'sessions': [
+                {
+                    'chat_session_id': s.chat_session_id,
+                    'session_title':   s.session_title,
+                    'created_at':      s.created_at,
+                    'updated_at':      s.updated_at,
+                    'card_type':       get_card_type(s),
+                }
+                for s in sessions
+            ]
+        }, status=status.HTTP_200_OK)
+
+
+class ChatHistoryDetailWithTypeView(APIView):
+    """
+    GET    /member/chat-history/<chat_session_id>/  → 메시지 목록
+    DELETE /member/chat-history/<chat_session_id>/  → 소프트 삭제
+    """
+    def get(self, request, chat_session_id):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession, ChatMessage, ChatMsgCard
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            session = ChatSession.objects.get(chat_session_id=chat_session_id, user_id=user_id, is_delete=0)
+        except ChatSession.DoesNotExist:
+            return Response({'detail': '세션 없음'}, status=status.HTTP_404_NOT_FOUND)
+
+        messages = ChatMessage.objects.filter(chat_session=session).order_by('created_at')
+        msgs_data = []
+        for msg in messages:
+            cards = ChatMsgCard.objects.filter(chat_message=msg).select_related('card')
+            msgs_data.append({
+                'input':      msg.input,
+                'output':     msg.output,
+                'created_at': msg.created_at,
+                'cards': [
+                    {
+                        'card_id':          c.card.card_id,
+                        'card_title':       c.card.card_title,
+                        'type':             c.card.type,
+                        'chat_msg_card_id': c.chat_msg_card_id,
+                        'is_selected':      c.is_selected,
+                    }
+                    for c in cards if c.card
+                ],
+            })
+        return Response({
+            'chat_session_id': session.chat_session_id,
+            'session_title':   session.session_title,
+            'messages':        msgs_data,
+        }, status=status.HTTP_200_OK)
+
+    def delete(self, request, chat_session_id):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            session = ChatSession.objects.get(chat_session_id=chat_session_id, user_id=user_id)
+        except ChatSession.DoesNotExist:
+            return Response({'detail': '세션 없음'}, status=status.HTTP_404_NOT_FOUND)
+
+        session.is_delete = 1
+        session.save(update_fields=['is_delete'])
+
+
+# ── 내 성별 조회 ──────────────────────────────────────────────────────────────
+
+class MeView(APIView):
+    """
+    GET /member/me/
+    JWT 토큰으로 현재 로그인 유저의 gender 반환
+    """
+    def get(self, request):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from rest_framework_simplejwt.exceptions import TokenError
+        auth = request.headers.get('Authorization', '')
+        if not auth.startswith('Bearer '):
+            return Response({'detail': '인증 필요'}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            payload = AT(auth.split(' ')[1])
+            user = User.objects.get(user_id=payload['user_id'])
+        except (TokenError, KeyError, User.DoesNotExist):
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({'gender': user.gender})
+        return Response({'detail': '삭제됨'}, status=status.HTTP_200_OK)

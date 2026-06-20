@@ -1,13 +1,30 @@
 /* ── Mock Mode ─────────────────────────────────────────────── */
 const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
 
+/* ── 성별에 따른 유저 캐릭터 이미지 교체 ───────────────────────── */
+(async function _applyGenderChar() {
+  try {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    const res = await fetch('/member/me/', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) return;
+    const { gender } = await res.json();
+    // OTHER → 랜덤, FEMALE → 여성 캐릭터
+    const isFemale = gender === 'FEMALE' || (gender === 'OTHER' && Math.random() < 0.5);
+    if (isFemale) {
+      window._DEBATE_IMG.meo = window._DEBATE_IMG.meoF;
+      window._DEBATE_IMG.mex = window._DEBATE_IMG.mexF;
+    }
+  } catch (_) {}
+})();
+
 /* ── Card info 초기 로딩 ─────────────────────────────────────── */
 (async function _initCardInfo() {
   const params    = new URLSearchParams(window.location.search);
   let   cardId    = params.get('card_id');
-  const sessionId = params.get('session_id');
+  const sessionId = params.get('session');
 
-  // session_id만 있는 경우(이어하기/다시보기): 세션 상세로 card_id 획득
+  // session만 있는 경우(이어하기/다시보기): 세션 상세로 card 획득
   if (!cardId && sessionId) {
     try {
       const sRes = await fetch(`/api/debates/${sessionId}/`);
@@ -30,8 +47,20 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
       document.getElementById('introTopicLabel'),
     ];
     els.forEach(el => { if (el) el.textContent = topic; });
+    fitTitleText();
   } catch (_) {}
 })();
+
+function fitTitleText() {
+  const el = document.getElementById('stageTitleText');
+  if (!el) return;
+  let size = 40;
+  el.style.fontSize = size + 'px';
+  while (el.scrollWidth > el.offsetWidth && size > 14) {
+    size -= 1;
+    el.style.fontSize = size + 'px';
+  }
+}
 
 const MOCK_DATA = {
   rounds: [
@@ -277,17 +306,21 @@ async function startDebate(mode, stance, difficulty) {
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent = stance === 'pro' ? '찬성' : '반대';
     if (stance === 'pro') {
-      // me_o: canvas fill 82.7% → stage-char-left(19%)로 발 위치 정확히 맞음
-      const _lc  = document.getElementById('leftChar');
-      const _lcf = document.getElementById('leftCharFinal');
+      // user: left(찬성) = meo, AI: right(반대) = 바니
+      const _lc  = document.getElementById('leftChar'),  _lcf = document.getElementById('leftCharFinal');
       _lc.src  = IMG.meo;  _lc.className  = 'stage-char stage-char-left';
-      _lcf.src = IMG.meo;  _lcf.className  = 'stage-char-final stage-char-left-final';
+      _lcf.src = IMG.meo;  _lcf.className = 'stage-char-final stage-char-left-final';
+      const _rc  = document.getElementById('rightChar'), _rcf = document.getElementById('rightCharFinal');
+      _rc.src  = IMG.bani;  _rc.className  = 'stage-char stage-char-right';
+      _rcf.src = IMG.bani;  _rcf.className = 'stage-char-final stage-char-right-final';
     } else {
-      // me_x.png(1122×1402, fill 84%w) → stage-char-right-mex(22%)로 me_o 발 위치 맞춤
-      const _rc  = document.getElementById('rightChar');
-      const _rcf = document.getElementById('rightCharFinal');
+      // user: right(반대) = mex, AI: left(찬성) = 차니
+      const _rc  = document.getElementById('rightChar'), _rcf = document.getElementById('rightCharFinal');
       _rc.src  = IMG.mex;  _rc.className  = 'stage-char stage-char-right-mex';
       _rcf.src = IMG.mex;  _rcf.className = 'stage-char-final stage-char-right-mex-final';
+      const _lc  = document.getElementById('leftChar'),  _lcf = document.getElementById('leftCharFinal');
+      _lc.src  = IMG.chani;  _lc.className  = 'stage-char stage-char-chani';
+      _lcf.src = IMG.chani;  _lcf.className = 'stage-char-final stage-char-chani-final';
     }
     // Hide both ask buttons in AI vs User mode
     document.getElementById('btnAskPro').style.display = 'none';
@@ -316,7 +349,7 @@ async function startDebate(mode, stance, difficulty) {
 
   try {
     const body = {
-      card_id:    cardId,
+      card_id: cardId,
       mode:       mode === 'aiai' ? 'ai_vs_ai' : 'ai_vs_user',
       difficulty: S.difficulty,
     };
@@ -335,8 +368,17 @@ async function startDebate(mode, stance, difficulty) {
     S.sessionId = data.debate_session_id;
     _startSSE();
   } catch (err) {
-    alert('토론 시작에 실패했습니다: ' + err.message);
     document.getElementById('introOverlay').style.display = 'flex';
+    const msg = err.message || '';
+    const is500 = /500|internal server|서버/i.test(msg);
+    showGenericModal({
+      icon: is500 ? '🔧' : '⚠️',
+      title: is500 ? '서버 오류' : '토론 시작 실패',
+      msg: is500
+        ? '서버에 일시적인 문제가 발생했어요.\n잠시 후 다시 시도해 주세요.'
+        : ('토론을 시작하지 못했어요.\n' + msg),
+      buttons: [{ label: '확인', variant: 'primary' }],
+    });
   }
 }
 
@@ -384,7 +426,19 @@ function _startSSE() {
     }
     catch (_) { /* skip malformed */ }
   };
-  _sse.onerror = () => { _sse.close(); _actionInProgress = false; };
+  _sse.onerror = () => {
+    _sse.close();
+    _actionInProgress = false;
+    showGenericModal({
+      icon: '⚠️',
+      title: '서버 연결 오류',
+      msg: '서버와 연결할 수 없어요.\n잠시 후 다시 시도해 주세요.',
+      buttons: [
+        { label: '홈으로', variant: 'ghost', onClick: () => { window.location.href = '/'; } },
+        { label: '새로고침', variant: 'primary', onClick: () => { window.location.reload(); } },
+      ],
+    });
+  };
 }
 
 /* round_update에서 올 수 있는 유효 스테이지 값 */
@@ -495,9 +549,23 @@ function _handleEvent(ev) {
     case 'warning':
       _showUserWarning(ev.message);
       break;
-    case 'error':
+    case 'error': {
       console.error('debate error:', ev.message);
+      const isNotFound = /not found|찾을 수 없|does not exist|404/i.test(ev.message || '');
+      showGenericModal({
+        icon: isNotFound ? '🔍' : '⚠️',
+        title: isNotFound ? '대화를 찾을 수 없어요' : '오류가 발생했어요',
+        msg: isNotFound
+          ? '요청하신 토론 세션이 존재하지 않거나\n삭제된 세션이에요.\n\n새로운 토론을 시작해 주세요!'
+          : (ev.message || '알 수 없는 오류가 발생했어요.\n잠시 후 다시 시도해 주세요.'),
+        buttons: [
+          { label: '홈으로', variant: 'ghost', onClick: () => { window.location.href = '/'; } },
+          { label: '새 토론 시작', variant: 'primary', onClick: () => { window.location.href = '/debate/'; } },
+        ],
+      });
+      if (_sse) { _sse.close(); _actionInProgress = false; }
       break;
+    }
   }
 }
 
@@ -570,13 +638,21 @@ function _onState(ev) {
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
+      // user: left(찬성) = meo, AI: right(반대) = 바니
       const lc  = document.getElementById('leftChar'),  lcf = document.getElementById('leftCharFinal');
       lc.src  = IMG.meo;  lc.className  = 'stage-char stage-char-left';
       lcf.src = IMG.meo;  lcf.className = 'stage-char-final stage-char-left-final';
+      const rc  = document.getElementById('rightChar'), rcf = document.getElementById('rightCharFinal');
+      rc.src  = IMG.bani;  rc.className  = 'stage-char stage-char-right';
+      rcf.src = IMG.bani;  rcf.className = 'stage-char-final stage-char-right-final';
     } else {
+      // user: right(반대) = mex, AI: left(찬성) = 차니
       const rc  = document.getElementById('rightChar'), rcf = document.getElementById('rightCharFinal');
       rc.src  = IMG.mex;  rc.className  = 'stage-char stage-char-right-mex';
       rcf.src = IMG.mex;  rcf.className = 'stage-char-final stage-char-right-mex-final';
+      const lc  = document.getElementById('leftChar'),  lcf = document.getElementById('leftCharFinal');
+      lc.src  = IMG.chani;  lc.className  = 'stage-char stage-char-chani';
+      lcf.src = IMG.chani;  lcf.className = 'stage-char-final stage-char-chani-final';
     }
     document.getElementById('btnAskPro').style.display = 'none';
     document.getElementById('btnAskCon').style.display = 'none';
@@ -1393,21 +1469,36 @@ function updateMemoCount(textareaId, counterId) {
 window.updateMemoCount = updateMemoCount;
 
 // Persist memo to localStorage + 초기 글자수 표시
+// 키에 card_id 또는 session을 포함시켜 토론별로 메모 분리
 const _memoMap = {
   memoProText:   'memoProCount',
   memoConText:   'memoConCount',
   memoCheckText: 'memoCheckCount',
 };
-Object.entries(_memoMap).forEach(([id, countId]) => {
-  const el = document.getElementById(id);
-  try {
-    const saved = localStorage.getItem('policity_' + id);
-    if (saved) { el.value = saved; updateMemoCount(id, countId); }
-  } catch (_) {}
-  el.addEventListener('input', () => {
-    try { localStorage.setItem('policity_' + id, el.value); } catch (_) {}
+
+function _getMemoNamespace() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('card_id')) return 'card_' + p.get('card_id');
+  if (p.get('session')) return 'session_' + p.get('session');
+  return 'default';
+}
+
+function _initMemo() {
+  const ns = _getMemoNamespace();
+  Object.entries(_memoMap).forEach(([id, countId]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    try {
+      const saved = localStorage.getItem('policity_memo_' + ns + '_' + id);
+      el.value = saved || '';
+      updateMemoCount(id, countId);
+    } catch (_) {}
+    el.addEventListener('input', () => {
+      try { localStorage.setItem('policity_memo_' + ns + '_' + id, el.value); } catch (_) {}
+    });
   });
-});
+}
+_initMemo();
 
 /* ══════════════════════════════════════════════════════════════
    DEBATE RECORDS (session-local)
@@ -1585,10 +1676,10 @@ function _getCsrf() {
     ?.split('=')[1] || '';
 }
 
-/* ── URL에 session_id 있으면 이어하기 모드로 자동 진입 ────────── */
+/* ── URL에 session 있으면 이어하기 모드로 자동 진입 ────────── */
 (function _checkResume() {
   const params    = new URLSearchParams(window.location.search);
-  const sessionId = params.get('session_id');
+  const sessionId = params.get('session');
   if (sessionId && !MOCK_MODE) _resumeDebate(parseInt(sessionId, 10));
 })();
 
