@@ -27,7 +27,7 @@ urlpatterns = [
     path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
     path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
-    path("chat/",              page("chatbot/card_chatbot.html"),   name="page-chatbot"),
+    path("chat/",              page("chatbot/chatbot.html"),        name="page-chatbot"),
     path("password/find/",  page("pages/password_find.html"),  name="page-password-find"),
     path("password/reset/", page("pages/password_reset.html"), name="page-password-reset"),
 

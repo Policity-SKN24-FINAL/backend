@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}PoliCity · 카드 챗봇{% endblock %}
+{% block title %}PoliCity · 챗봇{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/chatbot/card_chatbot.css' %}">
+<link rel="stylesheet" href="{% static 'css/chatbot/chatbot.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -52,18 +52,6 @@
         <div class="chat-body" id="chatBody">
 
           <!-- user message -->
-          <!-- <div class="msg me">
-            <div class="pixframe" style="width:40px;height:40px;">
-              <div class="imgslot">
-                <img id="profileAvatar" src="/static/assets/boy.png" alt="프로필"
-                  style="width:100%;height:100%;object-fit:cover;object-position:top;">
-              </div>
-            </div>
-            <div class="end">
-              <div class="bubble">청년 월세 지원 정책 알려줘!</div>
-              <div class="meta">오전 10:30</div>
-            </div>
-          </div> -->
 
           <!-- bot message -->
           <div class="msg bot" id="defaultBotMsg">
@@ -95,7 +83,8 @@
             <button class="quote-bar-dismiss" id="quoteBarDismiss" aria-label="인용 제거" title="제거">✕</button>
           </div>
           <div class="ci-row" id="ciRow">
-            <textarea id="chatInput" placeholder="궁금한 정책을 질문해보세요!" aria-label="질문 입력" maxlength="500" rows="1"></textarea>
+            <textarea id="chatInput" placeholder="궁금한 정책을 질문해보세요!" aria-label="질문 입력" maxlength="500"
+              rows="1"></textarea>
             <!-- <span class="ci-attach" title="첨부">📎</span> -->
             <button class="ci-send" id="sendBtn" aria-label="보내기"><span>➤</span></button>
           </div>
@@ -122,14 +111,9 @@
   <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
 </div>
 
-<!-- ===== footer ===== -->
-
-
-
 
 {% include "components/profanity_modal.html" %}
 {% include "components/welcome_modal.html" %}
-
 
 
 <!-- floating selection copy button -->
@@ -143,7 +127,7 @@
 <script src="{% static 'js/chatbot/chatbot_card_panel.js' %}"></script>
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
 <script src="{% static 'js/chatbot/welcome_modal.js' %}"></script>
-<script src="{% static 'js/chatbot/card_chatbot.js' %}"></script>
+<script src="{% static 'js/chatbot/chatbot.js' %}"></script>
 
 
 <script>
