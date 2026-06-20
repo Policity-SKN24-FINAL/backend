@@ -71,8 +71,7 @@ def _resolve_service_user(auth_user) -> ServiceUser:
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
 
-# Recommendations currently live on a separate FastAPI host.
-RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
+# RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
 CHAT_URL = f"{LLM_SERVER_URL}/chat/message"
 
 
@@ -296,7 +295,7 @@ class ChatMsgCardSelectView(APIView):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  POST /chat/recommendations
+#  POST (OLD) /chat/recommendations -> (UPDATED/CONSOLIDATED) /chat/message
 # ─────────────────────────────────────────────────────────────────────────────
 
 class RecommendationsView(APIView):
@@ -344,17 +343,33 @@ class RecommendationsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        last_20_msgs: str | None = request.data.get("last_20_msgs")
+        # Fetch the user's last 20 chat messages across all sessions from the DB
+        recent_msgs_qs = (
+            ChatMessage.objects
+            .filter(chat_session__user=user, chat_session__is_delete=0)
+            .order_by("-created_at")[:20]
+        )
+        recent_msgs_list = list(reversed(recent_msgs_qs))
+        if recent_msgs_list:
+            import json as _json
+            last_20_msgs: str | None = _json.dumps(
+                [{"input": m.input, "output": m.output} for m in recent_msgs_list],
+                ensure_ascii=False,
+            )
+        else:
+            last_20_msgs = None
 
         # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
         try:
             with httpx.Client(timeout=LLM_TIMEOUT) as client:
                 resp = client.post(
-                    RECOMMENDATIONS_URL,
+                    CHAT_URL,
+                    # old RECOMMENDATIONS_URL,
                     json={
                         "user_id": user.pk,
                         "target_categories": category_names,
                         "last_20_msgs": last_20_msgs,
+                        "is_new_session": True,
                     },
                 )
             resp.raise_for_status()

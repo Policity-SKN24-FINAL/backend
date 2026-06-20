@@ -398,15 +398,15 @@ function renderRecoItems(cards) {
 
 function fetchRecommendations() {
     showRecoSkeleton();
-    // TODO: replace dummy request body once real session data is wired up
     fetch('/api/chatbot/recommendations/', {
+        // fetch('/api/chatbot/chat/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': getCsrfToken(),
             'Authorization': 'Bearer ' + getAuthToken()
         },
-        body: JSON.stringify({ last_20_msgs: null }),
+        // body: JSON.stringify({}),
     })
         .then(function (res) { return res.json(); })
         .then(function (data) {
