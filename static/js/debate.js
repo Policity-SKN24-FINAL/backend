@@ -5,15 +5,15 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
 (async function _initCardInfo() {
   const params    = new URLSearchParams(window.location.search);
   let   cardId    = params.get('card_id');
-  const sessionId = params.get('session_id');
+  const sessionId = params.get('session');
 
-  // session_id만 있는 경우(이어하기/다시보기): 세션 상세로 card_id 획득
+  // session만 있는 경우(이어하기/다시보기): 세션 상세로 card 획득
   if (!cardId && sessionId) {
     try {
       const sRes = await fetch(`/api/debates/${sessionId}/`);
       if (sRes.ok) {
         const sData = await sRes.json();
-        cardId = sData.card_id;
+        cardId = sData.card;
       }
     } catch (_) {}
   }
@@ -316,7 +316,7 @@ async function startDebate(mode, stance, difficulty) {
 
   try {
     const body = {
-      card_id:    cardId,
+      card_id: cardId,
       mode:       mode === 'aiai' ? 'ai_vs_ai' : 'ai_vs_user',
       difficulty: S.difficulty,
     };
@@ -332,7 +332,7 @@ async function startDebate(mode, stance, difficulty) {
     const data = await res.json();
     if (!res.ok) throw new Error(JSON.stringify(data));
 
-    S.sessionId = data.debate_session_id;
+    S.sessionId = data.debate_session;
     _startSSE();
   } catch (err) {
     alert('토론 시작에 실패했습니다: ' + err.message);
@@ -1585,10 +1585,10 @@ function _getCsrf() {
     ?.split('=')[1] || '';
 }
 
-/* ── URL에 session_id 있으면 이어하기 모드로 자동 진입 ────────── */
+/* ── URL에 session 있으면 이어하기 모드로 자동 진입 ────────── */
 (function _checkResume() {
   const params    = new URLSearchParams(window.location.search);
-  const sessionId = params.get('session_id');
+  const sessionId = params.get('session');
   if (sessionId && !MOCK_MODE) _resumeDebate(parseInt(sessionId, 10));
 })();
 
