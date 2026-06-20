@@ -53,6 +53,7 @@ input[type="password"]::-ms-clear { display: none; }
             <div class="gender-toggle" id="genderToggle">
               <button type="button" class="active" data-gender="male"><i class="bi bi-gender-male"></i>남성</button>
               <button type="button" data-gender="female"><i class="bi bi-gender-female"></i>여성</button>
+              <button type="button" data-gender="other">선택하지 않음</button>
             </div>
             <div class="tag mt-3"><i class="bi bi-calendar-check"></i>회원 가입일</div>
 
@@ -299,6 +300,12 @@ input[type="password"]::-ms-clear { display: none; }
   // region cascading selects (전국 시/도 → 시/군/구)
   if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect', { sido: '서울특별시', sigungu: '강남구' });
 
+  // regions 전체 목록 캐시
+  fetch('/member/regions/')
+    .then(function(r) { return r.json(); })
+    .then(function(data) { window._allRegions = Array.isArray(data) ? data : []; })
+    .catch(function() { window._allRegions = []; });
+
   // inline nickname edit on the profile name (click name or pencil)
   (function () {
     var wrap = document.getElementById('nameEdit');
@@ -310,12 +317,6 @@ input[type="password"]::-ms-clear { display: none; }
     var icon = pencil.querySelector('i');
 
     try { var saved = localStorage.getItem('policity_nickname'); if (saved) { text.textContent = saved; input.value = saved; } } catch (e) {}
-
-    var BANNED = ['시발','씨발','병신','새끼','지랄','존나','보지','자지','섹스','죽어','꺼져','애미','niga','fuck','shit','bitch'];
-    function hasBanned(v) {
-      var low = v.toLowerCase().replace(/\s+/g, '');
-      return BANNED.some(function (w) { return low.indexOf(w.toLowerCase()) !== -1; });
-    }
 
     function validate(v) {
       v = v.trim();
@@ -360,13 +361,20 @@ input[type="password"]::-ms-clear { display: none; }
     var tg = document.getElementById('genderToggle');
     var avatar = document.getElementById('profileAvatar');
     // 경로 인식을 위해 절대 경로로 안전하게 교체
-    var srcByGender = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '/static/assets/poli_profile.png' };
+    var srcByGender = { male: '/static/assets/boy.png', female: '/static/assets/girl.png', other: '' };
     if (!tg) return;
     tg.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-gender]');
       if (!b) return;
       tg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
-      avatar.src = srcByGender[b.dataset.gender];
+      if (b.dataset.gender === 'other') {
+        avatar.style.display = 'none';
+        avatar.closest('.profile-avatar').style.background = '#d4ede0';
+      } else {
+        avatar.style.display = '';
+        avatar.closest('.profile-avatar').style.background = '';
+        avatar.src = srcByGender[b.dataset.gender];
+      }
     });
   })();
 
@@ -623,7 +631,7 @@ input[type="password"]::-ms-clear { display: none; }
       // 채팅 버튼 활성화
       btnChat.style.pointerEvents = '';
       btnChat.style.opacity = '1';
-      btnChat.href = '/chat/?card_id=' + selectedCardId;
+      btnChat.href = '/chat/?card=' + selectedCardId;
 
       // 카드 상세 클릭 시 해당 카드 페이지로 이동 (더블클릭)
       list.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('previewing'); });
@@ -776,10 +784,27 @@ input[type="password"]::-ms-clear { display: none; }
         });
         var avatar = document.getElementById('profileAvatar');
         if (avatar) {
-          var srcMap = { male:'/static/assets/boy.png', female:'/static/assets/girl.png', other:'/static/assets/poli_profile.png' };
-          avatar.src = srcMap[gKey];
+          var srcMap = { male:'/static/assets/boy.png', female:'/static/assets/girl.png', other:'' };
+          if (gKey === 'other') {
+            avatar.style.display = 'none';
+            avatar.closest('.profile-avatar').style.background = '#d4ede0';
+          } else {
+            avatar.style.display = '';
+            avatar.closest('.profile-avatar').style.background = '';
+            avatar.src = srcMap[gKey];
+          }
         }
         localStorage.setItem('policity_gender', gKey);
+      }
+      // 주소
+      if (u.region) {
+        fetch('/member/regions/' + u.region + '/')
+        .then(function(r) { return r.json(); })
+        .then(function(reg) {
+          if (reg && window.updateRegionSelectors) {
+            updateRegionSelectors('sidoSelect', 'sigunguSelect', reg.sido, reg.sigungu);
+          }
+        }).catch(function() {});
       }
     })
     .catch(function(e) { console.error('프로필 로드 실패', e); });
@@ -829,6 +854,15 @@ input[type="password"]::-ms-clear { display: none; }
         pwSuccess.style.display = 'none';
         return;
       }
+      
+      // 추가: 기존 비밀번호와 새 비밀번호 동일
+      if (pwCurrent === pwNew) {
+        pwError.textContent = '기존 비밀번호와 새 비밀번호가 동일합니다.';
+        pwError.style.display = 'block';
+        pwSuccess.style.display = 'none';
+        return;
+      }
+      
       if (pwNew !== pwConfirm) {
         pwError.textContent = '새 비밀번호가 일치하지 않습니다.';
         pwError.style.display = 'block';
@@ -850,7 +884,16 @@ input[type="password"]::-ms-clear { display: none; }
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + ACCESS_TOKEN
       },
-      body: JSON.stringify({ nickname: nickname, gender: gender })
+      body: JSON.stringify((function() {
+        var sido    = document.getElementById('sidoSelect').value;
+        var sigungu = document.getElementById('sigunguSelect').value;
+        var body = { nickname: nickname, gender: gender };
+        // region_id 찾기
+        var allRegions = window._allRegions || [];
+        var reg = allRegions.find(function(r) { return r.sido === sido && r.sigungu === sigungu; });
+        if (reg) body.region = reg.region_id;
+        return body;
+      })())
     });
 
     // 4. 비번 변경
@@ -946,14 +989,14 @@ input[type="password"]::-ms-clear { display: none; }
       return;
     }
 
-    showDeleteModal('계정 탈퇴', '정말 탈퇴하시겠습니까?', function() {
+    // 1. 비밀번호 먼저 검증
     fetch('/member/' + USER_ID + '/withdraw/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + ACCESS_TOKEN
       },
-      body: JSON.stringify({ current_password: pw })
+      body: JSON.stringify({ current_password: pw, check_only: true })
     })
     .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
     .then(function(r) {
@@ -961,11 +1004,29 @@ input[type="password"]::-ms-clear { display: none; }
         showAlertModal('오류', r.data.detail || '비밀번호가 일치하지 않습니다.');
         return;
       }
-      localStorage.clear();
-      window.location.href = '/';
+      // 2. 비밀번호 맞으면 탈퇴 확인 모달
+      showDeleteModal('계정 탈퇴', '정말 탈퇴하시겠습니까?', function() {
+        fetch('/member/' + USER_ID + '/withdraw/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + ACCESS_TOKEN
+          },
+          body: JSON.stringify({ current_password: pw })
+        })
+        .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+        .then(function(r) {
+          if (!r.ok) {
+            showAlertModal('오류', r.data.detail || '탈퇴 처리 중 오류가 발생했습니다.');
+            return;
+          }
+          localStorage.clear();
+          window.location.href = '/';
+        })
+        .catch(function(e) { console.error('탈퇴 실패', e); });
+      });
     })
     .catch(function(e) { console.error('탈퇴 실패', e); });
-    }); // showDeleteModal
   });
 
 

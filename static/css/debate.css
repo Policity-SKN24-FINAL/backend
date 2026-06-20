@@ -5,6 +5,10 @@
 
 .jua { font-family: 'Pretendard', sans-serif; font-weight: 700; }
 
+/* ── 네비 헤더/드롭다운이 토론 오버레이(z:200) 위에 나오도록 ─── */
+.site-header { z-index: 300 !important; }
+.nav-dropdown .nav-menu { z-index: 1000 !important; }
+
 /* ── 전체 폰트 Pretendard 통일 ───────────────────── */
 .debate-page-wrap, .debate-page-wrap * {
   font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
@@ -61,9 +65,8 @@
   z-index: 6;
   width: 90%;
   font-size: clamp(22px, 3.4vw, 40px);
-  color: #2b3a36;
+  color: #ffffff;
   letter-spacing: .5px;
-  text-shadow: 0 2px 0 #fff;
   white-space: nowrap;
 }
 .stage-title-star {
@@ -71,6 +74,8 @@
   width: 1em; height: 1em;
   background: url('../assets/star.png') center / contain no-repeat;
   vertical-align: middle;
+  color: transparent;
+  text-shadow: none;
 }
 
 /* ── Mode / Round badges ─────────────────────────── */
