@@ -37,4 +37,7 @@ urlpatterns = [
     # ── Chat History ──────────────────────────────────────────────────────────
     path("chat-history/",                       views.ChatHistoryWithTypeView.as_view(),       name="chat-history-with-type"),
     path("chat-history/<int:chat_session_id>/", views.ChatHistoryDetailWithTypeView.as_view(), name="chat-history-detail"),
+
+    # ── Me ────────────────────────────────────────────────────────────────────
+    path("me/", views.MeView.as_view(), name="member-me"),
 ]
