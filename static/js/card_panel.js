@@ -238,6 +238,9 @@
     var detailTitle = document.getElementById('detailTitle');
     if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
+    var  detailSub = document.getElementById('detailSub');
+    if (detailSub) detailSub.textContent = card.intro || '';
+
     // 카테고리 뱃지 (detail-pad 최상단)
     var sumCat = document.getElementById('detailCategory');
     if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
