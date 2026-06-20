@@ -33,7 +33,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.cards.models import InfoCard
+from apps.cards.models import Bookmark, InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
@@ -71,7 +71,8 @@ def _resolve_service_user(auth_user) -> ServiceUser:
 LLM_SERVER_URL = os.getenv("LLM_SERVER_URL")
 LLM_TIMEOUT: float  = getattr(settings, "LLM_TIMEOUT", 30.0)
 
-# RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
+# Recommendations currently live on a separate FastAPI host.
+RECOMMENDATIONS_URL = f"{LLM_SERVER_URL}/chat/recommendations"
 CHAT_URL = f"{LLM_SERVER_URL}/chat/message"
 
 
@@ -293,34 +294,79 @@ class ChatMsgCardSelectView(APIView):
             status=status.HTTP_200_OK,
         )
 
+# ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  POST (OLD) /chat/recommendations -> (UPDATED/CONSOLIDATED) /chat/message
-# ─────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+#  POST /chat/recommendations
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def _build_user_profile_text(user) -> str:
+    parts = []
+
+    # 1. Declared interest categories 
+    category_names = list(
+        UserInterest.objects.filter(user=user)
+        .values_list("category__category_name", flat=True)
+    )
+    if category_names:
+        parts.append(f"관심 카테고리: {', '.join(category_names)}")
+
+    # 2. Cards the user has clicked before 
+    selected_card_titles = list(
+        InfoCard.objects.filter(
+            chat_msg_cards__chat_message__chat_session__user=user,
+            chat_msg_cards__is_selected=1,
+        )
+        .values_list("card_title", flat=True)
+        .distinct()[:10]
+    )
+    if selected_card_titles:
+        parts.append(f"관심 있게 읽은 카드: {'; '.join(selected_card_titles)}")
+
+    # 3. Bookmarked cards
+    bookmarked_titles = list(
+        InfoCard.objects.filter(bookmark__user=user)
+        .values_list("card_title", flat=True)[:10]
+    )
+    if bookmarked_titles:
+        parts.append(f"저장한 카드: {'; '.join(bookmarked_titles)}")
+
+    # Fallback: if totally new user with no history, use demographics
+    if len(parts) == 1:  # only categories
+        parts.append(f"나이: {user.age}세, 성별: {user.gender}")
+        if user.region:
+            parts.append(f"거주지: {user.region.sido} {user.region.sigungu}")
+
+    return "\n".join(parts)
+
 
 class RecommendationsView(APIView):
     """
-    First-chat card recommendations.
+    POST /chat/recommendations/
 
-    Called when the user opens a brand-new chat session with no history.
-    Django resolves the user's interest categories from MySQL, then asks
-    the FastAPI server to vector-search the Qdrant cards collection.
+    Called when the user opens a new chat session before sending any message.
+    Builds a personalized user-profile document from declared interests,
+    previously clicked cards, and bookmarks, then asks FastAPI to vector-search
+    Qdrant for the best matching InfoCards.
 
-    Request body
-    ------------
-    {
-        "last_20_msgs": "<optional serialised recent chat text>"
-    }
-
-    Response
-    --------
-    {
-        "chat_session_id": 42,
-        "cards": [
-            { "card_id": 7, "title": "청년 주거급여", ... },
-            ...
-        ]
-    }
+    No ChatSession or ChatMessage is written here — those are created by
+    ChatView when the user sends their first real message.
     """
 
     permission_classes = [IsAuthenticated]
@@ -331,50 +377,32 @@ class RecommendationsView(APIView):
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        # ── 1. Resolve category names from UserInterest ───────────────────────
-        # Adjust the field/related-name path to match your UserInterest model.
-        category_names: list[str] = list(
-            UserInterest.objects.filter(user=user)
-            .values_list("category__category_name", flat=True)
-        )
-        if not category_names:
+        # ── 1. Build personalized profile + exclusion list ────────────────────
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
             return Response(
                 {"detail": "No interests found for this user."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Fetch the user's last 20 chat messages across all sessions from the DB
-        recent_msgs_qs = (
-            ChatMessage.objects
-            .filter(chat_session__user=user, chat_session__is_delete=0)
-            .order_by("-created_at")[:20]
-        )
-        recent_msgs_list = list(reversed(recent_msgs_qs))
-        if recent_msgs_list:
-            import json as _json
-            last_20_msgs: str | None = _json.dumps(
-                [{"input": m.input, "output": m.output} for m in recent_msgs_list],
-                ensure_ascii=False,
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(
+                chat_message__chat_session__user=user
             )
-        else:
-            last_20_msgs = None
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
 
-        # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
+        # ── 2. Call FastAPI /chat/recommendations ─────────────────────────────
         try:
-            with httpx.Client(timeout=LLM_TIMEOUT) as client:
-                resp = client.post(
-                    CHAT_URL,
-                    # old RECOMMENDATIONS_URL,
-                    json={
-                        "user_id": user.pk,
-                        "target_categories": category_names,
-                        "last_20_msgs": last_20_msgs,
-                        "is_new_session": True,
-                    },
-                )
-            resp.raise_for_status()
-            llm_resp = resp.json()
-            llm_message = llm_resp.get("message", "")
+            llm_resp = _post_llm(
+                "/chat/recommendations",
+                {
+                    "user_profile_text": user_profile_text,
+                    "seen_card_ids":     seen_card_ids,
+                    "top_k":             5,
+                },
+            )
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
             return Response(
@@ -388,27 +416,25 @@ class RecommendationsView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
-        # The Qdrant point payload should contain a "card_id" field that matches
-        # the primary key in the InfoCard MySQL table. Only the top 3 hits are used.
+        llm_message: str = llm_resp.get("message", "")
+
+        # ── 3. Extract card_ids from Qdrant hits ──────────────────────────────
         card_ids: list[int] = []
-        qdrant_hits = llm_resp.get("results", [])[:3]
-        for hit in qdrant_hits:
-            payload = hit.get("payload") or {}
-            raw_card_id = payload.get("card_id")
+        for hit in llm_resp.get("results", [])[:5]:
+            raw_card_id = (hit.get("payload") or {}).get("card_id")
             if raw_card_id is not None:
                 try:
                     card_ids.append(int(raw_card_id))
                 except (TypeError, ValueError):
                     logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
 
-        # ── 3. Fetch InfoCard rows from MySQL ────────────────────────────────
+        # ── 4. Fetch InfoCard rows from MySQL ─────────────────────────────────
         cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
         # Preserve Qdrant ranking order
         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
 
-        # ── 4. Return cards to frontend (no DB writes — session/messages are
+        # ── 5. Return cards to frontend (no DB writes — session/messages are
         #       created only when the user actually sends their first query) ──
         return Response(
             {
@@ -441,32 +467,11 @@ class RecommendationsView(APIView):
 
 class ChatView(APIView):
     """
-    Main chatbot turn.
 
-    Django loads session state from MySQL, calls FastAPI /chat, then
-    persists whatever the LLM server returns.
-
-    Request body
-    ------------
-    {
-        "chat_session_id": 42,
-        "card_id": "7",          // optional — the card currently open
-        "user_query": "이 카드 신청 조건이 뭐야?"
-    }
-
-    Response
-    --------
-    {
-        "routing": "card_inquiry",          // "daily_life" | "card_inquiry" | "recommend"
-        "answer": "...",                    // present when routing == card_inquiry | daily_life
-        "recommendations": [7, 12, 3],     // present when routing == recommend
-        "chat_session_id": 42,
-        "chat_msg_id": 88
-    }
     """
 
     permission_classes = [IsAuthenticated]
-
+    # From frontend (request body)
     def post(self, request: Request) -> Response:
         try:
             user = _resolve_service_user(request.user)
@@ -515,9 +520,16 @@ class ChatView(APIView):
 
         # ── 2. Load chat history from ChatMessages ───────────────────────────
         recent_msgs = (
-            ChatMessage.objects.filter(chat_session=session)
+            ChatMessage.objects.filter(chat_session=session, is_memory=0)
             .order_by("-created_at")[:20]
         )
+        if len(recent_msgs) >= 20:
+            request_summary = True  # request LLM to summarize
+            recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]   # ids to be part of response data to set is_memory=1
+        else:
+            request_summary = False
+            recent_msg_ids = None
+
         chat_history: list[dict] = []
         for msg in reversed(recent_msgs):           # oldest → newest
             if msg.input:
@@ -533,11 +545,7 @@ class ChatView(APIView):
         )
         chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
-        # ── 4. Derive daily_life_conversation_count ───────────────────────────
-        # Count non-memory (daily-life) messages in this session.
-        daily_life_count: int = ChatMessage.objects.filter(
-            chat_session=session, is_memory=0
-        ).count()
+        #todo: daily_life_conversation_count- read from localstorage?? or llm just determines from last 3 messages if 0 then return casual if 3 then return recommendation
 
         # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
@@ -549,11 +557,12 @@ class ChatView(APIView):
             "chat_summary":                   chat_summary,
             "daily_life_conversation_count":  daily_life_count,
             "foul_count":                     user.foul_count,
+            "request_summary":                request_summary,
+            "recent_msg_ids":                 recent_msg_ids,
         }
 
         try:
             llm_resp = _post_llm("/chat/message", llm_payload)
-            # llm_resp = _post_llm("/chat/message/stream", llm_payload)
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /chat error: %s", exc.response.text)
             try:
