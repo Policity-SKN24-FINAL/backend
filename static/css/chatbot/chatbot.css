@@ -1431,3 +1431,27 @@ body {
 .retry-btn:hover {
     opacity: 0.85;
 }
+
+/* ==========================================
+   챗봇 전용: 카드 상세 패널 최적화 (공간 확보 및 중복 기능 제거)
+   ========================================== */
+
+/* 1. 챗봇 화면에서는 카드의 큰 상단 이미지를 숨김 */
+#detailCol .detail-hero {
+    display: none !important;
+}
+
+/* 2. 이미지가 사라졌으므로, 제목 위쪽의 불필요한 여백을 줄여서 공간을 더 확보 */
+#detailCol .detail-pad-top {
+    padding-top: 10px !important; 
+}
+
+/* 3. 탭 아래쪽 여백도 살짝 줄여서 본문이 바로 보이게 최적화 */
+#detailCol .tabs {
+    margin-bottom: 12px !important;
+}
+
+/* 4. 챗봇 안이므로 '채팅하기' 버튼 숨김 (토론하기 버튼이 가로로 꽉 차게 됨) */
+#detailCol #chatAboutLink {
+    display: none !important;
+}

@@ -35,7 +35,6 @@
     var p0 = document.getElementById('tabPanel0');
     if (!p0 || !summary) return;
 
-    // 더미 데이터: summary가 문자열인 경우 (단순 텍스트)
     if (typeof summary === 'string') {
       var pointsEl = p0.querySelector('.sum-points');
       if (pointsEl) {
@@ -86,13 +85,11 @@
     var infoList = p1.querySelector('.info-list');
     if (!infoList) return;
 
-    // DB에서 \n이 실제 줄바꿈 또는 \\n 문자열로 올 수 있으므로 둘 다 처리
     var text = coreContent.replace(/\\n/g, '\n');
-    text = text.trim().replace(/^"|"$/g, '');  // ← 이 줄 추가 (앞뒤 따옴표 제거)
+    text = text.trim().replace(/^"|"$/g, '');
 
     var sections = text.split(/\n(?=■)/);
 
-    // core_content가 JSON 배열인 경우 (더미 데이터)
     if (Array.isArray(coreContent)) {
       infoList.innerHTML = coreContent.map(function (item) {
         return '<div class="info"><div class="ii">📌</div>'
@@ -101,7 +98,6 @@
       return;
     }
 
-    // ■ 로 시작하는 섹션이 없으면 통째로 표시
     if (sections.length === 1 && !text.includes('■')) {
       infoList.innerHTML = '<div class="info"><div class="ii">📋</div>'
         + '<div><div class="iv">' + text.replace(/\n/g, '<br>') + '</div></div></div>';
@@ -116,7 +112,6 @@
 
     infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
       var lines = section.replace(/^\s*■\s*/, '').split('\n');
-      var title = lines[0].trim().replace(/^■\s*/, '');  // title에서도 한번 더 제거
       var title = lines[0].trim();
       var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
       var icon = '📌';
@@ -134,7 +129,6 @@
     var list = p2.querySelector('.debate-list');
     if (!list) return;
 
-    // 더미 데이터: {"pro": "...", "con": "..."} 객체 형식
     if (!Array.isArray(perspectives) && typeof perspectives === 'object') {
       list.innerHTML = '';
       if (perspectives.pro) {
@@ -152,7 +146,6 @@
       return;
     }
 
-    // 정상 배열 형식
     if (!Array.isArray(perspectives)) return;
     list.innerHTML = perspectives.map(function (o) {
       var isPro = o.stance === '찬성';
@@ -170,7 +163,6 @@
     var list = document.getElementById('perspectivesList');
     if (!list || !perspectives) return;
 
-    // press → source_url 매핑
     var pressToUrl = {};
     (sources || []).forEach(function (s) {
       if (s.press) pressToUrl[s.press] = s.source_url;
@@ -224,39 +216,57 @@
   function renderPanel(card) {
     var isNews = card.type === 'news';
 
-    // 헤더 타이틀
     var titleText = document.getElementById('cardPanelTitleText');
     if (titleText) titleText.textContent = isNews ? '뉴스 카드' : '정책 카드';
 
-    // 히어로 이미지
     var heroImg = document.getElementById('detailHeroImg');
     if (heroImg && CATEGORY_IMAGES[card.category_name]) {
       heroImg.src = CATEGORY_IMAGES[card.category_name];
     }
 
-    // 카드 제목
     var detailTitle = document.getElementById('detailTitle');
     if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
     var  detailSub = document.getElementById('detailSub');
     if (detailSub) detailSub.textContent = card.intro || '';
 
-    // 카테고리 뱃지 (detail-pad 최상단)
     var sumCat = document.getElementById('detailCategory');
     if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
 
-    // 토론하기 버튼
-    // var debateBtn = document.getElementById('debateShortcutBtn');
-    // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
-    var debateLink = document.getElementById('debateShortcutLink');
-    if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
-
+    // 💬 채팅하기 버튼 링크
     var chatLink = document.getElementById('chatAboutLink');
-    // if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
     if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
 
+    // 🗣️ 토론하기 버튼 링크 및 툴팁 파싱 로직
+    var debateLink = document.getElementById('debateShortcutLink');
+    if (debateLink) {
+      debateLink.href = '/debate/?card_id=' + card.card_id;
 
-    // 탭 표시/숨김 제어
+      var tooltipBox = debateLink.querySelector('.debate-tooltip');
+      if (tooltipBox) {
+        if (card.debate_topic) {
+          // 정규식: 대소문자 구분 없이 'vs'를 기준으로 양옆 공백까지 자름
+          var parts = card.debate_topic.split(/\s*vs\.?\s*/i);
+          var sides = tooltipBox.querySelectorAll('.tooltip-side');
+          var vsText = tooltipBox.querySelector('.tooltip-vs');
+
+          if (sides.length >= 2) {
+            sides[0].textContent = parts[0] ? parts[0].trim() : '';
+            sides[1].textContent = parts[1] ? parts[1].trim() : '';
+          }
+
+          // 만약 데이터에 vs가 없어서 분할이 안 됐다면 중간의 'VS' 글자 숨김
+          if (vsText) {
+            vsText.style.display = parts.length > 1 ? 'block' : 'none';
+          }
+          tooltipBox.style.display = ''; // 툴팁 활성화
+        } else {
+          // debate_topic 데이터가 없으면 빈 박스가 뜨지 않도록 숨김 처리
+          tooltipBox.style.display = 'none';
+        }
+      }
+    }
+
     var newsTab = document.querySelector('#tabs .news-tab');
     var debateTab = document.querySelector('#tabs .tab:nth-child(3)');
     var newsPanel = document.getElementById('tabPanel3');
@@ -264,17 +274,14 @@
     if (debateTab) debateTab.style.display = isNews ? 'none' : '';
     if (newsPanel) newsPanel.style.display = 'none';
 
-    // 모든 탭/패널 초기화
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
     document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
 
-    // 항상 요약 탭 활성
     var firstTab = document.querySelector('#tabs .tab:first-child');
     var firstPanel = document.getElementById('tabPanel0');
     if (firstTab) firstTab.classList.add('active');
     if (firstPanel) firstPanel.classList.add('active');
 
-    // 각 탭 내용 채우기
     renderSummary(card.summary, card.type);
     renderCoreContent(card.core_content);
     if (isNews) {
@@ -374,13 +381,15 @@
       .then(function (card) {
         renderPanel(card);
         initBookmarkBtn(card.card_id, card.is_bookmarked);
-        // detailCol 슬라이드인
         var col = document.getElementById('detailCol');
         if (col) {
           col.classList.remove('d-none');
-          requestAnimationFrame(function () { col.classList.add('panel-open'); });
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              col.classList.add('panel-open');
+            });
+          });
         }
-        // 오버레이
         var overlay = document.getElementById('detailOverlay');
         if (overlay) overlay.classList.add('open');
       })
@@ -404,9 +413,9 @@
     if (overlay) overlay.classList.remove('open');
   }
 
-  /* ── 썸네일 북마크 토글 (카드 리스트/버스 페이지 공용) ── */
+  /* ── 썸네일 북마크 토글 ── */
   function toggleBookmark(cardId, btn) {
-    if (btn._pending) return;  // 중복 요청 방지
+    if (btn._pending) return; 
     var token = localStorage.getItem('access_token');
     var userId = token ? getUserIdFromToken(token) : null;
     if (!userId) return;
@@ -451,7 +460,6 @@
     var MIN_WIDTH = 500;
     var MAX_WIDTH = Math.min(1200, window.innerWidth - 80);
 
-    // 핸들 엘리먼트 생성
     var handle = document.createElement('div');
     handle.id = 'panelResizeHandle';
     handle.style.cssText = [
@@ -517,19 +525,16 @@
       handle.style.background    = 'transparent';
       document.body.style.userSelect = '';
       document.body.style.cursor     = '';
-      // 너비 localStorage에 저장
       var col = getCol();
       if (col) localStorage.setItem('cardPanelWidth', col.offsetWidth);
     });
 
-    // 저장된 너비 복원
     var savedWidth = parseInt(localStorage.getItem('cardPanelWidth'), 10);
     if (savedWidth && savedWidth >= MIN_WIDTH) {
       var col = getCol();
       if (col) col.style.width = savedWidth + 'px';
     }
 
-    // 패널 열릴 때마다 핸들 위치 갱신 — 원본 함수 대신 이벤트 감지로 처리
     var col0 = document.getElementById('detailCol');
     if (col0) {
       col0.addEventListener('transitionend', positionHandle);
