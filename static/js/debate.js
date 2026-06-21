@@ -21,6 +21,8 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
 })();
 
 /* ── Card info 초기 로딩 ─────────────────────────────────────── */
+let _resolvedCardId = null;  // startDebate()에서 card_id 참조용 (readonly URL 대응)
+
 (async function _initCardInfo() {
   const params    = new URLSearchParams(window.location.search);
   let   cardId    = params.get('card_id');
@@ -38,6 +40,7 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
   }
 
   if (!cardId) return;
+  _resolvedCardId = parseInt(cardId, 10);  // startDebate()가 참조할 수 있도록 저장
   try {
     const res  = await fetch(`/api/debates/card-info/${cardId}/`);
     if (!res.ok) return;
@@ -338,9 +341,20 @@ async function startDebate(mode, stance, difficulty) {
     _showPollyIntro('position');        // AI vs AI: 기존 안내
   }
 
-  // Get card_id from URL param (e.g. /debate/?card_id=3)
+  // Get card_id: URL 파라미터 우선, 없으면 _initCardInfo()가 저장한 값 사용
+  // (readonly URL 등 card_id 파라미터가 없는 경우 대응)
   const params  = new URLSearchParams(window.location.search);
-  const cardId  = parseInt(params.get('card_id') || '1');
+  const cardId  = parseInt(params.get('card_id') || '0') || _resolvedCardId;
+  if (!cardId) {
+    document.getElementById('introOverlay').style.display = 'flex';
+    showGenericModal({
+      icon: '⚠️',
+      title: '카드 정보 없음',
+      msg: '토론 카드 정보를 불러올 수 없어요.\n잠시 후 다시 시도해 주세요.',
+      buttons: [{ label: '확인', variant: 'primary' }],
+    });
+    return;
+  }
 
   if (MOCK_MODE) {
     S.sessionId  = 'mock';
