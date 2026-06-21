@@ -646,7 +646,7 @@ class ChatView(APIView):
         routing:         str       = llm_resp.get("routing", "card_inquiry")
         answer:          str       = llm_resp.get("answer") or ""
         recommendations: list[str] = llm_resp.get("recommendations") or []
-        was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
+        message: list[str] = llm_resp.get("message") or []
         new_summary:     str       = llm_resp.get("chat_summary", "")
         updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
         resp_foul_count: int | None = llm_resp.get("foul_count")

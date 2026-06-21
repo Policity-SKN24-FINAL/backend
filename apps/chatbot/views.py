@@ -398,6 +398,7 @@ class RecommendationsView(APIView):
             llm_resp = _post_llm(
                 "/chat/recommendations",
                 {
+                    "user_id":           user.pk,
                     "user_profile_text": user_profile_text,
                     "seen_card_ids":     seen_card_ids,
                     "top_k":             5,
@@ -405,8 +406,12 @@ class RecommendationsView(APIView):
             )
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
+            try:
+                llm_detail = exc.response.json()
+            except Exception:
+                llm_detail = exc.response.text
             return Response(
-                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+                {"detail": "LLM server error.", "llm_detail": llm_detail},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except httpx.RequestError as exc:
@@ -491,7 +496,24 @@ class ChatView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # ── 1. Load or create ChatSession ────────────────────────────────────
+        # ── 1. Build personalized profile + exclusion list ────────────────────
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
+            return Response(
+                {"detail": "No interests found for this user."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(
+                chat_message__chat_session__user=user
+            )
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
+
+
+        # ── 2. Load or create ChatSession ────────────────────────────────────
         if session_id:
             try:
                 session = ChatSession.objects.get(
@@ -518,7 +540,7 @@ class ChatView(APIView):
             session.session_title = user_query[:50]
             session.save(update_fields=["session_title"])
 
-        # ── 2. Load chat history from ChatMessages ───────────────────────────
+        # ── 3. Load chat history from ChatMessages ───────────────────────────
         recent_msgs = (
             ChatMessage.objects.filter(chat_session=session, is_memory=0)
             .order_by("-created_at")[:20]
@@ -555,10 +577,11 @@ class ChatView(APIView):
             "chat_session_id":                str(session.chat_session_id),
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
-            "daily_life_conversation_count":  daily_life_count,
             "foul_count":                     user.foul_count,
             "request_summary":                request_summary,
             "recent_msg_ids":                 recent_msg_ids,
+            "user_profile_text":              user_profile_text,
+            "seen_card_ids":                  seen_card_ids,
         }
 
         try:
@@ -569,8 +592,10 @@ class ChatView(APIView):
                 err_body = exc.response.json()
             except Exception:
                 err_body = {}
-            if err_body.get("detail", {}).get("error") == "profanity_detected":
-                llm_foul_count = err_body.get("detail", {}).get("foul_count")
+            detail = err_body.get("detail") or {}
+            error_type = detail.get("error")
+            if error_type in ("profanity_detected", "biased_query"):
+                llm_foul_count = detail.get("foul_count")
                 if llm_foul_count is not None:
                     user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
                     user.foul_count = llm_foul_count
@@ -582,12 +607,20 @@ class ChatView(APIView):
                 if session.session_title == user_query[:50]:
                     session.session_title = "제목 없음"
                     session.save(update_fields=["session_title"])
-                detail = err_body.get("detail") or {}
+                if error_type == "profanity_detected":
+                    return Response(
+                        {
+                            "error":      "profanity_detected",
+                            "reason":     detail.get("reason", ""),
+                            "censored":   detail.get("censored", ""),
+                            "foul_count": user.foul_count,
+                        },
+                        status=status.HTTP_200_OK,
+                    )
                 return Response(
                     {
-                        "error":      "profanity_detected",
-                        "reason":     detail.get("reason", ""),
-                        "censored":   detail.get("censored", ""),
+                        "error":      "biased_query",
+                        "message":    detail.get("message", "특정 정당·후보·정책을 지지하거나 비방하는 답변하지 않습니다."),
                         "foul_count": user.foul_count,
                     },
                     status=status.HTTP_200_OK,
@@ -627,12 +660,12 @@ class ChatView(APIView):
                 status=status.HTTP_200_OK,
             )
         routing:         str       = llm_resp.get("routing", "card_inquiry")
-        answer:          str       = llm_resp.get("answer") or ""
+        answer:          str       = llm_resp.get("answer") or llm_resp.get("message") or ""
         recommendations: list[str] = llm_resp.get("recommendations") or []
-        was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
-        new_summary:     str       = llm_resp.get("chat_summary", "")
-        updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
+        new_summary:     str       = llm_resp.get("new_summary", "")
+        # updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
         resp_foul_count: int | None = llm_resp.get("foul_count")
+        resp_recent_msg_ids: list[int] = llm_resp.get("recent_msg_ids") or []
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
@@ -703,17 +736,21 @@ class ChatView(APIView):
                     if cid in card_map
                 ])
 
-            # Persist new summary only when the LLM server compressed history
-            if was_compressed and new_summary:
+            # Persist new summary and mark compressed messages as is_memory=1
+            if new_summary:
                 ChatSummary.objects.create(
                     chat_session=session,
                     chat_summary=new_summary,
-                    is_memory=0,        # 0 = 사용 중
+                    is_memory=0,
                 )
-                # 이전 요약 비활성화
                 if latest_summary_obj:
                     latest_summary_obj.is_memory = 1
                     latest_summary_obj.save(update_fields=["is_memory"])
+                if resp_recent_msg_ids:
+                    ChatMessage.objects.filter(
+                        chat_msg_id__in=resp_recent_msg_ids,
+                        chat_session=session,
+                    ).update(is_memory=1)
 
             # Sync foul_count from LLM response if provided
             if resp_foul_count is not None:
@@ -731,7 +768,7 @@ class ChatView(APIView):
             "foul_count":      user.foul_count,
         }
 
-        if routing in ("daily_life", "card_inquiry"):
+        if routing in ("daily_life", "card_inquiry", "recommend"):
             response_body["answer"] = answer
 
         if routing == "recommend" and recommendations:

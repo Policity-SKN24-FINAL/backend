@@ -198,6 +198,7 @@ function loadSessionMessages(sessionId, user_id) {
         })
         .then(function (data) {
             currentSessionId = data.chat_session_id;
+            console.log("data.chat_session_id: ", data.chat_session_id);
             isNewChat = false;
             var body = document.getElementById('chatBody');
             body.innerHTML = '';
@@ -674,7 +675,7 @@ function appendBotErrorMsg(userMsgEl) {
         '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>' +
         '<div class="end"><div class="name">폴리</div>' +
         '<div class="bubble error-bubble">' +
-        '<span>오류가 발생했어요. 잠시 후 다시 시도해줘!</span>' +
+        '<span>오류가 발생했어요. 잠시 후 다시 시도해 주세요!</span>' +
         '<button class="retry-btn" type="button">다시 시도</button>' +
         '</div>' +
         '<div class="meta">' + getTime() + '</div></div>';
@@ -846,7 +847,9 @@ function sendMsg() {
             var isProfanity = data.error === 'profanity_detected'
                 || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
 
-            if (isProfanity) {
+            if (data.error === 'biased_query') {
+                appendBotMsg(data.message || '특정 정당·후보·정책을 지지하거나 비방하는 답변하지 않습니다.');
+            } else if (isProfanity) {
                 if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
                 showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
