@@ -467,14 +467,68 @@ chatbot.html style
     box-shadow: var(--shadow-card-hover);
 }
 
-.reco-item.selected {
+.reco-item.selected,
+.reco-item.is-selected {
     border-color: var(--color-primary);
     background: linear-gradient(135deg, #d4f0df 0%, #b8e8cc 100%);
     box-shadow: var(--shadow-card-hover);
 }
 
-.reco-item.active .num {
+.reco-item.active .num,
+.reco-item.is-selected .num {
     background: var(--color-primary-hover);
+}
+
+/* ---- welcome message group (bot msg containing reco cards) ---- */
+.welcome-msg-group {
+    max-width: 100%;
+}
+
+.welcome-end {
+    flex: 1;
+    min-width: 0;
+    max-width: calc(100% - 50px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* reco card panel sits inside the welcome bot message */
+.reco-cards-panel {
+    width: 100%;
+    margin-top: 10px;
+    transition: padding 0.25s ease;
+}
+
+/* collapsed: compact single-line cards (shown after first send, or in history) */
+.reco-cards-panel.collapsed .reco-in {
+    padding: 10px 14px 12px;
+}
+
+.reco-cards-panel.collapsed .reco-title {
+    font-size: var(--font-size-sm);
+    margin-bottom: 8px;
+}
+
+.reco-cards-panel.collapsed .reco-item {
+    padding: 7px 12px;
+    margin-bottom: 6px;
+}
+
+.reco-cards-panel.collapsed .reco-item:last-child {
+    margin-bottom: 0;
+}
+
+.reco-cards-panel.collapsed .reco-item .rd,
+.reco-cards-panel.collapsed .reco-item .sum-category {
+    display: none;
+}
+
+.reco-cards-panel.collapsed .reco-item .num {
+    width: 26px;
+    height: 26px;
+    font-size: 10px;
+    border-radius: 4px;
 }
 
 .reco-item .num {

@@ -47,13 +47,11 @@ PARTICIPANT_TO_ROLE = {
 def _ai_agent_msg_type(participant: str, msg_type: str) -> str:
     if msg_type == "question_ans":
         return "ANSWER"
-    if participant == "user":
-        return "QUESTION"
     if participant == "pro":
         return "PRO"
     if participant == "con":
         return "CON"
-    return "PRO"
+    return "QUESTION"  # user question (fallback)
 
 
 def _json_body(request):
@@ -178,11 +176,12 @@ class DebateStreamView(View):
                                         msg_type_raw = event_data.get("msg_type", "")
                                         content      = event_data.get("content", "")
                                         if content:
+                                            save_type = _ai_agent_msg_type(participant, msg_type_raw)
                                             DebateMessage.objects.create(
                                                 debate_session=session,
                                                 role=PARTICIPANT_TO_ROLE.get(participant, "AI"),
                                                 content=content,
-                                                message_type=_ai_agent_msg_type(participant, msg_type_raw),
+                                                message_type=save_type,
                                             )
 
                                     elif event_type == "round_update":
@@ -346,6 +345,7 @@ class DebateCardInfoView(View):
         })
 
 
+# 0620 수정
 # ── 토론 히스토리 조회 ────────────────────────────────────────────────────────────
 
 class DebateHistoryView(View):

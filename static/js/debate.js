@@ -1,6 +1,7 @@
 /* ── Mock Mode ─────────────────────────────────────────────── */
 const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
 
+// 0620 수정
 /* ── 성별에 따른 유저 캐릭터 이미지 교체 ───────────────────────── */
 (async function _applyGenderChar() {
   try {
@@ -12,8 +13,10 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
     // OTHER → 랜덤, FEMALE → 여성 캐릭터
     const isFemale = gender === 'FEMALE' || (gender === 'OTHER' && Math.random() < 0.5);
     if (isFemale) {
-      window._DEBATE_IMG.meo = window._DEBATE_IMG.meoF;
-      window._DEBATE_IMG.mex = window._DEBATE_IMG.mexF;
+      window._DEBATE_IMG.meo   = window._DEBATE_IMG.meoF;
+      window._DEBATE_IMG.mex   = window._DEBATE_IMG.mexF;
+      window._DEBATE_IMG.avMeo = window._DEBATE_IMG.avMeoF;
+      window._DEBATE_IMG.avMex = window._DEBATE_IMG.avMexF;
     }
   } catch (_) {}
 })();
@@ -25,6 +28,8 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
   const sessionId = params.get('session');
 
   // session만 있는 경우(이어하기/다시보기): 세션 상세로 card 획득
+  // 이어하기 때 들어오는 데이터가 어떤 것인지를 확인할 것 -> 전후에 따라 프론트가 이슈인지 백이 이슈인지 파악할 수 있음...
+  // DB에 데이터 잘 저장되어있는지?
   if (!cardId && sessionId) {
     try {
       const sRes = await fetch(`/api/debates/${sessionId}/`);
@@ -56,7 +61,7 @@ function fitTitleText() {
   if (!el) return;
   let size = 40;
   el.style.fontSize = size + 'px';
-  while (el.scrollWidth > el.offsetWidth && size > 14) {
+  while (el.scrollWidth > el.offsetWidth && size > 20) {
     size -= 1;
     el.style.fontSize = size + 'px';
   }
@@ -400,6 +405,7 @@ function _resumeDebate(sessionId) {
   document.getElementById('introOverlay').style.display = 'none';
   _loadingBubble('left');
   _loadingBubble('right');
+
   _startSSE();
 }
 
@@ -429,15 +435,6 @@ function _startSSE() {
   _sse.onerror = () => {
     _sse.close();
     _actionInProgress = false;
-    showGenericModal({
-      icon: '⚠️',
-      title: '서버 연결 오류',
-      msg: '서버와 연결할 수 없어요.\n잠시 후 다시 시도해 주세요.',
-      buttons: [
-        { label: '홈으로', variant: 'ghost', onClick: () => { window.location.href = '/'; } },
-        { label: '새로고침', variant: 'primary', onClick: () => { window.location.reload(); } },
-      ],
-    });
   };
 }
 
@@ -633,8 +630,18 @@ function _onState(ev) {
   _displayTurn   = turn;
 
   // AI vs User: stance 추론 + 캐릭터/배지 세팅
+  // 신규 토론(_isFreshDebate)이면 startDebate에서 이미 S.stance가 올바르게 세팅됨 → 덮어쓰지 않음
+  // 이어하기: 서버가 user_stance를 직접 보내주면 최우선 사용, 없으면 메시지 목록으로 추론
   if (mode === 'aiuser') {
-    S.stance = _inferStanceFromMessages(messages) || 'pro';
+    if (!S._isFreshDebate) {
+      let stance = ev.user_stance || _inferStanceFromMessages(messages);
+      if (!stance) {
+        if (stage === 'pro_round') stance = 'con';
+        else if (stage === 'con_round') stance = 'pro';
+      }
+      S.stance = stance || 'pro';
+    }
+
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
@@ -867,6 +874,7 @@ function _fillBubble(side, text, sources) {
     pEls[pIdx].textContent = para.substring(0, end);
     if (end >= para.length) { pIdx++; cIdx = 0; }
     else                    { cIdx = end; }
+    el.scrollTop = el.scrollHeight;   // 타이핑 시 자동 아래 스크롤
     _twTimer[side] = setTimeout(tick, TW_MS);
   }
 
@@ -1025,6 +1033,13 @@ function _updateUserInputCount() {
 }
 window._updateUserInputCount = _updateUserInputCount;
 
+/* ── textarea 자동 높이 확장 ─────────────────────────────────── */
+function _autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+window._autoResizeInput = _autoResizeInput;
+
 /* ── Loading 버블 여부 체크 ────────────────────────────────── */
 function _isShowingLoading(side) {
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
@@ -1157,7 +1172,9 @@ async function submitUserInput() {
   const text = document.getElementById('userInputField').value.trim();
   if (!text) return;
   if (text.length > 500) return;
-  document.getElementById('userInputField').value = '';
+  const inputEl = document.getElementById('userInputField');
+  inputEl.value = '';
+  inputEl.style.height = 'auto';   // 높이 초기화
   const cntEl = document.getElementById('userInputCount');
   if (cntEl) { cntEl.textContent = '0/500'; cntEl.style.color = '#b0bcb5'; }
   document.getElementById('userTurnBar').style.display = 'none';

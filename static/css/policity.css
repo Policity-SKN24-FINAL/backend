@@ -550,8 +550,9 @@ img {
   color: var(--color-danger);
   border: 1.5px solid #f4c6c2;
   font-weight: 700;
+  font-size: var(--font-size-sm);
   border-radius: var(--border-radius-sm);
-  padding: 7px 14px;
+  padding: 7px 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -121,12 +121,11 @@
 
         <!-- User turn input bar (AI vs User) -->
         <div class="stage-input-bar" id="userTurnBar" style="display:none;">
-          <input type="text" id="userInputField" class="stage-input" maxlength="500"
-                 placeholder="내 입장을 입력해보세요!"
-                 oninput="_updateUserInputCount()"
-                 onkeydown="if(event.key==='Enter') submitUserInput()">
-          <span id="userInputCount" style="font-size:11px;color:#b0bcb5;white-space:nowrap;flex-shrink:0;">0/500</span>
-          <button type="button" class="btn-debate-send" onclick="submitUserInput()">➤</button>
+          <textarea id="userInputField" class="stage-input" maxlength="500" rows="1"
+                    placeholder="내 입장을 입력해보세요!"
+                    oninput="_updateUserInputCount(); _autoResizeInput(this)"
+                    onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); submitUserInput(); }"></textarea>
+<button type="button" class="btn-debate-send" onclick="submitUserInput()">➤</button>
         </div>
 
       </div><!-- /#debateView -->
@@ -375,13 +374,15 @@
     mexF:       '{% static "assets/girl_debate_x.png" %}',
     avChani:    '{% static "assets/images/av_chani.png" %}',
     avBani:     '{% static "assets/images/av_bani.png" %}',
-    avMeo:      '{% static "assets/images/av_meo.png" %}',
-    avMex:      '{% static "assets/images/av_mex.png" %}',
+    avMeo:      '{% static "assets/boy.png" %}',
+    avMex:      '{% static "assets/boy.png" %}',
+    avMeoF:     '{% static "assets/girl.png" %}',
+    avMexF:     '{% static "assets/girl.png" %}',
   };
   window._DEBATE_CONFIG = {
     userName: '{{ request.user.username }}',
   };
 </script>
-<script src="{% static 'js/debate.js' %}?v=10"></script>
+<script src="{% static 'js/debate.js' %}?v=16"></script>
 {% endblock %}
 
