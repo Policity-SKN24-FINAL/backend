@@ -1,6 +1,7 @@
 /* ── Mock Mode ─────────────────────────────────────────────── */
 const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
 
+// 0620 수정
 /* ── 성별에 따른 유저 캐릭터 이미지 교체 ───────────────────────── */
 (async function _applyGenderChar() {
   try {
@@ -27,6 +28,8 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
   const sessionId = params.get('session');
 
   // session만 있는 경우(이어하기/다시보기): 세션 상세로 card 획득
+  // 이어하기 때 들어오는 데이터가 어떤 것인지를 확인할 것 -> 전후에 따라 프론트가 이슈인지 백이 이슈인지 파악할 수 있음...
+  // DB에 데이터 잘 저장되어있는지?
   if (!cardId && sessionId) {
     try {
       const sRes = await fetch(`/api/debates/${sessionId}/`);
@@ -631,8 +634,14 @@ function _onState(ev) {
   // 이어하기: 서버가 user_stance를 직접 보내주면 최우선 사용, 없으면 메시지 목록으로 추론
   if (mode === 'aiuser') {
     if (!S._isFreshDebate) {
-      S.stance = ev.user_stance || _inferStanceFromMessages(messages) || 'pro';
+      let stance = ev.user_stance || _inferStanceFromMessages(messages);
+      if (!stance) {
+        if (stage === 'pro_round') stance = 'con';
+        else if (stage === 'con_round') stance = 'pro';
+      }
+      S.stance = stance || 'pro';
     }
+
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
