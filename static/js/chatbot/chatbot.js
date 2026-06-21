@@ -342,6 +342,7 @@ updateLayout();
 // ---- new chat button ----
 var isNewChat = false;
 
+// document.getElementById('newChatBtn').addEventListener('click', () => { window.location.href = '/chat'; });  //startNewChat
 document.getElementById('newChatBtn').addEventListener('click', startNewChat);
 
 // ---- nav dropdown ----
@@ -860,47 +861,109 @@ function sendMsg() {
         recoCardIds = [];
     }
 
-    fetch('/api/chatbot/chat/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken(),
-            'Authorization': 'Bearer ' + getAuthToken()
-        },
-        body: JSON.stringify(chatPayload),
-    })
-        .then(function (res) {
+    // Streaming fetch
+    (async function () {
+        var res;
+        try {
+            res = await fetch('/api/chatbot/stream/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                    'Authorization': 'Bearer ' + getAuthToken()
+                },
+                body: JSON.stringify(chatPayload),
+            });
             if (!res.ok) throw new Error('server_error');
-            return res.json();
-        })
-        .then(function (data) {
-            hideTypingIndicator();
-            setSendDisabled(false);
-            currentSessionId = data.chat_session_id || currentSessionId;
-
-            var foulCount = data.foul_count;
-            var isProfanity = data.error === 'profanity_detected'
-                || (data.llm_detail && data.llm_detail.detail && data.llm_detail.detail.error === 'profanity_detected');
-
-            if (data.error === 'biased_query') {
-                appendBotMsg(data.message || '특정 정당·후보·정책을 지지하거나 비방하는 답변하지 않습니다.');
-            } else if (isProfanity) {
-                if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
-                showProfanityModal(foulCount);
-            } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
-                appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
-                appendChatRecoMsg(data.recommendations, data.chat_msg_card_map || {});
-            } else {
-                var reply = data.answer || data.message || data.detail || JSON.stringify(data);
-                appendBotMsg(reply);
-            }
-            if (wasNewChat) fetchHistoryList();
-        })
-        .catch(function () {
+        } catch (e) {
             hideTypingIndicator();
             setSendDisabled(false);
             appendBotErrorMsg(userMsgEl);
-        });
+            return;
+        }
+
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+        var routing = null;
+        var streamBubble = null;   // the bubble element we stream text into
+        var recommendations = null;
+
+        function getOrCreateStreamBubble() {
+            if (streamBubble) return streamBubble;
+            hideTypingIndicator();
+            var body = document.getElementById('chatBody');
+            var msg = document.createElement('div');
+            msg.className = 'msg bot';
+            msg.innerHTML =
+                '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot">' +
+                '<img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;">' +
+                '</div></div>' +
+                '<div class="end"><div class="name">폴리</div><div class="bubble"></div>' +
+                '<div class="meta">' + getTime() + '</div></div>';
+            body.appendChild(msg);
+            streamBubble = msg.querySelector('.bubble');
+            return streamBubble;
+        }
+
+        try {
+            while (true) {
+                var _ref = await reader.read();
+                var done = _ref.done, value = _ref.value;
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                var lines = buffer.split('\n');
+                buffer = lines.pop(); // keep incomplete line
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim();
+                    if (!line.startsWith('data: ')) continue;
+                    var event;
+                    try { event = JSON.parse(line.slice(6)); } catch (e) { continue; }
+
+                    if (event.type === 'meta') {
+                        routing = event.routing;
+                        if (event.chat_session_id) currentSessionId = event.chat_session_id;
+
+                    } else if (event.type === 'chunk') {
+                        var bubble = getOrCreateStreamBubble();
+                        bubble.textContent += event.text;
+                        var chatBody = document.getElementById('chatBody');
+                        chatBody.scrollTop = chatBody.scrollHeight;
+
+                    } else if (event.type === 'recommend') {
+                        recommendations = event.recommendations;
+                        hideTypingIndicator();
+                        appendBotMsg(event.message || '관련된 카드들을 추천해드릴게요!');
+                        appendChatRecoMsg(event.recommendations, {});
+
+                    } else if (event.type === 'done') {
+                        if (event.chat_session_id) currentSessionId = event.chat_session_id;
+                        setSendDisabled(false);
+                        if (wasNewChat) fetchHistoryList();
+
+                    } else if (event.type === 'error') {
+                        hideTypingIndicator();
+                        setSendDisabled(false);
+                        var foulCount = event.foul_count;
+                        if (event.error === 'profanity_detected') {
+                            if (userMsgEl && userMsgEl.parentNode) userMsgEl.parentNode.removeChild(userMsgEl);
+                            showProfanityModal(foulCount);
+                        } else if (event.error === 'biased_query') {
+                            appendBotMsg(event.message || '특정 정당·후보·정책을 지지하거나 비방하는 답변하지 않습니다.');
+                        } else {
+                            appendBotErrorMsg(userMsgEl);
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            hideTypingIndicator();
+            setSendDisabled(false);
+            appendBotErrorMsg(userMsgEl);
+        }
+    })();
 }
 
 // ---- char counter & inline error ----
