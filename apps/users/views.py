@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from typing import Any
+from email.mime.image import MIMEImage
 
 import httpx
 from django.conf import settings
@@ -855,6 +856,41 @@ def _verified_cache_key(email): return f"email_verified:{email}"
 
 # ── 이메일 인증코드 발송 ───────────────────────────────────────────────────────
 
+import base64
+
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from apps.users.email_assets import POLI_EMAIL_IMAGE_BASE64
+
+
+def build_verification_email_html(title: str, code: str) -> str:
+    return render_to_string("emails/verification_code.html", {
+        "title": title,
+        "code": code,
+    })
+
+
+def send_verification_email(*, subject: str, to_email: str, title: str, code: str) -> None:
+    plain_text = f"인증 코드: {code}\n\n유효 시간은 3분입니다."
+    html_body  = build_verification_email_html(title, code)
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=plain_text,
+        from_email="PoliCity <policity.biz@gmail.com>",
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.mixed_subtype = "related"
+
+    image_bytes = base64.b64decode(POLI_EMAIL_IMAGE_BASE64)
+    image = MIMEImage(image_bytes, _subtype="png")
+    image.add_header("Content-ID", "<poli_logo>")
+    image.add_header("Content-Disposition", "inline", filename="poli_logo.png")
+    msg.attach(image)
+
+    msg.send(fail_silently=False)
+
 class SendEmailCodeView(APIView):
     permission_classes = [AllowAny]
 
@@ -881,26 +917,14 @@ class SendEmailCodeView(APIView):
         cache.set(_send_count_cache_key(email), send_count + 1, timeout=86400)
 
         try:
-            send_mail(
+            send_verification_email(
                 subject="[PoliCity] 이메일 인증 코드",
-                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
-                recipient_list=[email],
-                fail_silently=False,
-                html_message=f"""
-                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-                    <h2 style="color: #333;">PoliCity 이메일 인증</h2>
-                    <p>아래 인증 코드를 입력해주세요.</p>
-                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
-                        {code}
-                    </div>
-                    <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
-                </div>
-                """,
+                to_email=email,
+                title="PoliCity 이메일 인증",
+                code=code,
             )
             
         except Exception:
-            import logging
             logging.getLogger(__name__).warning("[DEV] 이메일 인증코드 (%s): %s", email, code)
 
         return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
@@ -1172,26 +1196,13 @@ class SendPasswordFindCodeView(APIView):
         cache.set(count_key, send_count + 1, timeout=86400)
 
         try:
-            send_mail(
+            send_verification_email(
                 subject="[PoliCity] 비밀번호 재설정 인증 코드",
-                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
-                recipient_list=[email],
-                fail_silently=False,
-                html_message=f"""
-                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-                    <h2 style="color: #333;">PoliCity 비밀번호 재설정</h2>
-                    <p>아래 인증 코드를 입력해주세요.</p>
-                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
-                    {code}
-                </div>
-                <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
-                <p style="color: #888; font-size: 13px;">본인이 요청하지 않은 경우 이 메일을 무시하세요.</p>
-            </div>
-            """,
-        )
+                to_email=email,
+                title="PoliCity 비밀번호 재설정",
+                code=code,
+            )
         except Exception:
-            import logging
             logging.getLogger(__name__).warning("[DEV] 비밀번호 재설정 인증코드 (%s): %s", email, code)
 
         return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
@@ -1264,6 +1275,9 @@ class PasswordResetView(APIView):
         if user is None:
             return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
 
+        # 새 비밀번호가 기존 비밀번호와 동일한 경우 변경을 허용하지 않는다
+        if check_password(new_pw, user.password):
+            return Response({"error": "이전에 사용한 비밀번호와 다른 비밀번호를 입력해주세요."}, status=status.HTTP_400_BAD_REQUEST)
 
         user.password         = make_password(new_pw)
         user.is_temp_password = 0
@@ -1272,4 +1286,136 @@ class PasswordResetView(APIView):
 
         cache.delete(verified_key)
 
+<<<<<<< Updated upstream
         return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
+=======
+        return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
+
+# ── 채팅 히스토리 (card_type 포함) ────────────────────────────────────────────
+
+class ChatHistoryWithTypeView(APIView):
+    """
+    GET /member/chat-history/
+    채팅 세션 목록 + card_type 반환
+    """
+    def get(self, request):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession, ChatMessage, ChatMsgCard
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        def get_card_type(session):
+            msg = ChatMessage.objects.filter(chat_session=session).first()
+            if msg:
+                card_ref = ChatMsgCard.objects.filter(chat_message=msg).select_related('card').first()
+                if card_ref and card_ref.card:
+                    return card_ref.card.type
+            return 'policy'
+
+        sessions = ChatSession.objects.filter(user_id=user_id, is_delete=0).order_by('-updated_at')
+        return Response({
+            'sessions': [
+                {
+                    'chat_session_id': s.chat_session_id,
+                    'session_title':   s.session_title,
+                    'created_at':      s.created_at,
+                    'updated_at':      s.updated_at,
+                    'card_type':       get_card_type(s),
+                }
+                for s in sessions
+            ]
+        }, status=status.HTTP_200_OK)
+
+
+class ChatHistoryDetailWithTypeView(APIView):
+    """
+    GET    /member/chat-history/<chat_session_id>/  → 메시지 목록
+    DELETE /member/chat-history/<chat_session_id>/  → 소프트 삭제
+    """
+    def get(self, request, chat_session_id):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession, ChatMessage, ChatMsgCard
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            session = ChatSession.objects.get(chat_session_id=chat_session_id, user_id=user_id, is_delete=0)
+        except ChatSession.DoesNotExist:
+            return Response({'detail': '세션 없음'}, status=status.HTTP_404_NOT_FOUND)
+
+        messages = ChatMessage.objects.filter(chat_session=session).order_by('created_at')
+        msgs_data = []
+        for msg in messages:
+            cards = ChatMsgCard.objects.filter(chat_message=msg).select_related('card')
+            msgs_data.append({
+                'input':      msg.input,
+                'output':     msg.output,
+                'created_at': msg.created_at,
+                'cards': [
+                    {
+                        'card_id':          c.card.card_id,
+                        'card_title':       c.card.card_title,
+                        'type':             c.card.type,
+                        'chat_msg_card_id': c.chat_msg_card_id,
+                        'is_selected':      c.is_selected,
+                    }
+                    for c in cards if c.card
+                ],
+            })
+        return Response({
+            'chat_session_id': session.chat_session_id,
+            'session_title':   session.session_title,
+            'messages':        msgs_data,
+        }, status=status.HTTP_200_OK)
+
+    def delete(self, request, chat_session_id):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from apps.chatbot.models import ChatSession
+
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        try:
+            payload = AT(token)
+            user_id = payload['user_id']
+        except Exception:
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            session = ChatSession.objects.get(chat_session_id=chat_session_id, user_id=user_id)
+        except ChatSession.DoesNotExist:
+            return Response({'detail': '세션 없음'}, status=status.HTTP_404_NOT_FOUND)
+
+        session.is_delete = 1
+        session.save(update_fields=['is_delete'])
+
+
+# ── 내 성별 조회 ──────────────────────────────────────────────────────────────
+
+class MeView(APIView):
+    """
+    GET /member/me/
+    JWT 토큰으로 현재 로그인 유저의 gender 반환
+    """
+    def get(self, request):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from rest_framework_simplejwt.exceptions import TokenError
+        auth = request.headers.get('Authorization', '')
+        if not auth.startswith('Bearer '):
+            return Response({'detail': '인증 필요'}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            payload = AT(auth.split(' ')[1])
+            user = User.objects.get(user_id=payload['user_id'])
+        except (TokenError, KeyError, User.DoesNotExist):
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({'gender': user.gender})
+        return Response({'detail': '삭제됨'}, status=status.HTTP_200_OK)
+>>>>>>> Stashed changes
