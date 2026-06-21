@@ -46,12 +46,29 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
     if (!res.ok) return;
     const data = await res.json();
     const topic = (data.debate_topic || data.card_title || '').trim();
+    const title = (data.card_title || topic).trim();
     if (!topic) return;
     const els = [
       document.getElementById('topicLabel'),
       document.getElementById('introTopicLabel'),
     ];
     els.forEach(el => { if (el) el.textContent = topic; });
+    // 찬성/반대 말풍선 위 주제
+    const parts = topic.split(/\s+vs\.?\s+/i);
+    const elPro = document.getElementById('stageTopicPro');
+    const elCon = document.getElementById('stageTopicCon');
+    const elVs  = document.querySelector('.stage-topic-vs');
+    if (parts.length === 2) {
+      if (elPro) elPro.textContent = parts[0].trim();
+      if (elCon) { elCon.textContent = parts[1].trim(); elCon.style.display = ''; }
+      if (elVs)  elVs.style.display = '';
+    } else {
+      if (elPro) { elPro.textContent = topic; elPro.style.flex = '1'; }
+      if (elCon) elCon.style.display = 'none';
+      if (elVs)  elVs.style.display = 'none';
+    }
+    const fullText = document.getElementById('fullTopicText');
+    if (fullText) fullText.textContent = topic;
     fitTitleText();
   } catch (_) {}
 })();
@@ -305,10 +322,10 @@ async function startDebate(mode, stance, difficulty) {
   document.getElementById('introStep1').style.display = 'flex';
   document.getElementById('introStep2').style.display = 'none';
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
+  document.getElementById('userBadges').style.display = mode === 'aiuser' ? 'flex' : 'none';
 
   // AI vs User: show stance badge, swap character for user side
   if (mode === 'aiuser') {
-    document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent = stance === 'pro' ? '찬성' : '반대';
     if (stance === 'pro') {
       // user: left(찬성) = meo, AI: right(반대) = 바니
@@ -642,7 +659,7 @@ function _onState(ev) {
       S.stance = stance || 'pro';
     }
 
-    document.getElementById('userBadges').style.display = 'flex';
+    document.getElementById('userBadges').style.display = mode === 'aiuser' ? 'flex' : 'none';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
       // user: left(찬성) = meo, AI: right(반대) = 바니
