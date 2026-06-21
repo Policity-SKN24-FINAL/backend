@@ -345,6 +345,7 @@ class DebateCardInfoView(View):
         })
 
 
+# 0620 수정
 # ── 토론 히스토리 조회 ────────────────────────────────────────────────────────────
 
 class DebateHistoryView(View):
