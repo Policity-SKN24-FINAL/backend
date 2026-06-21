@@ -21,13 +21,10 @@ var quoteBarText = document.getElementById('quoteBarText');
 var quotedText = '';
 
 document.addEventListener('mouseup', function (e) {
-    // Don't trigger when clicking the copy button itself
     if (e.target.closest('#selCopyBtn')) return;
-
     setTimeout(function () {
         var sel = window.getSelection();
         var text = sel ? sel.toString().trim() : '';
-
         if (text.length > 0) {
             var range = sel.getRangeAt(0).getBoundingClientRect();
             selCopyBtn.style.top = (range.top + window.scrollY - selCopyBtn.offsetHeight - 8) + 'px';
@@ -40,14 +37,12 @@ document.addEventListener('mouseup', function (e) {
     }, 10);
 });
 
-// Hide copy button when clicking elsewhere
 document.addEventListener('mousedown', function (e) {
     if (!e.target.closest('#selCopyBtn')) {
         selCopyBtn.classList.remove('visible');
     }
 });
 
-// Copy button clicked → populate quote bar
 selCopyBtn.addEventListener('click', function () {
     quotedText = selCopyBtn._pendingText || '';
     if (!quotedText) return;
@@ -58,7 +53,6 @@ selCopyBtn.addEventListener('click', function () {
     document.getElementById('chatInput').focus();
 });
 
-// Dismiss quote bar
 document.getElementById('quoteBarDismiss').addEventListener('click', function () {
     quotedText = '';
     quoteBarText.textContent = '';
@@ -74,22 +68,11 @@ function startNewChat() {
     CardPanel.close();
     detailCol.classList.add('d-none');
     updateLayout();
-    var body = document.getElementById('chatBody');
-    body.innerHTML = '';
-    var defaultMsg = document.createElement('div');
-    defaultMsg.className = 'msg bot';
-    defaultMsg.id = 'defaultBotMsg';
-    defaultMsg.innerHTML =
-        '<div class="pixframe" style="width:40px;height:40px;">' +
-        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-        '</div>' +
-        '<div class="end">' +
-        '<div class="bubble"></div>' +
-        '<div class="meta" id="defaultBotMsgMeta">' + getTime() + '</div>' +
-        '</div>';
-    body.appendChild(defaultMsg);
+    document.getElementById('chatBody').innerHTML = '';
     currentSessionId = null;
     isNewChat = true;
+    recoCardIds = [];
+    recoMessage = '';
     fetchRecommendations();
 }
 
@@ -123,7 +106,7 @@ function openDeleteModal(item, sessionId) {
 }
 
 
-// ---- history list: load from server, select, delete (delegated) ----
+// ---- history list ----
 var currentSessionId = null;
 
 function formatHistoryDate(isoString) {
@@ -147,7 +130,6 @@ function renderHistoryList(sessions) {
         item.className = 'history-item' + (s.chat_session_id === currentSessionId ? ' active' : '');
         item.setAttribute('data-session-id', s.chat_session_id);
         item.innerHTML =
-            // '<i class="bi bi-chat-left-text history-ic"></i>' +
             '<div class="history-info">' +
             '<div class="history-name"></div>' +
             '<div class="history-date">' + formatHistoryDate(s.updated_at) + '</div>' +
@@ -171,20 +153,7 @@ function fetchHistoryList() {
         .catch(function (err) { console.error('대화 목록을 불러오지 못했어요.', err); });
 }
 
-function renderHistoryCardItems(card) {
-    var item = document.createElement('div');
-    item.className = 'reco-item' + (card.is_selected ? ' selected' : '');
-    item.setAttribute('data-card-id', card.card_id);
-    item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
-    RECO_CARD_STORE[card.card_id] = card;
-    item.innerHTML =
-        '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : card.type) + '</div>' +
-        '<div class="sum-category m-0">' + card.category_name + '</div>' +
-        '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
-    bindRecoItem(item);
-    return item;
-}
-
+// ---- load session messages (Plan C: context-card detection, phase-aware rendering) ----
 function loadSessionMessages(sessionId, user_id) {
     var url = '/api/chatbot/history/' + sessionId + '/';
     if (user_id) url += '?user_id=' + encodeURIComponent(user_id);
@@ -198,7 +167,6 @@ function loadSessionMessages(sessionId, user_id) {
         })
         .then(function (data) {
             currentSessionId = data.chat_session_id;
-            console.log("data.chat_session_id: ", data.chat_session_id);
             isNewChat = false;
             var body = document.getElementById('chatBody');
             body.innerHTML = '';
@@ -206,24 +174,52 @@ function loadSessionMessages(sessionId, user_id) {
             var messages = data.messages || [];
             if (!messages.length) {
                 appendBotMsg('이전 대화 내용을 불러올 수 없어요. 새로운 질문을 입력해 주세요 😊');
+                return;
             }
+
+            // Detect context card: a card that appears with is_selected=1 in 2+ messages.
+            // This identifies cards from the ?card= URL param flow, which persist across
+            // every message in the session and should be shown once at the top.
+            var cardSelCounts = {};
+            var cardDataMap = {};
             messages.forEach(function (msg) {
-                if (msg.input) appendUserMsg(msg.input);
-                if (msg.output) appendBotMsg(msg.output);
-                if (msg.cards && msg.cards.length) {
-                    var card = document.createElement('article');
-                    card.className = 'panel-card reco p-1';
-                    card.id = 'recoCard';
-                    card.innerHTML =
-                        '<div class="reco-in">' +
-                        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
-                        '<div class="reco-items"></div>' +
-                        '</div>';
-                    var wrap = card.querySelector('.reco-items');
-                    msg.cards.forEach(function (c) { wrap.appendChild(renderHistoryCardItems(c)); });
-                    body.appendChild(card);
+                (msg.cards || []).forEach(function (c) {
+                    if (c.is_selected) {
+                        cardSelCounts[c.card_id] = (cardSelCounts[c.card_id] || 0) + 1;
+                    }
+                    if (!cardDataMap[c.card_id]) cardDataMap[c.card_id] = c;
+                });
+            });
+            var contextCardId = null;
+            Object.keys(cardSelCounts).forEach(function (id) {
+                if (cardSelCounts[id] >= 2) contextCardId = parseInt(id);
+            });
+
+            // Render pinned context card once at the top
+            if (contextCardId !== null && cardDataMap[contextCardId]) {
+                appendContextCard(cardDataMap[contextCardId]);
+            }
+
+            // Render each message
+            messages.forEach(function (msg) {
+                var nonCtxCards = (msg.cards || []).filter(function (c) {
+                    return c.card_id !== contextCardId;
+                });
+
+                if (!msg.input && msg.output) {
+                    // System reco message saved when first message was sent (input="")
+                    // Render as a collapsed welcome-style reco message in history
+                    appendHistoryRecoMsg(msg.output, nonCtxCards);
+                } else {
+                    if (msg.input) appendUserMsg(msg.input);
+                    if (msg.output) appendBotMsg(msg.output);
+                    // Non-context cards attached to this message (mid-chat recommendations)
+                    if (nonCtxCards.length) {
+                        appendInlineCardGroup(nonCtxCards);
+                    }
                 }
             });
+
             body.scrollTop = body.scrollHeight;
 
             document.querySelectorAll('#historyList .history-item').forEach(function (x) {
@@ -302,9 +298,10 @@ document.getElementById('historyList').addEventListener('click', function (e) {
         cardIdParam = null;
         document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
         item.classList.add('active');
-        loadSessionMessages(sessionId, getUserId());
         CardPanel.close();
+        detailCol.classList.add('d-none');
         updateLayout();
+        loadSessionMessages(sessionId, getUserId());
     }
 });
 
@@ -347,94 +344,6 @@ var isNewChat = false;
 
 document.getElementById('newChatBtn').addEventListener('click', startNewChat);
 
-// ---- card recommendations ----
-var RECO_ICONS = ['house', 'news', 'bldg', 'job', 'edu'];
-
-function ensureRecoCard() {
-    var card = document.getElementById('recoCard');
-    if (card) return card;
-    var body = document.getElementById('chatBody');
-    card = document.createElement('article');
-    card.className = 'panel-card reco p-1';
-    card.id = 'recoCard';
-    card.innerHTML =
-        '<div class="reco-in">' +
-        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
-        '<div class="reco-items" id="recoItems"></div>' +
-        '</div>';
-    body.appendChild(card);
-    return card;
-}
-
-var RECO_CARD_STORE = {};
-var recoCardIds = [];
-var selectedRecoCardId = null;
-// var recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
-var recoMessage = '';
-
-function renderRecoItems(cards) {
-    console.log("renderRecoItems cards-", cards)
-    ensureRecoCard();
-    recoCardIds = cards.map(function (c) { return c.card_id; });
-    selectedRecoCardId = null;
-    var wrap = document.getElementById('recoItems');
-    wrap.innerHTML = '';
-    cards.forEach(function (card, i) {
-        var item = document.createElement('div');
-        item.className = 'reco-item';
-        item.setAttribute('data-policy', card.card_title);
-        item.setAttribute('data-category', card.category_id || '');
-        item.setAttribute('data-type', card.type || 'policy');
-        item.setAttribute('data-card-id', card.card_id);
-        item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
-        RECO_CARD_STORE[card.card_id] = card;
-        item.innerHTML =
-            // '<div class="num">' + String(i + 1).padStart(2, '0') + '</div>' +
-            '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : card.type) + '</div>' +        // '<div class="pixframe" style="width:50px;height:50px;"><div class="imgslot">' + (RECO_ICONS[i % RECO_ICONS.length]) + '</div></div>' +
-            // '<div class="pixframe" style="width:50px;height:50px;"><div class="sum-category m-0">' + card.category_name + '</div></div>' +
-            '<div class="sum-category m-0">' + card.category_name + '</div>' +
-            '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
-        wrap.appendChild(item);
-        bindRecoItem(item);
-    });
-}
-
-function fetchRecommendations() {
-    showRecoSkeleton();
-    fetch('/api/chatbot/recommendations/', {
-        // fetch('/api/chatbot/chat/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken(),
-            'Authorization': 'Bearer ' + getAuthToken()
-        },
-        // body: JSON.stringify({}),
-    })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-            currentSessionId = null;
-            isNewChat = true;
-            var msgEl = document.querySelector('#defaultBotMsg .bubble');
-            if (data.message) {
-                recoMessage = data.message;
-                if (msgEl) msgEl.textContent = data.message;
-            } else {
-                recoMessage = '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
-                if (msgEl) msgEl.textContent = recoMessage;
-            }
-
-            renderRecoItems(data.cards || []);
-        })
-        .catch(function (err) {
-            console.error('추천 카드를 불러오지 못했어요.', err);
-            var msgEl = document.querySelector('#defaultBotMsg .bubble');
-            if (msgEl) msgEl.textContent = '추천 카드를 불러오지 못했어요. 다시 시도해줘! 😅';
-            var wrap = document.getElementById('recoItems');
-            if (wrap) wrap.innerHTML = '';
-        });
-}
-
 // ---- nav dropdown ----
 document.querySelectorAll('.nav-dropdown').forEach(function (dd) {
     dd.addEventListener('click', function () { dd.classList.toggle('open'); });
@@ -473,18 +382,43 @@ document.querySelectorAll('#tabs .tab').forEach(function (t, i) {
     });
 });
 
-// ---- recommendation -> deliver full card data to the detail panel ----
-function bindRecoItem(r) {
-    r.addEventListener('click', function () {
-        // Mark selected item, clear others
-        document.querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('active'); });
-        r.classList.add('active');
 
-        var cardId = r.getAttribute('data-card-id');
+// ============================================================
+// CARD FUNCTIONS
+// ============================================================
+
+var RECO_CARD_STORE = {};
+var recoCardIds = [];
+var recoMessage = '';
+
+// Build a single .reco-item element from card data
+function buildRecoItemEl(card, isSelected) {
+    var item = document.createElement('div');
+    item.className = 'reco-item' + (isSelected ? ' is-selected' : '');
+    item.setAttribute('data-card-id', card.card_id);
+    item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
+    item.setAttribute('data-policy', card.card_title || '');
+    item.setAttribute('data-category', card.category_id || '');
+    item.setAttribute('data-type', card.type || 'policy');
+    RECO_CARD_STORE[card.card_id] = card;
+    item.innerHTML =
+        '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : (card.type || '')) + '</div>' +
+        '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
+        '<div><div class="rt">' + (card.card_title || '') + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
+    return item;
+}
+
+// Bind click → mark is-selected, PATCH if chatMsgCardId exists, open card panel
+function bindRecoItem(item) {
+    item.addEventListener('click', function () {
+        document.querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('is-selected'); });
+        item.classList.add('is-selected');
+
+        var cardId = item.getAttribute('data-card-id');
         var card = RECO_CARD_STORE[cardId];
         if (!card) return;
 
-        var chatMsgCardId = r.getAttribute('data-chat-msg-card-id');
+        var chatMsgCardId = item.getAttribute('data-chat-msg-card-id');
         if (chatMsgCardId) {
             fetch('/api/chatbot/cards/' + chatMsgCardId + '/select/', {
                 method: 'PATCH',
@@ -493,8 +427,6 @@ function bindRecoItem(r) {
                     'Authorization': 'Bearer ' + getAuthToken()
                 },
             }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
-        } else {
-            selectedRecoCardId = r.getAttribute('data-card-id');
         }
 
         cardIdParam = cardId;
@@ -504,89 +436,205 @@ function bindRecoItem(r) {
     });
 }
 
-if (sessionIdParam) {
-    var defaultBotMsgEl = document.getElementById('defaultBotMsg');
-    if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
-    var recoCardEl = document.getElementById('recoCard');
-    if (recoCardEl) recoCardEl.style.display = 'none';
-    loadSessionMessages(sessionIdParam, getUserId());
-} else if (!cardIdParam) {
-    var metaEl = document.getElementById('defaultBotMsgMeta');
-    if (metaEl) metaEl.textContent = getTime();
-    fetchRecommendations();
-} else {
-    var defaultBotMsgEl = document.getElementById('defaultBotMsg');
-    if (defaultBotMsgEl) defaultBotMsgEl.style.display = 'none';
-    var recoCardEl = document.getElementById('recoCard');
-    if (recoCardEl) recoCardEl.style.display = 'none';
-    isNewChat = true;
-    currentSessionId = null;
+// ---- Welcome phase: bot message containing reco cards ----
+// Creates #welcomeMsg — a full-width bot message with the recommendation panel inside.
+function appendWelcomeMsg(message, cards) {
+    var body = document.getElementById('chatBody');
+    var existing = document.getElementById('welcomeMsg');
+    if (existing) existing.remove();
 
-    appendBotMsg('안녕하세요! 카드에 대해 궁금한 점을 물어보세요 😊');
+    var msg = document.createElement('div');
+    msg.className = 'msg bot welcome-msg-group';
+    msg.id = 'welcomeMsg';
+    msg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+        '</div>' +
+        '<div class="end welcome-end">' +
+        '<div class="name">폴리</div>' +
+        '<div class="bubble"></div>' +
+        '<article class="panel-card reco p-1 reco-cards-panel" id="recoCardsPanel">' +
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-cards-wrap"></div>' +
+        '</div>' +
+        '</article>' +
+        '<div class="meta">' + getTime() + '</div>' +
+        '</div>';
 
-    // fetch card data and render it as a single reco card in the chat
-    fetch('/cards/api/' + cardIdParam + '/', {
-        headers: (function () {
-            var h = { 'Content-Type': 'application/json' };
-            var token = getAuthToken();
-            if (token) h['Authorization'] = 'Bearer ' + token;
-            return h;
-        })()
+    msg.querySelector('.bubble').textContent = message || '';
+
+    var wrap = msg.querySelector('.reco-cards-wrap');
+    recoCardIds = [];
+    cards.forEach(function (card) {
+        var item = buildRecoItemEl(card, false);
+        bindRecoItem(item);
+        wrap.appendChild(item);
+        recoCardIds.push(card.card_id);
+        RECO_CARD_STORE[card.card_id] = card;
+    });
+
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+    return msg;
+}
+
+// Show welcome skeleton while fetchRecommendations is in flight
+function showWelcomeSkeleton() {
+    var body = document.getElementById('chatBody');
+    var existing = document.getElementById('welcomeMsg');
+    if (existing) existing.remove();
+
+    var msg = document.createElement('div');
+    msg.className = 'msg bot welcome-msg-group';
+    msg.id = 'welcomeMsg';
+    msg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+        '</div>' +
+        '<div class="end welcome-end">' +
+        '<div class="name">폴리</div>' +
+        '<div class="bubble-skeleton"><div class="sk sk-line-t"></div><div class="sk sk-line-d"></div></div>' +
+        '<article class="panel-card reco p-1 reco-cards-panel">' +
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-cards-wrap">' +
+        recoSkeletonHTML() + recoSkeletonHTML() + recoSkeletonHTML() +
+        '</div>' +
+        '</div>' +
+        '</article>' +
+        '</div>';
+
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+}
+
+// Phase transition: collapse the welcome reco panel when user sends first message
+function collapseWelcomeCards() {
+    var panel = document.getElementById('recoCardsPanel');
+    if (panel) panel.classList.add('collapsed');
+}
+
+// ---- History rendering helpers ----
+
+// Pinned context card at the top (for sessions started via ?card= param)
+function appendContextCard(card) {
+    var body = document.getElementById('chatBody');
+    RECO_CARD_STORE[card.card_id] = card;
+
+    var wrap = document.createElement('article');
+    wrap.className = 'panel-card reco p-1';
+    wrap.innerHTML =
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>대화 중인 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-cards-wrap"></div>' +
+        '</div>';
+
+    var item = buildRecoItemEl(card, true);
+    bindRecoItem(item);
+    wrap.querySelector('.reco-cards-wrap').appendChild(item);
+    body.appendChild(wrap);
+}
+
+// History: reco message (input="") shown collapsed — matches live welcome phase after collapse
+function appendHistoryRecoMsg(text, cards) {
+    if (!cards || !cards.length) return;
+    var body = document.getElementById('chatBody');
+
+    var msg = document.createElement('div');
+    msg.className = 'msg bot welcome-msg-group';
+    msg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+        '</div>' +
+        '<div class="end welcome-end">' +
+        '<div class="name">폴리</div>' +
+        '<div class="bubble"></div>' +
+        '<article class="panel-card reco p-1 reco-cards-panel collapsed">' +
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-cards-wrap"></div>' +
+        '</div>' +
+        '</article>' +
+        '</div>';
+
+    msg.querySelector('.bubble').textContent = text || '';
+    var wrap = msg.querySelector('.reco-cards-wrap');
+    cards.forEach(function (card) {
+        RECO_CARD_STORE[card.card_id] = card;
+        var item = buildRecoItemEl(card, !!card.is_selected);
+        item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
+        bindRecoItem(item);
+        wrap.appendChild(item);
+    });
+
+    body.appendChild(msg);
+}
+
+// History / live mid-chat: inline card group after a bot message (expanded)
+function appendInlineCardGroup(cards) {
+    if (!cards || !cards.length) return;
+    var body = document.getElementById('chatBody');
+
+    var msg = document.createElement('div');
+    msg.className = 'msg bot welcome-msg-group';
+    msg.innerHTML =
+        '<div class="pixframe" style="width:40px;height:40px;">' +
+        '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+        '</div>' +
+        '<div class="end welcome-end">' +
+        '<div class="name">폴리</div>' +
+        '<article class="panel-card reco p-1 reco-cards-panel">' +
+        '<div class="reco-in">' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-cards-wrap"></div>' +
+        '</div>' +
+        '</article>' +
+        '<div class="meta">' + getTime() + '</div>' +
+        '</div>';
+
+    var wrap = msg.querySelector('.reco-cards-wrap');
+    cards.forEach(function (card) {
+        RECO_CARD_STORE[card.card_id] = card;
+        var item = buildRecoItemEl(card, !!card.is_selected);
+        item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
+        bindRecoItem(item);
+        wrap.appendChild(item);
+    });
+
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+}
+
+// ---- Fetch personalized recommendations (welcome phase) ----
+function fetchRecommendations() {
+    showWelcomeSkeleton();
+    fetch('/api/chatbot/recommendations/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+            'Authorization': 'Bearer ' + getAuthToken()
+        },
     })
-        .then(function (res) {
-            if (!res.ok) throw new Error('card_not_found');
-            return res.json();
-        })
-        .then(function (card) {
-            RECO_CARD_STORE[card.card_id] = card;
-
-            var item = document.createElement('div');
-            item.className = 'reco-item active';
-            item.setAttribute('data-card-id', card.card_id);
-            item.setAttribute('data-chat-msg-card-id', '');
-            item.setAttribute('data-policy', card.card_title);
-            item.setAttribute('data-category', card.category_id || '');
-            item.setAttribute('data-type', card.type || 'policy');
-            item.innerHTML =
-                '<div class="num">' + (card.type === 'news' ? '뉴스' : '정책') + '</div>' +
-                '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
-                '<div><div class="rt">' + card.card_title + '</div>' +
-                '<div class="rd">' + (card.intro || '') + '</div></div>';
-            bindRecoItem(item);
-
-            var wrap = document.createElement('article');
-            wrap.className = 'panel-card reco p-1';
-            wrap.innerHTML =
-                '<div class="reco-in">' +
-                '<div class="reco-title"><span class="spark">✦</span>대화 중인 카드<span class="spark">✦</span></div>' +
-                '<div class="reco-items"></div>' +
-                '</div>';
-            wrap.querySelector('.reco-items').appendChild(item);
-            document.getElementById('chatBody').appendChild(wrap);
-            document.getElementById('chatBody').scrollTop = document.getElementById('chatBody').scrollHeight;
-
-            CardPanel.open(cardIdParam, getAuthToken());
-            detailCol.classList.remove('d-none');
-            updateLayout();
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            currentSessionId = null;
+            isNewChat = true;
+            recoMessage = data.message || '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
+            appendWelcomeMsg(recoMessage, data.cards || []);
         })
         .catch(function (err) {
-            console.error('카드 정보를 불러오지 못했어요.', err);
-            showNotFoundModal(
-                '카드를 찾을 수 없어요',
-                '요청하신 카드가 존재하지 않거나\n더 이상 제공되지 않는 카드예요.\n\n새로운 대화를 시작해 주세요!'
-            );
+            console.error('추천 카드를 불러오지 못했어요.', err);
+            var existing = document.getElementById('welcomeMsg');
+            if (existing) existing.remove();
+            appendBotMsg('추천 카드를 불러오지 못했어요. 다시 시도해줘! 😅');
         });
 }
 
-// ---- close detail ----
-document.getElementById('detailClose').addEventListener('click', function () {
-    cardIdParam = null;
-    detailCol.classList.add('d-none');
-    updateLayout();
-});
-
-
-function fetchAndRenderChatRecoCards(cardIds) {
+// Mid-chat recommend routing: fetch full card data and render as an inline card group.
+// chatMsgCardMap: { "card_id": chat_msg_card_id } returned by backend so selections can be PATCHed.
+function appendChatRecoMsg(cardIds, chatMsgCardMap) {
     var token = getAuthToken();
     Promise.all(cardIds.map(function (id) {
         return fetch('/cards/api/' + id + '/', {
@@ -597,38 +645,31 @@ function fetchAndRenderChatRecoCards(cardIds) {
             })()
         }).then(function (res) { return res.json(); });
     })).then(function (cards) {
-        var body = document.getElementById('chatBody');
-        var wrap = document.createElement('article');
-        wrap.className = 'panel-card reco p-1';
-        wrap.innerHTML =
-            '<div class="reco-in">' +
-            '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
-            '<div class="reco-items"></div>' +
-            '</div>';
-        var itemsWrap = wrap.querySelector('.reco-items');
-        cards.forEach(function (card) {
-            if (!card || !card.card_id) return;
-            RECO_CARD_STORE[card.card_id] = card;
-            var item = document.createElement('div');
-            item.className = 'reco-item';
-            item.setAttribute('data-card-id', card.card_id);
-            item.setAttribute('data-chat-msg-card-id', '');
-            item.setAttribute('data-policy', card.card_title);
-            item.setAttribute('data-category', card.category_id || '');
-            item.setAttribute('data-type', card.type || 'policy');
-            item.innerHTML =
-                '<div class="num">' + (card.type === 'news' ? '뉴스' : '정책') + '</div>' +
-                '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
-                '<div><div class="rt">' + card.card_title + '</div><div class="rd">' + (card.intro || '') + '</div></div>';
-            bindRecoItem(item);
-            itemsWrap.appendChild(item);
-        });
-        body.appendChild(wrap);
-        body.scrollTop = body.scrollHeight;
+        var enriched = cards
+            .filter(function (c) { return c && c.card_id; })
+            .map(function (c) {
+                return Object.assign({}, c, {
+                    chat_msg_card_id: (chatMsgCardMap && chatMsgCardMap[String(c.card_id)]) || '',
+                    is_selected: false,
+                });
+            });
+        appendInlineCardGroup(enriched);
     }).catch(function (err) { console.error('추천 카드를 불러오지 못했어요.', err); });
 }
 
-// ---- chat send ----
+
+// ---- detail close ----
+document.getElementById('detailClose').addEventListener('click', function () {
+    cardIdParam = null;
+    detailCol.classList.add('d-none');
+    updateLayout();
+});
+
+
+// ============================================================
+// CHAT MESSAGES
+// ============================================================
+
 function getTime() {
     var now = new Date();
     var hh = now.getHours(); var mm = String(now.getMinutes()).padStart(2, '0');
@@ -739,20 +780,6 @@ function recoSkeletonHTML() {
         '</div>';
 }
 
-function showRecoSkeleton() {
-    ensureRecoCard();
-    var wrap = document.getElementById('recoItems');
-    if (wrap) {
-        wrap.innerHTML = recoSkeletonHTML() + recoSkeletonHTML() + recoSkeletonHTML();
-    }
-    var bubble = document.querySelector('#defaultBotMsg .bubble');
-    if (bubble) {
-        bubble.innerHTML = '<div class="typing-bubble" style="background:transparent;border:none;padding:4px 0;">' +
-            '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>' +
-            '</div>';
-    }
-}
-
 // ---- not-found modal ----
 function showNotFoundModal(title, msg) {
     showGenericModal({
@@ -773,6 +800,7 @@ function getCsrfToken() {
     return '';
 }
 
+// ---- send message ----
 function sendMsg() {
     var input = document.getElementById('chatInput');
     var text = input.value.trim();
@@ -802,8 +830,10 @@ function sendMsg() {
     var wasNewChat = isNewChat;
     isNewChat = false;
 
+    // Phase transition: collapse welcome cards on first send
+    if (wasNewChat) collapseWelcomeCards();
+
     var currentQuote = quotedText;
-    // Clear quote bar
     if (currentQuote) {
         quotedText = '';
         quoteBarText.textContent = '';
@@ -820,12 +850,14 @@ function sendMsg() {
 
     var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
     if (cardIdParam) chatPayload.card_id = cardIdParam;
+
     if (wasNewChat && recoCardIds.length) {
         chatPayload.reco_card_ids = recoCardIds;
         chatPayload.reco_message = recoMessage;
-        if (selectedRecoCardId) chatPayload.selected_reco_card_id = selectedRecoCardId;
+        // Read selected reco card from DOM (user may have clicked one before sending)
+        var selectedItem = document.querySelector('#welcomeMsg .reco-item.is-selected');
+        if (selectedItem) chatPayload.selected_reco_card_id = selectedItem.getAttribute('data-card-id');
         recoCardIds = [];
-        selectedRecoCardId = null;
     }
 
     fetch('/api/chatbot/chat/', {
@@ -845,7 +877,6 @@ function sendMsg() {
             hideTypingIndicator();
             setSendDisabled(false);
             currentSessionId = data.chat_session_id || currentSessionId;
-            console.log("api chatbot chat :" + JSON.stringify(data))    //todo: delete
 
             var foulCount = data.foul_count;
             var isProfanity = data.error === 'profanity_detected'
@@ -858,7 +889,7 @@ function sendMsg() {
                 showProfanityModal(foulCount);
             } else if (data.routing === 'recommend' && data.recommendations && data.recommendations.length) {
                 appendBotMsg(data.message || '관련된 카드들을 추천해드릴게요!');
-                fetchAndRenderChatRecoCards(data.recommendations);
+                appendChatRecoMsg(data.recommendations, data.chat_msg_card_map || {});
             } else {
                 var reply = data.answer || data.message || data.detail || JSON.stringify(data);
                 appendBotMsg(reply);
@@ -904,3 +935,69 @@ document.getElementById('chatInput').addEventListener('keydown', function (e) {
     }
 });
 
+
+// ============================================================
+// INIT — determine entry mode and render accordingly
+// ============================================================
+
+if (sessionIdParam) {
+    // ?session= param: load an existing session directly (e.g. from notification link)
+    loadSessionMessages(sessionIdParam, getUserId());
+
+} else if (cardIdParam) {
+    // ?card= param: user arrived from a card page wanting to chat about a specific card.
+    // Skip welcome phase. Show the card selected at the top, open the detail panel.
+    isNewChat = true;
+    currentSessionId = null;
+
+    appendBotMsg('안녕하세요! 카드에 대해 궁금한 점을 물어보세요 😊');
+
+    fetch('/cards/api/' + cardIdParam + '/', {
+        headers: (function () {
+            var h = { 'Content-Type': 'application/json' };
+            var token = getAuthToken();
+            if (token) h['Authorization'] = 'Bearer ' + token;
+            return h;
+        })()
+    })
+        .then(function (res) {
+            if (!res.ok) throw new Error('card_not_found');
+            return res.json();
+        })
+        .then(function (card) {
+            RECO_CARD_STORE[card.card_id] = card;
+
+            // Render as a pinned context card (selected, no collapse ever)
+            var wrap = document.createElement('article');
+            wrap.className = 'panel-card reco p-1';
+            wrap.innerHTML =
+                '<div class="reco-in">' +
+                '<div class="reco-title"><span class="spark">✦</span>대화 중인 카드<span class="spark">✦</span></div>' +
+                '<div class="reco-cards-wrap"></div>' +
+                '</div>';
+
+            var item = buildRecoItemEl(card, true);
+            item.setAttribute('data-chat-msg-card-id', '');
+            bindRecoItem(item);
+            wrap.querySelector('.reco-cards-wrap').appendChild(item);
+
+            var body = document.getElementById('chatBody');
+            body.appendChild(wrap);
+            body.scrollTop = body.scrollHeight;
+
+            CardPanel.open(cardIdParam, getAuthToken());
+            detailCol.classList.remove('d-none');
+            updateLayout();
+        })
+        .catch(function (err) {
+            console.error('카드 정보를 불러오지 못했어요.', err);
+            showNotFoundModal(
+                '카드를 찾을 수 없어요',
+                '요청하신 카드가 존재하지 않거나\n더 이상 제공되지 않는 카드예요.\n\n새로운 대화를 시작해 주세요!'
+            );
+        });
+
+} else {
+    // Fresh new chat: welcome phase — fetch personalized recommendations
+    fetchRecommendations();
+}

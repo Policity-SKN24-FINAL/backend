@@ -401,7 +401,7 @@ class RecommendationsView(APIView):
                     "user_id":           user.pk,
                     "user_profile_text": user_profile_text,
                     "seen_card_ids":     seen_card_ids,
-                    "top_k":             5,
+                    "top_k":             3,
                 },
             )
         except httpx.HTTPStatusError as exc:
@@ -773,10 +773,16 @@ class ChatView(APIView):
             "foul_count":      user.foul_count,
         }
 
-        if routing in ("daily_life", "card_inquiry", "recommend"):
+        if routing in ("daily_life", "card_inquiry", "recommend", "recommend_reason"):
             response_body["answer"] = answer
 
         if routing == "recommend" and recommendations:
             response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
+            # Return chat_msg_card_id for each card so the frontend can PATCH selections
+            chat_msg_card_map = {
+                str(link["card_id"]): link["chat_msg_card_id"]
+                for link in ChatMsgCard.objects.filter(chat_message=msg).values("chat_msg_card_id", "card_id")
+            }
+            response_body["chat_msg_card_map"] = chat_msg_card_map
 
         return Response(response_body, status=status.HTTP_200_OK)
