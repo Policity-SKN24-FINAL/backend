@@ -298,6 +298,8 @@ document.getElementById('historyList').addEventListener('click', function (e) {
     }
     if (item) {
         var sessionId = item.getAttribute('data-session-id');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        cardIdParam = null;
         document.querySelectorAll('#historyList .history-item').forEach(function (x) { x.classList.remove('active'); });
         item.classList.add('active');
         loadSessionMessages(sessionId, getUserId());
@@ -495,6 +497,7 @@ function bindRecoItem(r) {
             selectedRecoCardId = r.getAttribute('data-card-id');
         }
 
+        cardIdParam = cardId;
         CardPanel.open(cardId, getAuthToken());
         detailCol.classList.remove('d-none');
         updateLayout();
@@ -577,6 +580,7 @@ if (sessionIdParam) {
 
 // ---- close detail ----
 document.getElementById('detailClose').addEventListener('click', function () {
+    cardIdParam = null;
     detailCol.classList.add('d-none');
     updateLayout();
 });
