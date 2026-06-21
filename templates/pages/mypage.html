@@ -298,13 +298,48 @@ input[type="password"]::-ms-clear { display: none; }
   document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
 
   // region cascading selects (전국 시/도 → 시/군/구)
-  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect', { sido: '서울특별시', sigungu: '강남구' });
+  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect');
 
   // regions 전체 목록 캐시
-  fetch('/member/regions/')
+  fetch('/member/regions/', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') } })
     .then(function(r) { return r.json(); })
     .then(function(data) { window._allRegions = Array.isArray(data) ? data : []; })
     .catch(function() { window._allRegions = []; });
+
+  // 지역 변경 시 자동 저장
+  // _allRegions에서 못 찾으면 POST로 get_or_create 후 저장
+  function autoSaveRegion() {
+    var sido    = document.getElementById('sidoSelect').value;
+    var sigungu = document.getElementById('sigunguSelect').value;
+    if (!sido || !sigungu) return;
+
+    function patchRegion(regionId) {
+      fetch('/member/' + USER_ID + '/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ACCESS_TOKEN },
+        body: JSON.stringify({ region: regionId })
+      }).catch(function(e) { console.error('지역 저장 실패', e); });
+    }
+
+    var reg = (window._allRegions || []).find(function(r) { return r.sido === sido && r.sigungu === sigungu; });
+    if (reg) {
+      patchRegion(reg.region_id);
+    } else {
+      // DB에 없는 지역이면 생성 후 저장
+      fetch('/member/regions/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ACCESS_TOKEN },
+        body: JSON.stringify({ sido: sido, sigungu: sigungu })
+      }).then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.region_id) {
+            if (window._allRegions) window._allRegions.push(data);
+            patchRegion(data.region_id);
+          }
+        }).catch(function(e) { console.error('지역 생성 실패', e); });
+    }
+  }
+  document.getElementById('sigunguSelect').addEventListener('change', autoSaveRegion);
 
   // inline nickname edit on the profile name (click name or pencil)
   (function () {
@@ -798,7 +833,7 @@ input[type="password"]::-ms-clear { display: none; }
       }
       // 주소
       if (u.region) {
-        fetch('/member/regions/' + u.region + '/')
+        fetch('/member/regions/' + u.region + '/', { headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN } })
         .then(function(r) { return r.json(); })
         .then(function(reg) {
           if (reg && window.updateRegionSelectors) {

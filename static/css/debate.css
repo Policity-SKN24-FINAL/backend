@@ -42,6 +42,16 @@
   border: 1px solid #d6e6da;
 }
 
+/* ── 배경 위 반투명 오버레이 (배경 이미지는 건드리지 않음) ── */
+.debate-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.25);  
+  pointer-events: none;
+}
+
 /* ── Background image ────────────────────────────── */
 .stage-bg {
   position: absolute;
@@ -268,7 +278,7 @@
 .stage-char-left    { left: 2.5%;  width: 19%; }   /* me_o (canvas fill 99.9%w / 82.7%h) */
 .stage-char-chani   { left: 2.5%;  width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
 .stage-char-right   { right: 2.5%; }               /* bani: 23% 기본값 */
-.stage-char-right-mex { right: 2.5%; width: 22%; } /* me_x (fill 84.0%w → me_o 발 위치 맞춤) */
+.stage-char-right-mex { right: 2.5%; width: 24%; top: 46%; }
 
 .stage-char-final {
   position: absolute;
@@ -280,7 +290,7 @@
 .stage-char-left-final      { left: 2.5%;  width: 19%; }  /* me_o final */
 .stage-char-chani-final     { left: 2.5%;  width: 25%; }  /* chani final */
 .stage-char-right-final     { right: 2.5%; }               /* bani final: 23% 기본값 */
-.stage-char-right-mex-final { right: 2.5%; width: 22%; }  /* me_x final */
+.stage-char-right-mex-final { right: 2.5%; width: 24%; top: 46%; }
 
 /* ── Poli Summary Card (mid-debate) ──────────────── */
 .stage-summary-card {
@@ -494,7 +504,7 @@
   position: absolute;
   inset: 0;
   z-index: 200;
-  background: rgba(28, 48, 40, .5);
+  background: rgba(28, 48, 40, .20);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
