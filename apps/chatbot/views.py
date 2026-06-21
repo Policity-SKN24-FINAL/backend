@@ -513,7 +513,9 @@ class ChatView(APIView):
         )
 
 
-        # ── 2. Load or create ChatSession ────────────────────────────────────
+        # ── 2. Load existing ChatSession (new sessions are created only after
+        #       a successful LLM response, to avoid ghost sessions on blocks).
+        session = None
         if session_id:
             try:
                 session = ChatSession.objects.get(
@@ -524,48 +526,44 @@ class ChatView(APIView):
                     {"detail": "Chat session not found."},
                     status=status.HTTP_404_NOT_FOUND,
                 )
-        else:
-            session = ChatSession.objects.create(
-                user=user,
-                session_title=user_query[:50],
-            )
 
-        # Rename auto-generated recommendation titles once the user actually
-        # speaks — the first real message is a much more useful label than
-        # the generic "추천 카드 (...)" title set by RecommendationsView.
-        has_real_message = ChatMessage.objects.filter(
-            chat_session=session
-        ).exclude(input="").exists()
-        if not has_real_message and session.session_title != user_query[:50]:
-            session.session_title = user_query[:50]
-            session.save(update_fields=["session_title"])
-
-        # ── 3. Load chat history from ChatMessages ───────────────────────────
-        recent_msgs = (
-            ChatMessage.objects.filter(chat_session=session, is_memory=0)
-            .order_by("-created_at")[:20]
-        )
-        if len(recent_msgs) >= 20:
-            request_summary = True  # request LLM to summarize
-            recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]   # ids to be part of response data to set is_memory=1
-        else:
-            request_summary = False
-            recent_msg_ids = None
-
+        # ── 3. Load chat history and summary (existing sessions only) ─────────
         chat_history: list[dict] = []
-        for msg in reversed(recent_msgs):           # oldest → newest
-            if msg.input:
-                chat_history.append({"role": "user",      "content": msg.input})
-            if msg.output:
-                chat_history.append({"role": "assistant", "content": msg.output})
+        chat_summary: str = ""
+        request_summary: bool = False
+        recent_msg_ids = None
+        latest_summary_obj = None
 
-        # ── 3. Load latest ChatSummary ────────────────────────────────────────
-        latest_summary_obj = (
-            ChatSummary.objects.filter(chat_session=session)
-            .order_by("-created_at")
-            .first()
-        )
-        chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
+        if session:
+            # Rename auto-generated recommendation titles once the user actually
+            # speaks — the first real message is a much more useful label than
+            # the generic "추천 카드 (...)" title set by RecommendationsView.
+            has_real_message = ChatMessage.objects.filter(
+                chat_session=session
+            ).exclude(input="").exists()
+            if not has_real_message and session.session_title != user_query[:50]:
+                session.session_title = user_query[:50]
+                session.save(update_fields=["session_title"])
+
+            recent_msgs = (
+                ChatMessage.objects.filter(chat_session=session, is_memory=0)
+                .order_by("-created_at")[:20]
+            )
+            if len(recent_msgs) >= 20:
+                request_summary = True
+                recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]
+            for msg in reversed(recent_msgs):
+                if msg.input:
+                    chat_history.append({"role": "user",      "content": msg.input})
+                if msg.output:
+                    chat_history.append({"role": "assistant", "content": msg.output})
+
+            latest_summary_obj = (
+                ChatSummary.objects.filter(chat_session=session)
+                .order_by("-created_at")
+                .first()
+            )
+            chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
         #todo: daily_life_conversation_count- read from localstorage?? or llm just determines from last 3 messages if 0 then return casual if 3 then return recommendation
 
@@ -574,7 +572,7 @@ class ChatView(APIView):
             "user_id":                        str(user.pk),
             "user_query":                     user_query,
             "card_id":                        card_id,
-            "chat_session_id":                str(session.chat_session_id),
+            "chat_session_id":                str(session.chat_session_id) if session else "",
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
             "foul_count":                     user.foul_count,
@@ -604,7 +602,7 @@ class ChatView(APIView):
                         foul_count=models.F("foul_count") + 1
                     )
                     user.refresh_from_db(fields=["foul_count"])
-                if session.session_title == user_query[:50]:
+                if session and session.session_title == user_query[:50]:
                     session.session_title = "제목 없음"
                     session.save(update_fields=["session_title"])
                 if error_type == "profanity_detected":
@@ -647,7 +645,7 @@ class ChatView(APIView):
                     foul_count=models.F("foul_count") + 1
                 )
                 user.refresh_from_db(fields=["foul_count"])
-            if session.session_title == user_query[:50]:
+            if session and session.session_title == user_query[:50]:
                 session.session_title = "제목 없음"
                 session.save(update_fields=["session_title"])
             return Response(
@@ -669,6 +667,13 @@ class ChatView(APIView):
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
+
+            # Create the session now that the LLM responded successfully.
+            if session is None:
+                session = ChatSession.objects.create(
+                    user=user,
+                    session_title=user_query[:50],
+                )
 
             # Save the initial recommendation cards as a system-initiated message
             # when a brand-new session is being created for the first time.
