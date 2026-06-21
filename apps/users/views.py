@@ -1380,4 +1380,25 @@ class ChatHistoryDetailWithTypeView(APIView):
 
         session.is_delete = 1
         session.save(update_fields=['is_delete'])
+
+
+# ── 내 성별 조회 ──────────────────────────────────────────────────────────────
+
+class MeView(APIView):
+    """
+    GET /member/me/
+    JWT 토큰으로 현재 로그인 유저의 gender 반환
+    """
+    def get(self, request):
+        from rest_framework_simplejwt.tokens import AccessToken as AT
+        from rest_framework_simplejwt.exceptions import TokenError
+        auth = request.headers.get('Authorization', '')
+        if not auth.startswith('Bearer '):
+            return Response({'detail': '인증 필요'}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            payload = AT(auth.split(' ')[1])
+            user = User.objects.get(user_id=payload['user_id'])
+        except (TokenError, KeyError, User.DoesNotExist):
+            return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({'gender': user.gender})
         return Response({'detail': '삭제됨'}, status=status.HTTP_200_OK)

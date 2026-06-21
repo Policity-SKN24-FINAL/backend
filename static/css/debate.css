@@ -5,6 +5,10 @@
 
 .jua { font-family: 'Pretendard', sans-serif; font-weight: 700; }
 
+/* ── 네비 헤더/드롭다운이 토론 오버레이(z:200) 위에 나오도록 ─── */
+.site-header { z-index: 300 !important; }
+.nav-dropdown .nav-menu { z-index: 1000 !important; }
+
 /* ── 전체 폰트 Pretendard 통일 ───────────────────── */
 .debate-page-wrap, .debate-page-wrap * {
   font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
@@ -38,6 +42,16 @@
   border: 1px solid #d6e6da;
 }
 
+/* ── 배경 위 반투명 오버레이 (배경 이미지는 건드리지 않음) ── */
+.debate-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.25);  
+  pointer-events: none;
+}
+
 /* ── Background image ────────────────────────────── */
 .stage-bg {
   position: absolute;
@@ -61,9 +75,8 @@
   z-index: 6;
   width: 90%;
   font-size: clamp(22px, 3.4vw, 40px);
-  color: #2b3a36;
+  color: #ffffff;
   letter-spacing: .5px;
-  text-shadow: 0 2px 0 #fff;
   white-space: nowrap;
 }
 .stage-title-star {
@@ -71,6 +84,8 @@
   width: 1em; height: 1em;
   background: url('../assets/star.png') center / contain no-repeat;
   vertical-align: middle;
+  color: transparent;
+  text-shadow: none;
 }
 
 /* ── Mode / Round badges ─────────────────────────── */
@@ -263,7 +278,7 @@
 .stage-char-left    { left: 2.5%;  width: 19%; }   /* me_o (canvas fill 99.9%w / 82.7%h) */
 .stage-char-chani   { left: 2.5%;  width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
 .stage-char-right   { right: 2.5%; }               /* bani: 23% 기본값 */
-.stage-char-right-mex { right: 2.5%; width: 22%; } /* me_x (fill 84.0%w → me_o 발 위치 맞춤) */
+.stage-char-right-mex { right: 2.5%; width: 24%; top: 46%; }
 
 .stage-char-final {
   position: absolute;
@@ -275,7 +290,7 @@
 .stage-char-left-final      { left: 2.5%;  width: 19%; }  /* me_o final */
 .stage-char-chani-final     { left: 2.5%;  width: 25%; }  /* chani final */
 .stage-char-right-final     { right: 2.5%; }               /* bani final: 23% 기본값 */
-.stage-char-right-mex-final { right: 2.5%; width: 22%; }  /* me_x final */
+.stage-char-right-mex-final { right: 2.5%; width: 24%; top: 46%; }
 
 /* ── Poli Summary Card (mid-debate) ──────────────── */
 .stage-summary-card {
@@ -489,7 +504,7 @@
   position: absolute;
   inset: 0;
   z-index: 200;
-  background: rgba(28, 48, 40, .5);
+  background: rgba(28, 48, 40, .20);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
