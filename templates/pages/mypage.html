@@ -298,7 +298,10 @@ input[type="password"]::-ms-clear { display: none; }
   document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
 
   // region cascading selects (전국 시/도 → 시/군/구)
-  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect');
+  var _savedSido    = localStorage.getItem('policity_sido');
+  var _savedSigungu = localStorage.getItem('policity_sigungu');
+  if (window.initRegionSelectors) initRegionSelectors('sidoSelect', 'sigunguSelect',
+    (_savedSido ? { sido: _savedSido, sigungu: _savedSigungu } : undefined));
 
   // regions 전체 목록 캐시
   fetch('/member/regions/', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') } })
@@ -416,15 +419,25 @@ input[type="password"]::-ms-clear { display: none; }
   (function () {
     var nav = document.getElementById('mpNav');
     var views = document.querySelectorAll('.mp-view');
+
+    function switchView(v) {
+      nav.querySelectorAll('a').forEach(function (n) { n.classList.toggle('active', n.dataset.view === v); });
+      views.forEach(function (s) { s.classList.toggle('d-none', s.dataset.view !== v); });
+      if (v === 'bookmark') loadBookmarks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // URL path로 초기 탭 결정
+    var pathView = location.pathname.replace(/\/$/, '').split('/').pop();
+    if (['profile', 'bookmark', 'withdraw'].includes(pathView)) switchView(pathView);
+
     nav.addEventListener('click', function (e) {
       var a = e.target.closest('a[data-view]');
       if (!a) return;
       e.preventDefault();
       var v = a.dataset.view;
-      nav.querySelectorAll('a').forEach(function (n) { n.classList.toggle('active', n === a); });
-      views.forEach(function (s) { s.classList.toggle('d-none', s.dataset.view !== v); });
-      if (v === 'bookmark') loadBookmarks();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      history.pushState(null, '', '/mypage/' + v + '/');
+      switchView(v);
     });
   })();
 
@@ -837,6 +850,8 @@ input[type="password"]::-ms-clear { display: none; }
         .then(function(reg) {
           if (reg && window.updateRegionSelectors) {
             updateRegionSelectors('sidoSelect', 'sigunguSelect', reg.sido, reg.sigungu);
+            localStorage.setItem('policity_sido', reg.sido);
+            localStorage.setItem('policity_sigungu', reg.sigungu);
           }
         }).catch(function() {});
       }
