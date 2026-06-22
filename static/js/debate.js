@@ -1260,6 +1260,13 @@ async function submitUserInput() {
   const text = document.getElementById('userInputField').value.trim();
   if (!text) return;
   if (text.length > 500) return;
+
+  // 전체 영어(한글 0개) 차단 — 일부 영어는 허용
+  if (!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text)) {
+    _showUserWarning('한국어를 포함해서 입력해주세요. 한국어 외 언어가 많아질 경우 답변 품질이 떨어질 수 있습니다.');
+    return;
+  }
+
   const inputEl = document.getElementById('userInputField');
   inputEl.value = '';
   inputEl.style.height = 'auto';   // 높이 초기화
@@ -1353,6 +1360,12 @@ async function submitQuestion() {
   }
   if (text.length > 500) {
     if (warn) { warn.textContent = '500자 이내로 입력해주세요.'; warn.style.display = 'block'; }
+    return;
+  }
+
+  // 전체 영어(한글 0개) 차단 — 일부 영어는 허용
+  if (!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text)) {
+    if (warn) { warn.textContent = '한국어를 포함해서 입력해주세요. 한국어 외 언어가 많아질 경우 답변 품질이 떨어질 수 있습니다.'; warn.style.display = 'block'; }
     return;
   }
 
