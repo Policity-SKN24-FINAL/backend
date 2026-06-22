@@ -816,7 +816,10 @@ function sendMsg() {
         : text;
 
     var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
-    if (cardIdParam) chatPayload.card_id = cardIdParam;
+    var activeCardId = (document.getElementById('detailCol') || {}).getAttribute
+        ? document.getElementById('detailCol').getAttribute('data-card-id')
+        : null;
+    if (activeCardId) chatPayload.card_id = activeCardId;
 
     if (wasNewChat && recoCardIds.length) {
         chatPayload.reco_card_ids = recoCardIds;
