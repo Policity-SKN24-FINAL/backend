@@ -41,12 +41,13 @@
     nextBtn.disabled   = true;
     nextBtn.classList.remove("is-active");
     showMsg("", "");
+    stopCodeTimer();
   }
 
   emailInput.addEventListener("input", function () {
     const val = this.value.trim();
     this.classList.toggle("has-value", val.length > 0);
-    sendBtn.disabled = !isValidEmail(val);
+    if (cooldownLeft <= 0) sendBtn.disabled = !isValidEmail(val); // 쿨다운 중엔 버튼 상태 건드리지 않음 (깜빡임 방지)
     resetVerification();
   });
 
@@ -56,7 +57,6 @@
 
     const email = emailInput.value.trim();
     this.disabled = true;
-    this.textContent = "발송 중...";
 
     try {
       const res  = await fetch("/member/password/send-code/", {
@@ -72,6 +72,7 @@
         codeInput.value    = "";
         codeInput.focus();
         startCooldown();
+        startCodeTimer();
       } else {
         showMsg(data.error || "인증번호 발송에 실패했습니다.", "error");
         this.disabled = false;
@@ -101,6 +102,44 @@
         sendBtn.textContent = `재전송 (${cooldownLeft}s)`;
       }
     }, 1000);
+  }
+
+/* ── 3분 유효시간 타이머 (인증번호 입력칸의 placeholder로 표시) ── */
+  let codeTimerInterval = null;
+  let codeTimeLeft = 0;
+  const ORIGINAL_CODE_PLACEHOLDER = "인증번호를 입력해주세요";
+
+  function fmtCodeTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+
+  function refreshCodeTimerVisibility() {
+    if (!codeTimerInterval) return;
+    const clamped = Math.max(codeTimeLeft, 0);
+    codeInput.placeholder = "남은시간 " + fmtCodeTime(clamped);
+  }
+
+  function startCodeTimer() {
+    codeTimeLeft = 180;
+    clearInterval(codeTimerInterval);
+
+    codeTimerInterval = setInterval(function () {
+      codeTimeLeft--;
+      if (codeTimeLeft <= 0) {
+        clearInterval(codeTimerInterval);
+      }
+      refreshCodeTimerVisibility();
+    }, 1000);
+
+    refreshCodeTimerVisibility();
+  }
+
+  function stopCodeTimer() {
+    clearInterval(codeTimerInterval);
+    codeTimerInterval = null;
+    codeInput.placeholder = ORIGINAL_CODE_PLACEHOLDER;
   }
 
   /* ── 인증코드 입력 → 확인 버튼 활성화 ── */
@@ -135,6 +174,7 @@
         showMsg("이메일 인증이 완료되었습니다.", "success");
         // 인증 완료된 이메일 저장 (비밀번호 재설정 페이지에서 사용)
         sessionStorage.setItem("reset_email", email);
+        stopCodeTimer();
         checkBtn.disabled = true;
         checkBtn.classList.remove("is-active");
         codeInput.disabled = true;
@@ -142,6 +182,11 @@
         nextBtn.classList.add("is-active");
       } else {
         showMsg(data.error || "인증번호가 올바르지 않습니다.", "error");
+        // 입력값을 비워서 placeholder(남은시간 타이머)가 다시 보이게 함
+        codeInput.value = "";
+        codeInput.classList.remove("has-value");
+        checkBtn.disabled = true;
+        checkBtn.classList.remove("is-active");
       }
     } catch {
       showMsg("네트워크 오류가 발생했습니다.", "error");

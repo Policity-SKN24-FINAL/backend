@@ -33,6 +33,7 @@ chatbot.html style
     color: var(--text-primary);
     letter-spacing: -.3px;
     padding: 20px 16px 14px;
+    border-bottom: 1px solid var(--border-color);
 }
 
 /* ---- category list ---- */
@@ -299,7 +300,7 @@ chatbot.html style
     align-items: center;
     gap: 12px;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--border-color);
+    /* border-bottom: 1px solid var(--border-color); */
     flex: 0 0 auto;
 }
 
@@ -1443,7 +1444,7 @@ body {
 
 /* 2. 이미지가 사라졌으므로, 제목 위쪽의 불필요한 여백을 줄여서 공간을 더 확보 */
 #detailCol .detail-pad-top {
-    padding-top: 10px !important; 
+    padding-top: 10px !important;
 }
 
 /* 3. 탭 아래쪽 여백도 살짝 줄여서 본문이 바로 보이게 최적화 */

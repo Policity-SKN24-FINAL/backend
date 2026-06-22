@@ -6,6 +6,7 @@ import logging
 import os
 
 import httpx
+from asgiref.sync import sync_to_async
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views import View
@@ -147,20 +148,41 @@ class DebateDetailView(View):
 # ── SSE 스트리밍 relay ────────────────────────────────────────────────────
 
 class DebateStreamView(View):
-    def get(self, request, debate_session_id):
+    # ASGI(UvicornWorker)에서 동기 제너레이터로 스트리밍하면 응답이 한 번에 버퍼링된다.
+    # 비동기 뷰 + httpx.AsyncClient(aiter_lines)로 바꿔 ai_agent가 발언을 보내는 즉시
+    # 브라우저로 흘려보낸다(입장제시부터 바로 표시 → 초기 로딩 체감 단축).
+    async def get(self, request, debate_session_id):
         try:
-            session = DebateSession.objects.get(debate_session_id=debate_session_id)
+            session = await sync_to_async(DebateSession.objects.get)(
+                debate_session_id=debate_session_id
+            )
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
 
-        def event_generator():
+        @sync_to_async
+        def _save_message(participant, save_type, content):
+            DebateMessage.objects.create(
+                debate_session=session,
+                role=PARTICIPANT_TO_ROLE.get(participant, "AI"),
+                content=content,
+                message_type=save_type,
+            )
+
+        @sync_to_async
+        def _save_round(new_round):
+            session.current_round = new_round
+            session.save(update_fields=["current_round"])
+
+        async def event_generator():
             try:
-                with httpx.Client(timeout=300) as client:
-                    with client.stream(
+                # read 타임아웃은 발언 생성 사이 긴 간격(수십 초)을 견디도록 넉넉히
+                timeout = httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0)
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    async with client.stream(
                         "GET",
                         f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}/stream",
                     ) as ai_resp:
-                        for line in ai_resp.iter_lines():
+                        async for line in ai_resp.aiter_lines():
                             if not line:
                                 yield "\n"
                                 continue
@@ -177,20 +199,14 @@ class DebateStreamView(View):
                                         content      = event_data.get("content", "")
                                         if content:
                                             save_type = _ai_agent_msg_type(participant, msg_type_raw)
-                                            DebateMessage.objects.create(
-                                                debate_session=session,
-                                                role=PARTICIPANT_TO_ROLE.get(participant, "AI"),
-                                                content=content,
-                                                message_type=save_type,
-                                            )
+                                            await _save_message(participant, save_type, content)
 
                                     elif event_type == "round_update":
                                         new_round = STAGE_TO_ROUND.get(
                                             event_data.get("stage", ""), session.current_round
                                         )
                                         if new_round != session.current_round:
-                                            session.current_round = new_round
-                                            session.save(update_fields=["current_round"])
+                                            await _save_round(new_round)
 
                                 except json.JSONDecodeError:
                                     pass
