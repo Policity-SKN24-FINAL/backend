@@ -44,11 +44,32 @@
 // 헤더가 2개(비로그인/로그인) 동시에 존재해서 querySelector(단수) 대신 querySelectorAll로 전체 버튼에 이벤트를 걸고,
 // 클릭된 버튼이 속한 헤더의 main-nav만 토글하도록 수정. 외부 클릭 시 닫기 로직도 추가.
   function mobileNav() {
+    var MOBILE_BP = 1300;
+
     document.querySelectorAll('.nav-toggle').forEach(function (btn) {
+      var header = btn.closest('.site-header');
+      var nav = header.querySelector('.main-nav');
+      var navInner = header.querySelector('.nav-inner');
+      var actions = header.querySelector('.header-actions');
+      if (!actions) return;
+
+      var placeholder = document.createComment('header-actions-anchor');
+      actions.parentElement.insertBefore(placeholder, actions);
+
+      function syncActionsPosition() {
+        var isMobile = window.innerWidth <= MOBILE_BP;
+        if (isMobile && actions.parentElement !== nav) {
+          nav.appendChild(actions);
+        } else if (!isMobile && actions.parentElement !== navInner) {
+          placeholder.parentElement.insertBefore(actions, placeholder.nextSibling);
+        }
+      }
+
+      syncActionsPosition();
+      window.addEventListener('resize', syncActionsPosition);
+
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        var header = btn.closest('.site-header');
-        var nav = header.querySelector('.main-nav');
         nav.classList.toggle('open');
       });
     });
@@ -62,17 +83,51 @@
     });
   }
 
+  // 헤더의 실제 렌더링 높이를 CSS 변수로 흘려보내서,
+  // 정보카드 드롭다운이 폰트/로고 크기 등과 무관하게 항상 헤더 밑선에 정확히 붙도록 함
+  function measureHeader(header) {
+    if (getComputedStyle(header).display === 'none') return;
+    var headerBox = header.getBoundingClientRect();
+    header.style.setProperty('--header-h', headerBox.height + 'px');
+
+    header.querySelectorAll('.nav-dropdown').forEach(function (dd) {
+      var ddBox = dd.getBoundingClientRect();
+      dd.style.setProperty('--dropdown-x', (ddBox.left - headerBox.left) + 'px');
+    });
+  }
+
+  function syncHeaderHeight() {
+    var headers = document.querySelectorAll('.site-header');
+    function update() {
+      headers.forEach(measureHeader);
+    }
+    update();
+    window.addEventListener('resize', update);
+    // 폰트 로딩 등으로 높이가 늦게 확정되는 경우 대비
+    window.addEventListener('load', update);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(update);
+    }
+  }
+
+  window.PoliCitySyncHeaderHeight = syncHeaderHeight;
+
   function navDropdown() {
-    var dd = document.querySelector('.nav-dropdown');
-    if (!dd) return;
-    var trigger = dd.querySelector('.nav-link');
-    // toggle on click (so it works on touch / and lets parent link not navigate to '#')
-    trigger.addEventListener('click', function (e) {
-      e.preventDefault();
-      dd.classList.toggle('open');
+    document.querySelectorAll('.nav-dropdown').forEach(function (dd) {
+      var trigger = dd.querySelector('.nav-link');
+      var header = dd.closest('.site-header');
+      // toggle on click (so it works on touch / and lets parent link not navigate to '#')
+      trigger.addEventListener('click', function (e) {
+        e.preventDefault();
+        // 열기 직전에 즉시 재측정 → 레이아웃이 100% 확정된 시점이라 항상 정확함
+        if (header) measureHeader(header);
+        dd.classList.toggle('open');
+      });
     });
     document.addEventListener('click', function (e) {
-      if (!dd.contains(e.target)) dd.classList.remove('open');
+      document.querySelectorAll('.nav-dropdown.open').forEach(function (dd) {
+        if (!dd.contains(e.target)) dd.classList.remove('open');
+      });
     });
   }
 
@@ -80,5 +135,5 @@
     if (document.readyState !== 'loading') fn();
     else document.addEventListener('DOMContentLoaded', fn);
   }
-  ready(function () { buildClouds(); parallax(); mobileNav(); navDropdown(); });
+  ready(function () { buildClouds(); parallax(); mobileNav(); navDropdown(); syncHeaderHeight(); });
 })();
