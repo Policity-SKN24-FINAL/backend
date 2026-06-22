@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from typing import Any
+from email.mime.image import MIMEImage
 
 import httpx
 from django.conf import settings
@@ -50,6 +51,13 @@ logger = logging.getLogger(__name__)
 class RegionListCreateView(generics.ListCreateAPIView):
     queryset         = Region.objects.all()
     serializer_class = RegionSerializer
+
+    def create(self, request, *args, **kwargs):
+        sido    = request.data.get('sido', '')
+        sigungu = request.data.get('sigungu', '')
+        region, _ = Region.objects.get_or_create(sido=sido, sigungu=sigungu)
+        serializer = self.get_serializer(region)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 class RegionDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -855,6 +863,60 @@ def _verified_cache_key(email): return f"email_verified:{email}"
 
 # ── 이메일 인증코드 발송 ───────────────────────────────────────────────────────
 
+from functools import lru_cache
+from io import BytesIO
+
+from django.contrib.staticfiles import finders
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from PIL import Image
+
+EMAIL_LOGO_SIZE = 56  # 이메일 본문에 인라인으로 들어가는 표시 크기(px)
+
+
+@lru_cache(maxsize=1)
+def _get_email_logo_bytes() -> bytes:
+    """
+    static/assets/poli_profile.png(고화질 원본, ~1.5MB)을 이메일 인라인용
+    56px PNG로 리사이즈한 바이트를 반환한다.
+    원본 파일은 서버 실행 중 바뀌지 않으므로 최초 1회만 리사이즈하고 메모리에 캐싱한다.
+    """
+    source_path = finders.find("assets/poli_profile.png")
+    with Image.open(source_path) as img:
+        img = img.convert("RGBA")
+        img.thumbnail((EMAIL_LOGO_SIZE, EMAIL_LOGO_SIZE), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        return buf.getvalue()
+
+
+def build_verification_email_html(title: str, code: str) -> str:
+    return render_to_string("emails/verification_code.html", {
+        "title": title,
+        "code": code,
+    })
+
+
+def send_verification_email(*, subject: str, to_email: str, title: str, code: str) -> None:
+    plain_text = f"인증 코드: {code}\n\n유효 시간은 3분입니다."
+    html_body  = build_verification_email_html(title, code)
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=plain_text,
+        from_email="PoliCity <policity.biz@gmail.com>",
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.mixed_subtype = "related"
+
+    image = MIMEImage(_get_email_logo_bytes(), _subtype="png")
+    image.add_header("Content-ID", "<poli_logo>")
+    image.add_header("Content-Disposition", "inline", filename="poli_logo.png")
+    msg.attach(image)
+
+    msg.send(fail_silently=False)
+
 class SendEmailCodeView(APIView):
     permission_classes = [AllowAny]
 
@@ -881,26 +943,14 @@ class SendEmailCodeView(APIView):
         cache.set(_send_count_cache_key(email), send_count + 1, timeout=86400)
 
         try:
-            send_mail(
+            send_verification_email(
                 subject="[PoliCity] 이메일 인증 코드",
-                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
-                recipient_list=[email],
-                fail_silently=False,
-                html_message=f"""
-                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-                    <h2 style="color: #333;">PoliCity 이메일 인증</h2>
-                    <p>아래 인증 코드를 입력해주세요.</p>
-                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
-                        {code}
-                    </div>
-                    <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
-                </div>
-                """,
+                to_email=email,
+                title="PoliCity 이메일 인증",
+                code=code,
             )
             
         except Exception:
-            import logging
             logging.getLogger(__name__).warning("[DEV] 이메일 인증코드 (%s): %s", email, code)
 
         return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
@@ -1094,7 +1144,7 @@ class LoginView(APIView):
         # 잠금 상태 확인 (foul_count)
         if user.foul_count >= 3:
             return Response(
-                {"error": "혐오·욕설 표현 누적으로 계정이 제한되었습니다.\n고객센터에 문의해주세요.", "locked": True, "locked_reason": "foul"},
+                {"error": "혐오·욕설 표현 누적으로 계정이 제한되었습니다.\npolicity.biz@gmail.com로 문의해주세요.", "locked": True, "locked_reason": "foul"},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -1172,26 +1222,13 @@ class SendPasswordFindCodeView(APIView):
         cache.set(count_key, send_count + 1, timeout=86400)
 
         try:
-            send_mail(
+            send_verification_email(
                 subject="[PoliCity] 비밀번호 재설정 인증 코드",
-                message=f"인증 코드: {code}\n\n유효 시간은 3분입니다.",
-                from_email="PoliCity <policity.biz@gmail.com>", # 스팸메일함 방지 위해
-                recipient_list=[email],
-                fail_silently=False,
-                html_message=f"""
-                <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-                    <h2 style="color: #333;">PoliCity 비밀번호 재설정</h2>
-                    <p>아래 인증 코드를 입력해주세요.</p>
-                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1a73e8; margin: 24px 0;">
-                    {code}
-                </div>
-                <p style="color: #888; font-size: 13px;">유효 시간은 3분입니다.</p>
-                <p style="color: #888; font-size: 13px;">본인이 요청하지 않은 경우 이 메일을 무시하세요.</p>
-            </div>
-            """,
-        )
+                to_email=email,
+                title="PoliCity 비밀번호 재설정",
+                code=code,
+            )
         except Exception:
-            import logging
             logging.getLogger(__name__).warning("[DEV] 비밀번호 재설정 인증코드 (%s): %s", email, code)
 
         return Response({"message": "인증코드가 발송되었습니다."}, status=status.HTTP_200_OK)
@@ -1264,6 +1301,9 @@ class PasswordResetView(APIView):
         if user is None:
             return Response({"error": "등록되지 않은 이메일입니다."}, status=status.HTTP_404_NOT_FOUND)
 
+        # 새 비밀번호가 기존 비밀번호와 동일한 경우 변경을 허용하지 않는다
+        if check_password(new_pw, user.password):
+            return Response({"error": "이전에 사용한 비밀번호와 다른 비밀번호를 입력해주세요."}, status=status.HTTP_400_BAD_REQUEST)
 
         user.password         = make_password(new_pw)
         user.is_temp_password = 0
@@ -1271,7 +1311,6 @@ class PasswordResetView(APIView):
         user.save(update_fields=["password", "is_temp_password", "login_fail_count"])
 
         cache.delete(verified_key)
-
         return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
 
 

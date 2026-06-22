@@ -30,6 +30,7 @@
   let emailVerified   = false;   // 이메일 인증 완료 여부
   let cooldownTimer   = null;    // 재발송 30초 쿨다운 interval
   let cooldownLeft    = 0;
+  let codeTimerInterval = null;  // 인증코드 3분 유효시간 interval
 
   /* ══════════════════════════════════════════════
      에러 메시지 헬퍼
@@ -154,10 +155,10 @@
 
     if (val && !valid) {
       showError(this, "이메일 형식이 맞지 않습니다.");
-      sendBtn.disabled = true;
+      if (cooldownLeft <= 0) sendBtn.disabled = true; // 쿨다운 중엔 버튼 상태 건드리지 않음 (깜빡임 방지)
     } else {
       removeError(this);
-      sendBtn.disabled = !valid;
+      if (cooldownLeft <= 0) sendBtn.disabled = !valid;  // 쿨다운 중엔 버튼 상태 건드리지 않음 (깜빡임 방지)
     }
     updateSubmitBtn();
   });
@@ -174,7 +175,6 @@
     }
 
     sendBtn.disabled = true;
-    sendBtn.textContent = "발송 중...";
 
     try {
       const res = await fetch("/member/email/send-code/", {
@@ -191,6 +191,7 @@
         emailCodeInput.value = "";
         emailCodeInput.focus();
         startCooldown();
+        startCodeTimer();
       } else {
         showError(emailInput, data.error || "인증코드 발송에 실패했습니다.");
         sendBtn.disabled = false;
@@ -222,33 +223,41 @@
     }, 1000);
   }
 
-  /* 3분 유효시간 타이머 */
-  let codeTimerInterval = null;
+/* 3분 유효시간 타이머 (인증코드 입력칸의 placeholder로 표시) */
+  let codeTimeLeft = 0;
+  const ORIGINAL_CODE_PLACEHOLDER = "인증코드를 입력하세요";
+
+  function fmtCodeTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+
+  function refreshCodeTimerVisibility() {
+    if (!codeTimerInterval) return;
+    const clamped = Math.max(codeTimeLeft, 0);
+    emailCodeInput.placeholder = "남은시간 " + fmtCodeTime(clamped);
+  }
+
   function startCodeTimer() {
-    const infoEl = document.getElementById("email-send-info");
-    if (!infoEl) return;
-    let timeLeft = 180;
+    codeTimeLeft = 180;
     clearInterval(codeTimerInterval);
 
-    function fmt(s) {
-      const m = Math.floor(s / 60);
-      const sec = s % 60;
-      return m + ":" + (sec < 10 ? "0" : "") + sec;
-    }
-
-    infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
-    infoEl.style.color = "var(--color-success)";
-
     codeTimerInterval = setInterval(function () {
-      timeLeft--;
-      if (timeLeft <= 0) {
+      codeTimeLeft--;
+      if (codeTimeLeft <= 0) {
         clearInterval(codeTimerInterval);
-        infoEl.textContent = "인증코드가 만료되었습니다. 다시 발송해 주세요.";
-        infoEl.style.color = "#e53935";
-      } else {
-        infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
       }
+      refreshCodeTimerVisibility();
     }, 1000);
+
+    refreshCodeTimerVisibility();
+  }
+
+  function stopCodeTimer() {
+    clearInterval(codeTimerInterval);
+    codeTimerInterval = null;
+    emailCodeInput.placeholder = ORIGINAL_CODE_PLACEHOLDER;
   }
 
   /* ══════════════════════════════════════════════
@@ -270,11 +279,12 @@
     const email = emailInput.value.trim();
     const code  = emailCodeInput.value.trim();
 
+    // stopCodeTimer(); ← 이 줄 삭제
+
     if (!code) {
       showError(emailCodeInput, "인증코드를 입력해 주세요.");
       return;
     }
-
     try {
       const res = await fetch("/member/email/verify-code/", {
         method: "POST",
@@ -284,6 +294,7 @@
       const data = await res.json();
 
       if (res.ok) {
+        stopCodeTimer();  // ← 성공했을 때만 여기로 이동
         emailVerified = true;
         showSuccess(emailCodeInput, "이메일 인증에 성공하였습니다.");
         checkBtn.classList.remove("is-active");
@@ -292,6 +303,9 @@
       } else {
         emailVerified = false;
         showError(emailCodeInput, data.error || "인증번호가 올바르지 않습니다.");
+        emailCodeInput.value = "";
+        checkBtn.classList.remove("is-active");
+        refreshCodeTimerVisibility(); // ← placeholder 타이머 다시 표시
       }
     } catch {
       showError(emailCodeInput, "네트워크 오류가 발생했습니다. 다시 시도해 주세요.");
@@ -498,7 +512,6 @@
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = "처리 중...";
 
     try {
       const res = await fetch("/member/signup/", {

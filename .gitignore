@@ -46,3 +46,8 @@ policity-aiagent.pem
 
 # ── 등등 ──────────────────────────────────────
 .claude
+
+# 토론 테스트
+sim_debate.test.js
+DEBATE_ARCHITECTURE.md
+FOUL_COUNT_GUIDE.md
