@@ -937,7 +937,7 @@ class ChatStreamView(APIView):
                             elif etype == "done":
                                 done_data = event
                                 # DB writes happen here; _persist_chat returns the session
-                                session, reco_chat_msg_card_map = _persist_chat(
+                                session, reco_chat_msg_card_map, mid_reco_card_map = _persist_chat(
                                     user=user,
                                     session=session,
                                     session_id=session_id,
@@ -958,6 +958,8 @@ class ChatStreamView(APIView):
                                 out["chat_session_id"] = session.chat_session_id
                                 if reco_chat_msg_card_map:
                                     out["reco_card_map"] = reco_chat_msg_card_map
+                                if mid_reco_card_map:
+                                    out["chat_msg_card_map"] = mid_reco_card_map
                                 yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
 
                             elif etype == "error":
@@ -1005,11 +1007,13 @@ def _persist_chat(
     reco_message: str,
     selected_reco_card_id: str,
     latest_summary_obj,
-) -> tuple["ChatSession", dict]:
+) -> tuple["ChatSession", dict, dict]:
     """Write ChatSession / ChatMessage / ChatMsgCard / ChatSummary to MySQL.
-    Returns (session, reco_chat_msg_card_map) where reco_chat_msg_card_map is
-    {str(card_id): chat_msg_card_id} for the initial reco message cards."""
+    Returns (session, reco_chat_msg_card_map, mid_reco_card_map) where
+    reco_chat_msg_card_map is {str(card_id): chat_msg_card_id} for the initial
+    welcome reco cards, and mid_reco_card_map is the same for mid-chat recommendations."""
     reco_chat_msg_card_map: dict = {}
+    mid_reco_card_map: dict = {}
     with transaction.atomic():
         if session is None:
             session = ChatSession.objects.create(user=user, session_title=user_query[:50])
@@ -1064,6 +1068,11 @@ def _persist_chat(
                 ChatMsgCard(chat_message=msg, card=card_map[cid], is_selected=0)
                 for cid in card_ids_int if cid in card_map
             ])
+            mid_reco_card_map = {
+                str(link["card_id"]): link["chat_msg_card_id"]
+                for link in ChatMsgCard.objects.filter(chat_message=msg)
+                .values("card_id", "chat_msg_card_id")
+            }
 
         if new_summary:
             ChatSummary.objects.create(chat_session=session, chat_summary=new_summary, is_memory=0)
@@ -1081,4 +1090,4 @@ def _persist_chat(
 
         session.save(update_fields=["updated_at"])
 
-    return session, reco_chat_msg_card_map
+    return session, reco_chat_msg_card_map, mid_reco_card_map

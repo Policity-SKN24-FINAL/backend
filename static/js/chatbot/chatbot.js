@@ -441,7 +441,7 @@ function appendWelcomeMsg(message, cards) {
         '<div class="bubble"></div>' +
         '<article class="panel-card reco p-1 reco-cards-panel" id="recoCardsPanel">' +
         '<div class="reco-in">' +
-        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
         '<div class="reco-cards-wrap"></div>' +
         '</div>' +
         '</article>' +
@@ -483,7 +483,7 @@ function showWelcomeSkeleton() {
         '<div class="bubble-skeleton"><div class="sk sk-line-t"></div><div class="sk sk-line-d"></div></div>' +
         '<article class="panel-card reco p-1 reco-cards-panel">' +
         '<div class="reco-in">' +
-        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
         '<div class="reco-cards-wrap">' +
         recoSkeletonHTML() + recoSkeletonHTML() + recoSkeletonHTML() +
         '</div>' +
@@ -519,7 +519,7 @@ function appendHistoryRecoMsg(text, cards) {
         '<div class="bubble"></div>' +
         '<article class="panel-card reco p-1 reco-cards-panel">' +
         '<div class="reco-in">' +
-        '<div class="reco-title"><span class="spark">✦</span>폴리의 추천 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
         '<div class="reco-cards-wrap"></div>' +
         '</div>' +
         '</article>' +
@@ -857,6 +857,7 @@ function sendMsg() {
         var routing = null;
         var streamBubble = null;   // the bubble element we stream text into
         var recommendations = null;
+        var pendingRecoCardIds = null;  // buffered until done event provides chat_msg_card_map
 
         function getOrCreateStreamBubble() {
             if (streamBubble) return streamBubble;
@@ -903,9 +904,9 @@ function sendMsg() {
 
                     } else if (event.type === 'recommend') {
                         recommendations = event.recommendations;
+                        pendingRecoCardIds = event.recommendations;
                         hideTypingIndicator();
                         appendBotMsg(event.message || '관련된 카드들을 추천해드릴게요!');
-                        appendChatRecoMsg(event.recommendations, event.chat_msg_card_map || {});
 
                     } else if (event.type === 'done') {
                         if (event.chat_session_id) currentSessionId = event.chat_session_id;
@@ -916,6 +917,25 @@ function sendMsg() {
                                 var cmcId = event.reco_card_map[String(cid)];
                                 if (cmcId) el.setAttribute('data-chat-msg-card-id', cmcId);
                             });
+                            // If a card was already selected before chat_msg_card_id existed, PATCH it now
+                            var preSelected = document.querySelector('#welcomeMsg .reco-item.is-selected');
+                            if (preSelected) {
+                                var cmcId = preSelected.getAttribute('data-chat-msg-card-id');
+                                if (cmcId) {
+                                    fetch('/api/chatbot/cards/' + cmcId + '/select/', {
+                                        method: 'PATCH',
+                                        headers: {
+                                            'X-CSRFToken': getCsrfToken(),
+                                            'Authorization': 'Bearer ' + getAuthToken()
+                                        },
+                                    }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
+                                }
+                            }
+                        }
+                        // Render mid-chat reco cards now that chat_msg_card_map is available
+                        if (pendingRecoCardIds) {
+                            appendChatRecoMsg(pendingRecoCardIds, event.chat_msg_card_map || {});
+                            pendingRecoCardIds = null;
                         }
                         setSendDisabled(false);
                         if (wasNewChat) fetchHistoryList();
