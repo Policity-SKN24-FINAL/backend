@@ -273,13 +273,13 @@
   /* ══════════════════════════════════════════════
      인증코드 확인 버튼
   ══════════════════════════════════════════════ */
-    checkBtn.addEventListener("click", async function () {
+  checkBtn.addEventListener("click", async function () {
     if (!this.classList.contains("is-active")) return;
 
     const email = emailInput.value.trim();
     const code  = emailCodeInput.value.trim();
 
-    stopCodeTimer();
+    // stopCodeTimer(); ← 이 줄 삭제
 
     if (!code) {
       showError(emailCodeInput, "인증코드를 입력해 주세요.");
@@ -294,6 +294,7 @@
       const data = await res.json();
 
       if (res.ok) {
+        stopCodeTimer();  // ← 성공했을 때만 여기로 이동
         emailVerified = true;
         showSuccess(emailCodeInput, "이메일 인증에 성공하였습니다.");
         checkBtn.classList.remove("is-active");
@@ -302,9 +303,9 @@
       } else {
         emailVerified = false;
         showError(emailCodeInput, data.error || "인증번호가 올바르지 않습니다.");
-        // 입력값을 비워서 placeholder(남은시간 타이머)가 다시 보이게 함
         emailCodeInput.value = "";
         checkBtn.classList.remove("is-active");
+        refreshCodeTimerVisibility(); // ← placeholder 타이머 다시 표시
       }
     } catch {
       showError(emailCodeInput, "네트워크 오류가 발생했습니다. 다시 시도해 주세요.");

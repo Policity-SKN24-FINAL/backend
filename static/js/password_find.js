@@ -187,6 +187,7 @@
         codeInput.classList.remove("has-value");
         checkBtn.disabled = true;
         checkBtn.classList.remove("is-active");
+        refreshCodeTimerVisibility(); // ← placeholder 타이머 다시 표시
       }
     } catch {
       showMsg("네트워크 오류가 발생했습니다.", "error");
