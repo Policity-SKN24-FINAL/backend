@@ -383,6 +383,8 @@
     userName: '{{ request.user.username }}',
   };
 </script>
+{% include "components/profanity_modal.html" %}
+<script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
 <script src="{% static 'js/debate.js' %}?v=25"></script>
 {% endblock %}
 

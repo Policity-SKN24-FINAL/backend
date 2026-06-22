@@ -169,10 +169,7 @@ class DebateStreamView(View):
         def _bump_foul_count():
             from apps.users.models import User
             User.objects.filter(pk=session.user_id).update(foul_count=models.F("foul_count") + 1)
-            new_count = User.objects.filter(pk=session.user_id).values_list("foul_count", flat=True).first()
-            if new_count is not None and new_count >= 3:
-                User.objects.filter(pk=session.user_id).update(is_blocked=True)
-            return new_count
+            return User.objects.filter(pk=session.user_id).values_list("foul_count", flat=True).first()
 
         @sync_to_async
         def _save_message(participant, save_type, content):
@@ -260,14 +257,9 @@ class DebateInputView(View):
             return JsonResponse(serializer.errors, status=400)
 
         try:
-            session = DebateSession.objects.select_related("user").get(
-                debate_session_id=debate_session_id
-            )
+            DebateSession.objects.get(debate_session_id=debate_session_id)
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
-
-        if session.user.is_blocked:
-            return JsonResponse({"error": "service_blocked"}, status=403)
 
         try:
             with httpx.Client(timeout=30) as client:
@@ -318,14 +310,9 @@ class DebateQuestionView(View):
     def post(self, request, debate_session_id):
         data = _json_body(request)
         try:
-            session = DebateSession.objects.select_related("user").get(
-                debate_session_id=debate_session_id
-            )
+            session = DebateSession.objects.get(debate_session_id=debate_session_id)
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
-
-        if session.user.is_blocked:
-            return JsonResponse({"error": "service_blocked"}, status=403)
 
         try:
             with httpx.Client(timeout=120) as client:
@@ -352,8 +339,6 @@ class DebateQuestionView(View):
                 new_count = _UserModel.objects.filter(pk=session.user_id).values_list(
                     "foul_count", flat=True
                 ).first()
-                if new_count is not None and new_count >= 3:
-                    _UserModel.objects.filter(pk=session.user_id).update(is_blocked=True)
                 return JsonResponse({
                     "error":      "profanity_detected",
                     "foul_count": new_count,
