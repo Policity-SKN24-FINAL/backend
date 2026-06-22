@@ -675,6 +675,7 @@ const TW_CHUNK = 2;   // 한 번에 찍는 글자 수
 // const TW_MS    = 20;  // FOR TEST 테스트용, 찍는 간격(ms)
 const TW_MS    = 100;  // 찍는 간격(ms)
 const _twTimer  = { left: null, right: null };  // 진행 중 타이머 핸들
+const _skipFn   = { left: null, right: null };  // 현재 타이핑 발언을 즉시 완성하는 함수 (빨리감기)
 const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시 스테이지
 
 /* ══════════════════════════════════════════════════════════════
@@ -849,6 +850,9 @@ function _charInfo(side) {
 
 function _clearBubble(side) {
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+  _skipFn[side] = null;
+  const skipBtn = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+  if (skipBtn) skipBtn.style.display = 'none';
   const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   el.innerHTML = '';
   const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
@@ -902,26 +906,7 @@ function _fillBubble(side, text, sources, onDone) {
 
   function tick() {
     if (pIdx >= ps.length) {
-      _twTimer[side] = null;   // 자연 종료 → 타이머 핸들 리셋
-      // 애니메이션 완료 → 출처 버튼 표시
-      if (sources && sources.length) {
-        if (side === 'left')  S.proSources = sources;
-        if (side === 'right') S.conSources = sources;
-        const btn = document.getElementById(btnId);
-        if (btn) btn.style.display = 'flex';
-      }
-      // AI vs USER: AI 측 애니메이션 완료 → 대기 중인 B-type 입력 유도 프롬프트 표시
-      if (S.mode === 'aiuser' && _pendingInputPrompt) {
-        const aiSide = S.stance === 'pro' ? 'right' : 'left';
-        if (side === aiSide) {
-          const bar = document.getElementById('userTurnBar');
-          if (bar && bar.style.display !== 'none') {
-            _showPollyMessage(_pendingInputPrompt.header, _pendingInputPrompt.text);
-          }
-          _pendingInputPrompt = null;
-        }
-      }
-      if (typeof onDone === 'function') onDone();   // 직렬화 큐 재개
+      _finishBubble(side, sources, btnId, onDone);   // 자연 완료
       return;
     }
     const para = ps[pIdx];
@@ -933,7 +918,48 @@ function _fillBubble(side, text, sources, onDone) {
     _twTimer[side] = setTimeout(tick, TW_MS);
   }
 
+  // 빨리감기 버튼 표시 + 스킵 훅 등록
+  const skipBtnEl = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+  if (skipBtnEl) skipBtnEl.style.display = 'flex';
+  _skipFn[side] = () => {
+    if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+    pEls.forEach((p, i) => { p.textContent = ps[i]; });
+    el.scrollTop = el.scrollHeight;
+    pIdx = ps.length;
+    _skipFn[side] = null;
+    _finishBubble(side, sources, btnId, onDone);
+  };
+
   tick();
+}
+
+/* 타이핑 완료 공통 처리 — tick() 자연 완료 / _skipFn 스킵 모두 이 경로
+   onDone이 정확히 1번만 호출되도록 여기에서 일괄 처리 */
+function _finishBubble(side, sources, btnId, onDone) {
+  _twTimer[side] = null;
+  _skipFn[side]  = null;
+  // 스킵 버튼 숨기기
+  const skipBtn = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+  if (skipBtn) skipBtn.style.display = 'none';
+  // 출처 버튼 표시
+  if (sources && sources.length) {
+    if (side === 'left')  S.proSources = sources;
+    if (side === 'right') S.conSources = sources;
+    const btn = document.getElementById(btnId);
+    if (btn) btn.style.display = 'flex';
+  }
+  // AI vs USER: AI 측 완료 → 대기 중인 B-type 입력 유도 프롬프트 표시
+  if (S.mode === 'aiuser' && _pendingInputPrompt) {
+    const aiSide = S.stance === 'pro' ? 'right' : 'left';
+    if (side === aiSide) {
+      const bar = document.getElementById('userTurnBar');
+      if (bar && bar.style.display !== 'none') {
+        _showPollyMessage(_pendingInputPrompt.header, _pendingInputPrompt.text);
+      }
+      _pendingInputPrompt = null;
+    }
+  }
+  if (typeof onDone === 'function') onDone();   // 직렬화 큐 재개
 }
 
 function _loadingBubble(side) {
@@ -1821,6 +1847,11 @@ function _getCsrf() {
 })();
 
 /* ── Expose globals for onclick ────────────────────────────── */
+/* ── 빨리감기 버튼 핸들러 ─────────────────────────────────────── */
+function skipTyping(side) {
+  if (_skipFn[side]) _skipFn[side]();
+}
+
 window.startDebate         = startDebate;
 window.showDifficulty      = showDifficulty;
 window.backToIntroStep1    = backToIntroStep1;
@@ -1836,3 +1867,4 @@ window.openSource          = openSource;
 window.openMemo            = openMemo;
 window.closeMemo           = closeMemo;
 window.restartDebate       = restartDebate;
+window.skipTyping          = skipTyping;
