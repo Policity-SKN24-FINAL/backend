@@ -73,6 +73,7 @@ function startNewChat() {
     isNewChat = true;
     recoCardIds = [];
     recoMessage = '';
+    recoGeneration++;
     fetchRecommendations();
 }
 
@@ -108,6 +109,7 @@ function openDeleteModal(item, sessionId) {
 
 // ---- history list ----
 var currentSessionId = null;
+var recoGeneration = 0; // incremented whenever we navigate away from a new-chat session
 
 function formatHistoryDate(isoString) {
     var d = new Date(isoString);
@@ -168,6 +170,7 @@ function loadSessionMessages(sessionId, user_id) {
         .then(function (data) {
             currentSessionId = data.chat_session_id;
             isNewChat = false;
+            recoGeneration++;
             var body = document.getElementById('chatBody');
             body.innerHTML = '';
 
@@ -576,6 +579,7 @@ function appendInlineCardGroup(cards) {
 // ---- Fetch personalized recommendations (welcome phase) ----
 function fetchRecommendations() {
     showWelcomeSkeleton();
+    var gen = recoGeneration;
     fetch('/api/chatbot/recommendations/', {
         method: 'POST',
         headers: {
@@ -586,12 +590,14 @@ function fetchRecommendations() {
     })
         .then(function (res) { return res.json(); })
         .then(function (data) {
+            if (gen !== recoGeneration) return; // user navigated away; discard stale result
             currentSessionId = null;
             isNewChat = true;
             recoMessage = data.message || '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
             appendWelcomeMsg(recoMessage, data.cards || []);
         })
         .catch(function (err) {
+            if (gen !== recoGeneration) return;
             console.error('추천 카드를 불러오지 못했어요.', err);
             var existing = document.getElementById('welcomeMsg');
             if (existing) existing.remove();
