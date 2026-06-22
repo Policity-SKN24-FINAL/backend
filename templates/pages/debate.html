@@ -6,7 +6,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="{% static 'css/debate.css' %}">
+<link rel="stylesheet" href="{% static 'css/debate.css' %}?v=35">
 {% endblock %}
 
 {% block content %}
@@ -21,26 +21,33 @@
       <!-- Background -->
       <img src="{% static 'assets/images/debate_bg.png' %}" class="stage-bg" alt="">
 
-      <!-- Title -->
-      <div class="stage-title jua" id="stageTitleText">
-        <span class="stage-title-star">✦</span>
-        <span id="topicLabel"></span>
-        <span class="stage-title-star">✦</span>
-      </div>
+      <!-- topicLabel: JS 참조용 숨김 -->
+      <span id="topicLabel" style="display:none;"></span>
+      <span id="topicCardSub" style="display:none;"></span>
+      <span id="topicCardTitle" style="display:none;"></span>
 
-      <!-- Mode + Round badges -->
-      <div class="stage-badges">
-        <div class="stage-mode-badge jua" id="modeBadge">AI vs AI</div>
-        <div class="stage-round-badges">
-          <span class="stage-round-badge" id="stageBadge">입장 제시</span>
-          <span class="stage-round-badge" id="countBadge">—</span>
+      <!-- 주제 + 배지 wrapper -->
+      <div class="stage-topic-wrap">
+        <!-- 찬성/반대 주제 한 줄 -->
+        <div class="stage-topic-row">
+          <div class="stage-topic-pro" id="stageTopicPro"></div>
+          <div class="stage-topic-vs">vs.</div>
+          <div class="stage-topic-con" id="stageTopicCon"></div>
         </div>
-      </div>
-
-      <!-- User stance badges (AI vs User only) -->
-      <div class="stage-user-badges" id="userBadges" style="display:none;">
-        <span class="stage-user-badge">👍 내 입장: <span id="stanceBadge">찬성</span></span>
-        <span class="stage-user-badge">⭐ 난이도: <span id="diffBadge">이지</span></span>
+        <!-- 배지 모음 (자동으로 아래 붙음) -->
+        <div class="stage-topic-meta">
+          <div class="stage-topic-meta-row1">
+            <div class="stage-mode-badge jua" id="modeBadge" style="display:none;">AI vs AI</div>
+            <div class="stage-user-badges" id="userBadges">
+              <span class="stage-user-badge">👍 내 입장: <span id="stanceBadge">찬성</span></span>
+              <span class="stage-user-badge">⭐ 난이도: <span id="diffBadge">easy</span></span>
+            </div>
+          </div>
+          <div class="stage-topic-meta-row2">
+            <span class="stage-round-badge" id="stageBadge">입장 제시</span>
+            <span class="stage-round-badge" id="countBadge">—</span>
+          </div>
+        </div>
       </div>
 
       <!-- City Hall -->
@@ -61,6 +68,11 @@
 
       <!-- ======== DEBATE VIEW ======== -->
       <div id="debateView">
+
+        <!-- 찬성/반대 레이블 + VS -->
+        <div class="stage-side-label stage-side-label--left">찬성측</div>
+        <div class="stage-side-label stage-side-label--right">반대측</div>
+        <div class="stage-vs-label">VS</div>
 
         <!-- LEFT bubble (찬성) -->
         <div class="stage-bubble stage-bubble-left pop" id="leftBubble">

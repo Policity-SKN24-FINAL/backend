@@ -52,6 +52,13 @@ class RegionListCreateView(generics.ListCreateAPIView):
     queryset         = Region.objects.all()
     serializer_class = RegionSerializer
 
+    def create(self, request, *args, **kwargs):
+        sido    = request.data.get('sido', '')
+        sigungu = request.data.get('sigungu', '')
+        region, _ = Region.objects.get_or_create(sido=sido, sigungu=sigungu)
+        serializer = self.get_serializer(region)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
 
 class RegionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset         = Region.objects.all()
