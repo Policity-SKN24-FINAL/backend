@@ -475,6 +475,15 @@ chatbot.html style
     box-shadow: var(--shadow-card-hover);
 }
 
+.reco-item-selected-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--color-primary);
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+}
+
 .reco-item.active .num,
 .reco-item.is-selected .num {
     background: var(--color-primary-hover);

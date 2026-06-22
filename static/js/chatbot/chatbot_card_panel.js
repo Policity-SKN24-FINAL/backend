@@ -405,7 +405,7 @@
                 initBookmarkBtn(card.card_id, card.is_bookmarked);
                 // detailCol 슬라이드인
                 var col = document.getElementById('detailCol');
-                if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
+                if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); col.setAttribute('data-card-id', card.card_id); }
                 // 오버레이
                 var overlay = document.getElementById('detailOverlay');
                 if (overlay) overlay.classList.add('open');
@@ -419,7 +419,7 @@
     /* ── 패널 닫기 ── */
     function closeCardPanel() {
         var col = document.getElementById('detailCol');
-        if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); }
+        if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); col.removeAttribute('data-card-id'); }
         var overlay = document.getElementById('detailOverlay');
         if (overlay) overlay.classList.remove('open');
     }
