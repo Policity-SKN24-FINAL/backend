@@ -339,7 +339,6 @@ input[type="password"]::-ms-clear { display: none; }
         }).catch(function(e) { console.error('지역 생성 실패', e); });
     }
   }
-  document.getElementById('sigunguSelect').addEventListener('change', autoSaveRegion);
 
   // inline nickname edit on the profile name (click name or pencil)
   (function () {
@@ -913,22 +912,34 @@ input[type="password"]::-ms-clear { display: none; }
     var genderMap = { male:'MALE', female:'FEMALE', other:'OTHER' };
     var gender = activeGender ? (genderMap[activeGender.dataset.gender] || 'MALE') : 'MALE';
 
-    var profilePromise = fetch('/member/' + USER_ID + '/', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + ACCESS_TOKEN
-      },
-      body: JSON.stringify((function() {
-        var sido    = document.getElementById('sidoSelect').value;
-        var sigungu = document.getElementById('sigunguSelect').value;
-        var body = { nickname: nickname, gender: gender };
-        // region_id 찾기
-        var allRegions = window._allRegions || [];
-        var reg = allRegions.find(function(r) { return r.sido === sido && r.sigungu === sigungu; });
-        if (reg) body.region = reg.region_id;
-        return body;
-      })())
+    var sido    = document.getElementById('sidoSelect').value;
+    var sigungu = document.getElementById('sigunguSelect').value;
+    var allRegions = window._allRegions || [];
+    var existingReg = allRegions.find(function(r) { return r.sido === sido && r.sigungu === sigungu; });
+
+    var regionPromise = existingReg
+      ? Promise.resolve(existingReg.region_id)
+      : fetch('/member/regions/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ACCESS_TOKEN },
+          body: JSON.stringify({ sido: sido, sigungu: sigungu })
+        }).then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.region_id && window._allRegions) window._allRegions.push(data);
+            return data.region_id || null;
+          }).catch(function() { return null; });
+
+    var profilePromise = regionPromise.then(function(regionId) {
+      var body = { nickname: nickname, gender: gender };
+      if (regionId) body.region = regionId;
+      return fetch('/member/' + USER_ID + '/', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + ACCESS_TOKEN
+        },
+        body: JSON.stringify(body)
+      });
     });
 
     // 4. 비번 변경

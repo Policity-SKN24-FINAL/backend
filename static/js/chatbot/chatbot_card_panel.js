@@ -252,7 +252,33 @@
         // var debateBtn = document.getElementById('debateShortcutBtn');
         // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
         var debateLink = document.getElementById('debateShortcutLink');
-        if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
+        if (debateLink) {
+          debateLink.href = '/debate/?card_id=' + card.card_id;
+        
+          var tooltipBox = debateLink.querySelector('.debate-tooltip');
+          if (tooltipBox) {
+            if (card.debate_topic) {
+              // 정규식: 대소문자 구분 없이 'vs'를 기준으로 양옆 공백까지 자름
+              var parts = card.debate_topic.split(/\s*vs\.?\s*/i);
+              var sides = tooltipBox.querySelectorAll('.tooltip-side');
+              var vsText = tooltipBox.querySelector('.tooltip-vs');
+            
+              if (sides.length >= 2) {
+                sides[0].textContent = parts[0] ? parts[0].trim() : '';
+                sides[1].textContent = parts[1] ? parts[1].trim() : '';
+              }
+          
+              // 만약 데이터에 vs가 없어서 분할이 안 됐다면 중간의 'VS' 글자 숨김
+              if (vsText) {
+                vsText.style.display = parts.length > 1 ? 'block' : 'none';
+              }
+              tooltipBox.style.display = ''; // 툴팁 활성화
+            } else {
+              // debate_topic 데이터가 없으면 빈 박스가 뜨지 않도록 숨김 처리
+              tooltipBox.style.display = 'none';
+            }
+          }
+        }
 
         var chatLink = document.getElementById('chatAboutLink');
         if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
@@ -379,7 +405,7 @@
                 initBookmarkBtn(card.card_id, card.is_bookmarked);
                 // detailCol 슬라이드인
                 var col = document.getElementById('detailCol');
-                if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
+                if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); col.setAttribute('data-card-id', card.card_id); }
                 // 오버레이
                 var overlay = document.getElementById('detailOverlay');
                 if (overlay) overlay.classList.add('open');
@@ -393,7 +419,7 @@
     /* ── 패널 닫기 ── */
     function closeCardPanel() {
         var col = document.getElementById('detailCol');
-        if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); }
+        if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); col.removeAttribute('data-card-id'); }
         var overlay = document.getElementById('detailOverlay');
         if (overlay) overlay.classList.remove('open');
     }

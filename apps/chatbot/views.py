@@ -19,6 +19,7 @@ POST /chat/message
     4. Return routing result + answer/recommendations to frontend
 """
 
+import json
 import logging
 import os
 from typing import Any
@@ -26,6 +27,7 @@ from typing import Any
 import httpx
 from django.conf import settings
 from django.db import models, transaction
+from django.http import StreamingHttpResponse
 from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -425,7 +427,7 @@ class RecommendationsView(APIView):
 
         # ── 3. Extract card_ids from Qdrant hits ──────────────────────────────
         card_ids: list[int] = []
-        for hit in llm_resp.get("results", [])[:5]:
+        for hit in llm_resp.get("results", []):
             raw_card_id = (hit.get("payload") or {}).get("card_id")
             if raw_card_id is not None:
                 try:
@@ -436,8 +438,8 @@ class RecommendationsView(APIView):
         # ── 4. Fetch InfoCard rows from MySQL ─────────────────────────────────
         cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
-        # Preserve Qdrant ranking order
-        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
+        # Preserve Qdrant ranking order; cap at 3
+        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map][:3]
 
         # ── 5. Return cards to frontend (no DB writes — session/messages are
         #       created only when the user actually sends their first query) ──
@@ -786,3 +788,306 @@ class ChatView(APIView):
             response_body["chat_msg_card_map"] = chat_msg_card_map
 
         return Response(response_body, status=status.HTTP_200_OK)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  POST /chat/stream
+# ─────────────────────────────────────────────────────────────────────────────
+
+CHAT_STREAM_URL = f"{LLM_SERVER_URL}/chat/message/stream"
+
+
+class ChatStreamView(APIView):
+    """
+    POST /api/chatbot/stream/
+
+    Streams the LLM response to the browser as SSE (text/event-stream).
+    The frontend receives the same event types as FastAPI emits:
+      {"type": "meta", ...}
+      {"type": "chunk", "text": "..."}
+      {"type": "recommend", ...}
+      {"type": "done", ...}
+      {"type": "error", ...}
+
+    DB writes happen after the "done" event is received from FastAPI,
+    still inside the generator so the session/messages are persisted
+    before the stream closes.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> StreamingHttpResponse:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        data = request.data
+        user_query: str        = data.get("user_query", "").strip()
+        card_id: str | None    = data.get("card_id")
+        session_id: int | None = data.get("chat_session_id")
+        reco_card_ids: list    = data.get("reco_card_ids") or []
+        reco_message: str      = data.get("reco_message", "").strip() or "오늘의 카드 추천이야. 뭐든지 물어봐! 😊"
+        selected_reco_card_id: str = str(data.get("selected_reco_card_id", "") or "")
+
+        if not user_query:
+            return Response({"detail": "user_query is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
+            return Response({"detail": "No interests found for this user."}, status=status.HTTP_400_BAD_REQUEST)
+
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(chat_message__chat_session__user=user)
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
+
+        session = None
+        if session_id:
+            try:
+                session = ChatSession.objects.get(chat_session_id=session_id, user=user, is_delete=0)
+            except ChatSession.DoesNotExist:
+                return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        chat_history: list[dict] = []
+        chat_summary: str = ""
+        request_summary: bool = False
+        recent_msg_ids = None
+        latest_summary_obj = None
+
+        if session:
+            has_real_message = ChatMessage.objects.filter(chat_session=session).exclude(input="").exists()
+            if not has_real_message and session.session_title != user_query[:50]:
+                session.session_title = user_query[:50]
+                session.save(update_fields=["session_title"])
+
+            recent_msgs = (
+                ChatMessage.objects.filter(chat_session=session, is_memory=0)
+                .order_by("-created_at")[:20]
+            )
+            if len(recent_msgs) >= 20:
+                request_summary = True
+                recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]
+            for msg in reversed(recent_msgs):
+                if msg.input:
+                    chat_history.append({"role": "user", "content": msg.input})
+                if msg.output:
+                    chat_history.append({"role": "assistant", "content": msg.output})
+
+            latest_summary_obj = (
+                ChatSummary.objects.filter(chat_session=session)
+                .order_by("-created_at")
+                .first()
+            )
+            chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
+
+        llm_payload = {
+            "user_id":           str(user.pk),
+            "user_query":        user_query,
+            "card_id":           card_id,
+            "chat_session_id":   str(session.chat_session_id) if session else "",
+            "chat_history":      chat_history,
+            "chat_summary":      chat_summary,
+            "foul_count":        user.foul_count,
+            "request_summary":   request_summary,
+            "recent_msg_ids":    recent_msg_ids,
+            "user_profile_text": user_profile_text,
+            "seen_card_ids":     seen_card_ids,
+        }
+
+        def _stream_generator():
+            nonlocal session
+            collected_chunks: list[str] = []
+            meta: dict = {}
+            done_data: dict = {}
+            recommend_data: dict = {}
+
+            try:
+                with httpx.Client(timeout=120.0) as client:
+                    with client.stream("POST", CHAT_STREAM_URL, json=llm_payload) as resp:
+                        resp.raise_for_status()
+                        for line in resp.iter_lines():
+                            if not line.startswith("data: "):
+                                continue
+                            raw = line[6:]
+                            try:
+                                event = json.loads(raw)
+                            except json.JSONDecodeError:
+                                continue
+
+                            etype = event.get("type")
+
+                            if etype == "meta":
+                                meta = event
+                                # Forward meta with session_id resolved on Django side
+                                out = dict(event)
+                                if session:
+                                    out["chat_session_id"] = session.chat_session_id
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+                            elif etype == "chunk":
+                                collected_chunks.append(event.get("text", ""))
+                                yield f"data: {raw}\n\n"
+
+                            elif etype == "recommend":
+                                recommend_data = event
+                                yield f"data: {raw}\n\n"
+
+                            elif etype == "done":
+                                done_data = event
+                                # DB writes happen here; _persist_chat returns the session
+                                session, reco_chat_msg_card_map, mid_reco_card_map = _persist_chat(
+                                    user=user,
+                                    session=session,
+                                    session_id=session_id,
+                                    user_query=user_query,
+                                    card_id=card_id,
+                                    routing=meta.get("routing", "card_inquiry"),
+                                    answer="".join(collected_chunks) or recommend_data.get("message", ""),
+                                    recommendations=recommend_data.get("recommendations") or [],
+                                    new_summary=done_data.get("new_summary", ""),
+                                    resp_recent_msg_ids=done_data.get("recent_msg_ids") or [],
+                                    resp_foul_count=done_data.get("foul_count"),
+                                    reco_card_ids=reco_card_ids,
+                                    reco_message=reco_message,
+                                    selected_reco_card_id=selected_reco_card_id,
+                                    latest_summary_obj=latest_summary_obj,
+                                )
+                                out = dict(done_data)
+                                out["chat_session_id"] = session.chat_session_id
+                                if reco_chat_msg_card_map:
+                                    out["reco_card_map"] = reco_chat_msg_card_map
+                                if mid_reco_card_map:
+                                    out["chat_msg_card_map"] = mid_reco_card_map
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+                            elif etype == "error":
+                                # Profanity / bias block from FastAPI
+                                foul = done_data.get("foul_count") or event.get("foul_count")
+                                if foul is not None:
+                                    user.__class__.objects.filter(pk=user.pk).update(foul_count=foul)
+                                    user.foul_count = foul
+                                else:
+                                    user.__class__.objects.filter(pk=user.pk).update(
+                                        foul_count=models.F("foul_count") + 1
+                                    )
+                                    user.refresh_from_db(fields=["foul_count"])
+                                out = dict(event)
+                                out["foul_count"] = user.foul_count
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+            except httpx.HTTPStatusError as exc:
+                logger.error("FastAPI stream error: %s", exc)
+                yield f"data: {json.dumps({'type': 'error', 'detail': 'LLM server error.'}, ensure_ascii=False)}\n\n"
+            except httpx.RequestError as exc:
+                logger.error("FastAPI stream unreachable: %s", exc)
+                yield f"data: {json.dumps({'type': 'error', 'detail': 'LLM server unreachable.'}, ensure_ascii=False)}\n\n"
+
+        response = StreamingHttpResponse(_stream_generator(), content_type="text/event-stream")
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"  # disable nginx buffering
+        return response
+
+
+def _persist_chat(
+    *,
+    user,
+    session,
+    session_id,
+    user_query: str,
+    card_id,
+    routing: str,
+    answer: str,
+    recommendations: list,
+    new_summary: str,
+    resp_recent_msg_ids: list,
+    resp_foul_count,
+    reco_card_ids: list,
+    reco_message: str,
+    selected_reco_card_id: str,
+    latest_summary_obj,
+) -> tuple["ChatSession", dict, dict]:
+    """Write ChatSession / ChatMessage / ChatMsgCard / ChatSummary to MySQL.
+    Returns (session, reco_chat_msg_card_map, mid_reco_card_map) where
+    reco_chat_msg_card_map is {str(card_id): chat_msg_card_id} for the initial
+    welcome reco cards, and mid_reco_card_map is the same for mid-chat recommendations."""
+    reco_chat_msg_card_map: dict = {}
+    mid_reco_card_map: dict = {}
+    with transaction.atomic():
+        if session is None:
+            session = ChatSession.objects.create(user=user, session_title=user_query[:50])
+
+        if not session_id and reco_card_ids:
+            try:
+                reco_ids_int = [int(cid) for cid in reco_card_ids]
+            except (TypeError, ValueError):
+                reco_ids_int = []
+            if reco_ids_int:
+                reco_cards_qs = InfoCard.objects.filter(pk__in=reco_ids_int)
+                reco_card_map = {c.pk: c for c in reco_cards_qs}
+                initial_msg = ChatMessage.objects.create(
+                    chat_session=session, input="", output=reco_message, is_memory=0
+                )
+                ChatMsgCard.objects.bulk_create([
+                    ChatMsgCard(
+                        chat_message=initial_msg,
+                        card=reco_card_map[cid],
+                        is_selected=1 if str(cid) == selected_reco_card_id else 0,
+                    )
+                    for cid in reco_ids_int if cid in reco_card_map
+                ])
+                reco_chat_msg_card_map = {
+                    str(link["card_id"]): link["chat_msg_card_id"]
+                    for link in ChatMsgCard.objects.filter(chat_message=initial_msg)
+                    .values("card_id", "chat_msg_card_id")
+                }
+
+        is_memory = 1 if routing == "card_inquiry" else 0
+        msg = ChatMessage.objects.create(
+            chat_session=session, input=user_query, output=answer, is_memory=is_memory
+        )
+
+        if card_id:
+            try:
+                discussed_card = InfoCard.objects.get(pk=int(card_id))
+                ChatMsgCard.objects.create(chat_message=msg, card=discussed_card, is_selected=1)
+            except (InfoCard.DoesNotExist, TypeError, ValueError):
+                logger.warning("card_id %s not found or invalid", card_id)
+
+        if recommendations:
+            card_ids_int = []
+            for raw in recommendations:
+                try:
+                    card_ids_int.append(int(raw))
+                except (TypeError, ValueError):
+                    pass
+            cards_qs = InfoCard.objects.filter(pk__in=card_ids_int)
+            card_map = {c.pk: c for c in cards_qs}
+            ChatMsgCard.objects.bulk_create([
+                ChatMsgCard(chat_message=msg, card=card_map[cid], is_selected=0)
+                for cid in card_ids_int if cid in card_map
+            ])
+            mid_reco_card_map = {
+                str(link["card_id"]): link["chat_msg_card_id"]
+                for link in ChatMsgCard.objects.filter(chat_message=msg)
+                .values("card_id", "chat_msg_card_id")
+            }
+
+        if new_summary:
+            ChatSummary.objects.create(chat_session=session, chat_summary=new_summary, is_memory=0)
+            if latest_summary_obj:
+                latest_summary_obj.is_memory = 1
+                latest_summary_obj.save(update_fields=["is_memory"])
+            if resp_recent_msg_ids:
+                ChatMessage.objects.filter(
+                    chat_msg_id__in=resp_recent_msg_ids, chat_session=session
+                ).update(is_memory=1)
+
+        if resp_foul_count is not None:
+            user.__class__.objects.filter(pk=user.pk).update(foul_count=resp_foul_count)
+            user.foul_count = resp_foul_count
+
+        session.save(update_fields=["updated_at"])
+
+    return session, reco_chat_msg_card_map, mid_reco_card_map

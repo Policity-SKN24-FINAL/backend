@@ -30,6 +30,21 @@ function removeError() {
     return el ? el.value : "";
   }
 
+  /* ── 로그인 성공 후 이동할 경로 (next 파라미터) ── */
+  function getRedirectTarget() {
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next");
+
+    // next가 없거나, 이상한 값이면 기본 페이지(/chat/)로 보낸다.
+    if (!next || !next.startsWith("/") || next.startsWith("//")) {
+      return "/chat/";
+    }
+    if (next.startsWith("/login") || next.startsWith("/signup")) {
+      return "/chat/";
+    }
+    return next;
+  }
+
   /* ── 입력 시 에러 제거 ── */
   emailInput.addEventListener("input", removeError);
   pwInput.addEventListener("input", removeError);
@@ -69,7 +84,7 @@ function removeError() {
         localStorage.setItem("access_token",  data.access);
         localStorage.setItem("refresh_token", data.refresh);
         localStorage.setItem("nickname",      data.nickname);
-        window.location.href = "/chat/";
+        window.location.href = getRedirectTarget();
       } else {
         if (data.locked) {
           if (data.locked_reason === "fail") {
