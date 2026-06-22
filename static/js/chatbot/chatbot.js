@@ -983,11 +983,9 @@ if (sessionIdParam) {
 
 } else if (cardIdParam) {
     // ?card= param: user arrived from a card page wanting to chat about a specific card.
-    // Skip welcome phase. Show the card selected at the top, open the detail panel.
+    // Show the card in a recoCardsPanel (pre-selected), open the detail panel.
     isNewChat = true;
     currentSessionId = null;
-
-    appendBotMsg('안녕하세요! 카드에 대해 궁금한 점을 물어보세요 😊');
 
     fetch('/cards/api/' + cardIdParam + '/', {
         headers: (function () {
@@ -1003,6 +1001,46 @@ if (sessionIdParam) {
         })
         .then(function (card) {
             RECO_CARD_STORE[card.card_id] = card;
+
+            // Build recoCardsPanel with the single card pre-selected
+            var body = document.getElementById('chatBody');
+            var existing = document.getElementById('welcomeMsg');
+            if (existing) existing.remove();
+
+            var msg = document.createElement('div');
+            msg.className = 'msg bot welcome-msg-group';
+            msg.id = 'welcomeMsg';
+            msg.innerHTML =
+                '<div class="pixframe" style="width:40px;height:40px;">' +
+                '<div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div>' +
+                '</div>' +
+                '<div class="end welcome-end">' +
+                '<div class="name">폴리</div>' +
+                '<div class="bubble"></div>' +
+                '<article class="panel-card reco p-1 reco-cards-panel" id="recoCardsPanel">' +
+                '<div class="reco-in">' +
+                '<div class="reco-title"><span class="spark">✦</span>선택된 카드<span class="spark">✦</span></div>' +
+                '<div class="reco-cards-wrap"></div>' +
+                '</div>' +
+                '</article>' +
+                '<div class="meta">' + getTime() + '</div>' +
+                '</div>';
+
+            var ctxMessage = '이 카드에 대해 궁금한 점을 물어보세요 😊';
+            msg.querySelector('.bubble').textContent = ctxMessage;
+
+            var wrap = msg.querySelector('.reco-cards-wrap');
+            var item = buildRecoItemEl(card, true); // pre-selected
+            bindRecoItem(item);
+            wrap.appendChild(item);
+
+            body.appendChild(msg);
+            body.scrollTop = body.scrollHeight;
+
+            // Wire up recoCardIds so sendMsg saves this as a reco message on first send
+            recoCardIds = [card.card_id];
+            recoMessage = ctxMessage;
+
             CardPanel.open(cardIdParam, getAuthToken());
             detailCol.classList.remove('d-none');
             updateLayout();
