@@ -50,3 +50,21 @@ window.initRegionSelectors = function (sidoId, sigunguId, defaults) {
 
   sido.addEventListener('change', function () { fillSigungu(sido.value); });
 };
+
+window.updateRegionSelectors = function (sidoId, sigunguId, sidoVal, sigunguVal) {
+  var sido    = document.getElementById(sidoId);
+  var sigungu = document.getElementById(sigunguId);
+  if (!sido || !sigungu) return;
+  var data = window.KR_REGIONS;
+  if (sidoVal && data[sidoVal]) {
+    sido.value = sidoVal;
+    var list = data[sidoVal] || [];
+    sigungu.innerHTML = '';
+    list.forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g; o.textContent = g;
+      sigungu.appendChild(o);
+    });
+    if (sigunguVal && list.indexOf(sigunguVal) !== -1) sigungu.value = sigunguVal;
+  }
+};

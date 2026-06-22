@@ -180,11 +180,11 @@
 
         list.innerHTML = perspectives.map(function (item) {
             var badge = detectStanceBadge(item.stance);
-            var url   = pressToUrl[item.media];
+            var url = pressToUrl[item.media];
             var mediaEl = url
                 ? '<a href="' + url + '" target="_blank" rel="noopener" '
-                  + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
-                  + item.media + '</a>'
+                + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
+                + item.media + '</a>'
                 : '<span>' + item.media + '</span>';
 
             return '<div class="info" style="align-items:flex-start;">'
@@ -240,6 +240,10 @@
         var detailTitle = document.getElementById('detailTitle');
         if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
+        
+        var  detailSub = document.getElementById('detailSub');
+        if (detailSub) detailSub.textContent = card.intro || '';
+
         // 카테고리 뱃지 (detail-pad 최상단)
         var sumCat = document.getElementById('detailCategory');
         if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
@@ -248,7 +252,33 @@
         // var debateBtn = document.getElementById('debateShortcutBtn');
         // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
         var debateLink = document.getElementById('debateShortcutLink');
-        if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
+        if (debateLink) {
+          debateLink.href = '/debate/?card_id=' + card.card_id;
+        
+          var tooltipBox = debateLink.querySelector('.debate-tooltip');
+          if (tooltipBox) {
+            if (card.debate_topic) {
+              // 정규식: 대소문자 구분 없이 'vs'를 기준으로 양옆 공백까지 자름
+              var parts = card.debate_topic.split(/\s*vs\.?\s*/i);
+              var sides = tooltipBox.querySelectorAll('.tooltip-side');
+              var vsText = tooltipBox.querySelector('.tooltip-vs');
+            
+              if (sides.length >= 2) {
+                sides[0].textContent = parts[0] ? parts[0].trim() : '';
+                sides[1].textContent = parts[1] ? parts[1].trim() : '';
+              }
+          
+              // 만약 데이터에 vs가 없어서 분할이 안 됐다면 중간의 'VS' 글자 숨김
+              if (vsText) {
+                vsText.style.display = parts.length > 1 ? 'block' : 'none';
+              }
+              tooltipBox.style.display = ''; // 툴팁 활성화
+            } else {
+              // debate_topic 데이터가 없으면 빈 박스가 뜨지 않도록 숨김 처리
+              tooltipBox.style.display = 'none';
+            }
+          }
+        }
 
         var chatLink = document.getElementById('chatAboutLink');
         if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
@@ -367,7 +397,7 @@
             })()
         })
             .then(function (res) {
-                if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
+                // if (!res.ok) throw new Error('카드 정보를 불러오지 못했습니다.');
                 return res.json();
             })
             .then(function (card) {
@@ -382,7 +412,7 @@
             })
             .catch(function (err) {
                 console.error(err);
-                alert('카드 정보를 불러오지 못했습니다.');
+                // alert('카드 정보를 불러오지 못했습니다.');
             });
     }
 

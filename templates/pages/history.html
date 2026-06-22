@@ -119,6 +119,11 @@
   }
   var ACCESS_TOKEN = localStorage.getItem('access_token') || '';
   var USER_ID      = getUserIdFromToken(ACCESS_TOKEN);
+
+  function getCsrfToken() {
+    var match = document.cookie.match(/csrftoken=([^;]+)/);
+    return match ? match[1] : '';
+  }
   var NICKNAME     = localStorage.getItem('nickname') || '나';
   if (!ACCESS_TOKEN || !USER_ID) { window.location.href = '/login/'; }
 
@@ -152,7 +157,7 @@
   }
 
   function loadChatHistory() {
-    fetch('/api/chatbots/history/', {
+    fetch('/member/chat-history/', {
       headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
     })
     .then(function(res) {
@@ -188,7 +193,7 @@
     // 삭제
     if (e.target.closest('.btn-delete-chat')) {
       showDeleteModal('채팅 삭제', '정말 삭제하시겠습니까?', function() {
-        fetch('/api/chatbots/history/' + sessionId + '/', {
+        fetch('/member/chat-history/' + sessionId + '/', {
           method: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
         }).then(function(res) { if (res.ok) loadChatHistory(); });
@@ -224,7 +229,7 @@
     var actionBtn = s.is_done
       ? '<button class="btn-poli-outline btn-replay-debate"><i class="bi bi-eye"></i>다시 보기</button>'
       : '<button class="btn-poli-outline btn-resume-debate"><i class="bi bi-play-fill"></i>이어하기</button>';
-    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '">' +
+    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '" data-card-id="' + (s.card_id || '') + '" data-current-round="' + (s.current_round || 0) + '">' +
       '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
       '<td><span class="topic">' + (s.debate_topic || s.card_title) + '</span></td>' +
       '<td class="when">' + fmtDate(s.created_at) + '</td>' +
@@ -261,19 +266,28 @@
 
     // 이어하기
     if (e.target.closest('.btn-resume-debate')) {
-      window.location.href = '/debate/?session_id=' + sessionId;
+      var currentRound = parseInt(tr.dataset.currentRound || '0', 10);
+      if (currentRound === 0) {
+        // 아직 시작 안 한 세션: 카드부터 다시 시작
+        var cardId = tr.dataset.cardId;
+        window.location.href = '/debate/?card_id=' + cardId;
+      } else {
+        window.location.href = '/debate/?session=' + sessionId;
+      }
       return;
     }
     // 다시 보기
     if (e.target.closest('.btn-replay-debate')) {
-      window.location.href = '/debate/?session_id=' + sessionId + '&readonly=true';
+      window.location.href = '/debate/?session=' + sessionId + '&readonly=true';
       return;
     }
     // 삭제
     if (e.target.closest('.btn-delete-debate')) {
       showDeleteModal('토론 삭제', '정말 삭제하시겠습니까?', function() {
-        fetch('/member/debates/' + sessionId + '/delete/', { method: 'DELETE' })
-          .then(function(res) { if (res.ok) loadDebateHistory(); });
+        fetch('/member/debates/' + sessionId + '/delete/', {
+          method: 'DELETE',
+          headers: { 'X-CSRFToken': getCsrfToken() }
+        }).then(function(res) { if (res.ok) loadDebateHistory(); });
       });
       return;
     }
@@ -392,11 +406,14 @@
       var promises = trs.map(function(tr) {
         var sid = tr.dataset.sessionId;
         if (isChat) {
-          return fetch('/api/chatbots/history/' + sid + '/', {
+          return fetch('/member/chat-history/' + sid + '/', {
             method: 'DELETE', headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
           });
         } else {
-          return fetch('/member/debates/' + sid + '/delete/', { method: 'DELETE' });
+          return fetch('/member/debates/' + sid + '/delete/', {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': getCsrfToken() }
+          });
         }
       });
         Promise.all(promises).then(function() {

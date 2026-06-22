@@ -1,11 +1,63 @@
 /* ── Mock Mode ─────────────────────────────────────────────── */
 const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 false로 변경
 
+/* ── 진단 로그 ─────────────────────────────────────────────────
+   브라우저 콘솔에서 토론 이벤트/렌더 순서를 추적하기 위한 임시 로그.
+   끄려면 _DBG=false 또는 콘솔에서 window._DBG=false. */
+let _DBG = true;
+let _dbgT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+function _dbg(...a){
+  if (!_DBG) return;
+  try {
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const t = '+' + ((now - _dbgT0) / 1000).toFixed(2) + 's';
+    console.log('%c[DEBATE ' + t + ']', 'color:#0a7', ...a);
+  } catch(_){}
+}
+
+// 0620 수정
+/* ── 성별에 따른 유저 캐릭터 이미지 교체 ───────────────────────── */
+(async function _applyGenderChar() {
+  try {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    const res = await fetch('/member/me/', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) return;
+    const { gender } = await res.json();
+    // OTHER → 랜덤, FEMALE → 여성 캐릭터
+    const isFemale = gender === 'FEMALE' || (gender === 'OTHER' && Math.random() < 0.5);
+    if (isFemale) {
+      window._DEBATE_IMG.meo   = window._DEBATE_IMG.meoF;
+      window._DEBATE_IMG.mex   = window._DEBATE_IMG.mexF;
+      window._DEBATE_IMG.avMeo = window._DEBATE_IMG.avMeoF;
+      window._DEBATE_IMG.avMex = window._DEBATE_IMG.avMexF;
+    }
+  } catch (_) {}
+})();
+
 /* ── Card info 초기 로딩 ─────────────────────────────────────── */
+let _resolvedCardId = null;  // startDebate()에서 card_id 참조용 (readonly URL 대응)
+
 (async function _initCardInfo() {
-  const params = new URLSearchParams(window.location.search);
-  const cardId = params.get('card_id');
+  const params    = new URLSearchParams(window.location.search);
+  let   cardId    = params.get('card_id');
+  const sessionId = params.get('session');
+
+  // session만 있는 경우(이어하기/다시보기): 세션 상세로 card 획득
+  // 이어하기 때 들어오는 데이터가 어떤 것인지를 확인할 것 -> 전후에 따라 프론트가 이슈인지 백이 이슈인지 파악할 수 있음...
+  // DB에 데이터 잘 저장되어있는지?
+  if (!cardId && sessionId) {
+    try {
+      const sRes = await fetch(`/api/debates/${sessionId}/`);
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        cardId = sData.card_id;
+      }
+    } catch (_) {}
+  }
+
   if (!cardId) return;
+  _resolvedCardId = parseInt(cardId, 10);  // startDebate()가 참조할 수 있도록 저장
   try {
     const res  = await fetch(`/api/debates/card-info/${cardId}/`);
     if (!res.ok) return;
@@ -17,8 +69,20 @@ const MOCK_MODE = false;   // ai_agent 서버 없이 UI 확인용. 연동 시 fa
       document.getElementById('introTopicLabel'),
     ];
     els.forEach(el => { if (el) el.textContent = topic; });
+    fitTitleText();
   } catch (_) {}
 })();
+
+function fitTitleText() {
+  const el = document.getElementById('stageTitleText');
+  if (!el) return;
+  let size = 40;
+  el.style.fontSize = size + 'px';
+  while (el.scrollWidth > el.offsetWidth && size > 20) {
+    size -= 1;
+    el.style.fontSize = size + 'px';
+  }
+}
 
 const MOCK_DATA = {
   rounds: [
@@ -198,6 +262,7 @@ const S = {
   currentAskTarget: 'pro',
   proSources:       [],
   conSources:       [],
+  _isFreshDebate:   false,  // startDebate로 시작한 신규 토론 여부 (이어하기와 구분)
 };
 
 let _selectedStance = null;
@@ -231,6 +296,22 @@ let _displayStage     = 'position'; // 배지에 표시할 스테이지 (S.curre
 let _displayTurn      = 1;          // 배지에 표시할 턴 (S.currentTurn와 별도 — 애니메이션 완료 후 갱신)
 let _lastAiMsgType    = null;       // AI vs USER: 직전 AI 발언의 msg_type ('argument'|'rebuttal'|'response')
 let _pendingInputPrompt = null;     // AI vs USER: 애니메이션 완료 후 표시할 B-type 프롬프트 { header, text }
+let _replayQueue        = [];         // state 이벤트 replay 중 수신된 이벤트 버퍼
+let _isReplaying        = false;      // position 발언 replay 중 여부 (모든 이벤트 큐잉)
+let _isDisplayingState  = false;      // 이어하기 복원 직후 message만 잠시 큐잉
+let _posSources         = { left: [], right: [] }; // position 발언 sources 추적
+let _pendingConPosition      = null;   // position 단계 con 발언 순차 표시용 { text, sources, stage, turn, sectionId }
+let _awaitingConPosFlush     = false;  // (구) 미사용 — _proRoundPending로 대체
+let _conPosFlushDelay        = 3000;   // con 타이핑 완료 후 읽기 딜레이 (ms)
+// 입장제시(찬→반) 타이핑이 끝나면 pro_round를 시작하라는 대기 플래그.
+// round_update(pro_round)가 입장 타이핑 도중/직후 도착해도, 실제 전환은 반이 타이핑 완료 후로 미룬다.
+let _proRoundPending         = false;
+// 다음 단계/유저 입력으로 인한 '진행 중 재접속'에서는 서버가 보내는 state 스냅샷으로
+// 과거 메시지를 다시 그리면 안 된다(이전 턴 내용 잔존·순서 역전 원인). 이어하기(페이지 새로고침)일 때만 복원.
+let _skipStateRestore        = false;
+// 추가 토론(extra) 진행 중 플래그. extra는 같은 stage로 round_update가 오므로 일반 '다음 턴'과
+// 구분해야 한다(턴 번호 증가 금지 + 선공이 리더가 아니라 상대측).
+let _pendingExtra            = false;
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -239,9 +320,19 @@ const IMG = window._DEBATE_IMG;
    START DEBATE
 ══════════════════════════════════════════════════════════════ */
 async function startDebate(mode, stance, difficulty) {
-  S.mode      = mode;
-  S.stance    = stance || null;
-  S.difficulty = difficulty || 'easy';
+  S.mode           = mode;
+  S.stance         = stance || null;
+  S.difficulty     = difficulty || 'easy';
+  S._isFreshDebate   = true;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _skipStateRestore  = false;   // 첫 스트림: state 스냅샷은 비어 있어 무해
+  _pendingExtra      = false;
+  _proRoundPending   = false;
+  _replayQueue             = [];
+  _posSources              = { left: [], right: [] };
+  _pendingConPosition      = null;
+  _awaitingConPosFlush     = false;
 
   // Hide intro, update badges
   document.getElementById('introOverlay').style.display = 'none';
@@ -254,17 +345,21 @@ async function startDebate(mode, stance, difficulty) {
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent = stance === 'pro' ? '찬성' : '반대';
     if (stance === 'pro') {
-      // me_o: canvas fill 82.7% → stage-char-left(19%)로 발 위치 정확히 맞음
-      const _lc  = document.getElementById('leftChar');
-      const _lcf = document.getElementById('leftCharFinal');
+      // user: left(찬성) = meo, AI: right(반대) = 바니
+      const _lc  = document.getElementById('leftChar'),  _lcf = document.getElementById('leftCharFinal');
       _lc.src  = IMG.meo;  _lc.className  = 'stage-char stage-char-left';
-      _lcf.src = IMG.meo;  _lcf.className  = 'stage-char-final stage-char-left-final';
+      _lcf.src = IMG.meo;  _lcf.className = 'stage-char-final stage-char-left-final';
+      const _rc  = document.getElementById('rightChar'), _rcf = document.getElementById('rightCharFinal');
+      _rc.src  = IMG.bani;  _rc.className  = 'stage-char stage-char-right';
+      _rcf.src = IMG.bani;  _rcf.className = 'stage-char-final stage-char-right-final';
     } else {
-      // me_x.png(1122×1402, fill 84%w) → stage-char-right-mex(22%)로 me_o 발 위치 맞춤
-      const _rc  = document.getElementById('rightChar');
-      const _rcf = document.getElementById('rightCharFinal');
+      // user: right(반대) = mex, AI: left(찬성) = 차니
+      const _rc  = document.getElementById('rightChar'), _rcf = document.getElementById('rightCharFinal');
       _rc.src  = IMG.mex;  _rc.className  = 'stage-char stage-char-right-mex';
       _rcf.src = IMG.mex;  _rcf.className = 'stage-char-final stage-char-right-mex-final';
+      const _lc  = document.getElementById('leftChar'),  _lcf = document.getElementById('leftCharFinal');
+      _lc.src  = IMG.chani;  _lc.className  = 'stage-char stage-char-chani';
+      _lcf.src = IMG.chani;  _lcf.className = 'stage-char-final stage-char-chani-final';
     }
     // Hide both ask buttons in AI vs User mode
     document.getElementById('btnAskPro').style.display = 'none';
@@ -280,9 +375,20 @@ async function startDebate(mode, stance, difficulty) {
     _showPollyIntro('position');        // AI vs AI: 기존 안내
   }
 
-  // Get card_id from URL param (e.g. /debate/?card_id=3)
+  // Get card_id: URL 파라미터 우선, 없으면 _initCardInfo()가 저장한 값 사용
+  // (readonly URL 등 card_id 파라미터가 없는 경우 대응)
   const params  = new URLSearchParams(window.location.search);
-  const cardId  = parseInt(params.get('card_id') || '1');
+  const cardId  = parseInt(params.get('card_id') || '0') || _resolvedCardId;
+  if (!cardId) {
+    document.getElementById('introOverlay').style.display = 'flex';
+    showGenericModal({
+      icon: '⚠️',
+      title: '카드 정보 없음',
+      msg: '토론 카드 정보를 불러올 수 없어요.\n잠시 후 다시 시도해 주세요.',
+      buttons: [{ label: '확인', variant: 'primary' }],
+    });
+    return;
+  }
 
   if (MOCK_MODE) {
     S.sessionId  = 'mock';
@@ -293,7 +399,7 @@ async function startDebate(mode, stance, difficulty) {
 
   try {
     const body = {
-      card_id:    cardId,
+      card_id: cardId,
       mode:       mode === 'aiai' ? 'ai_vs_ai' : 'ai_vs_user',
       difficulty: S.difficulty,
     };
@@ -312,8 +418,17 @@ async function startDebate(mode, stance, difficulty) {
     S.sessionId = data.debate_session_id;
     _startSSE();
   } catch (err) {
-    alert('토론 시작에 실패했습니다: ' + err.message);
     document.getElementById('introOverlay').style.display = 'flex';
+    const msg = err.message || '';
+    const is500 = /500|internal server|서버/i.test(msg);
+    showGenericModal({
+      icon: is500 ? '🔧' : '⚠️',
+      title: is500 ? '서버 오류' : '토론 시작 실패',
+      msg: is500
+        ? '서버에 일시적인 문제가 발생했어요.\n잠시 후 다시 시도해 주세요.'
+        : ('토론을 시작하지 못했어요.\n' + msg),
+      buttons: [{ label: '확인', variant: 'primary' }],
+    });
   }
 }
 
@@ -321,13 +436,26 @@ async function startDebate(mode, stance, difficulty) {
    RESUME DEBATE (이어하기)
 ══════════════════════════════════════════════════════════════ */
 function _resumeDebate(sessionId) {
-  S.sessionId  = sessionId;
+  S.sessionId        = sessionId;
+  S._isFreshDebate   = false;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _skipStateRestore  = false;   // 이어하기(새로고침): state 스냅샷으로 화면 복원 필요
+  _proRoundPending   = false;
+  _pendingExtra      = false;
+  _replayQueue             = [];
+  _posSources              = { left: [], right: [] };
+  _pendingConPosition      = null;
+  _awaitingConPosFlush     = false;
+  _sideStage.left          = null;
+  _sideStage.right   = null;
   const params = new URLSearchParams(window.location.search);
   S._readonly  = params.get('readonly') === 'true';
 
   document.getElementById('introOverlay').style.display = 'none';
   _loadingBubble('left');
   _loadingBubble('right');
+
   _startSSE();
 }
 
@@ -337,13 +465,163 @@ function _resumeDebate(sessionId) {
 function _startSSE() {
   if (_sse) _sse.close();
   _hideActionBar();
+  _evQ = [];          // 새 스트림: 이벤트 큐 초기화 (이전 턴 잔여 차단)
+  _evBusy = false;
   _sse = new EventSource(`/api/debates/${S.sessionId}/stream/`);
 
   _sse.onmessage = (e) => {
-    try { _handleEvent(JSON.parse(e.data)); }
+    try {
+      _feedEvent(JSON.parse(e.data));
+    }
     catch (_) { /* skip malformed */ }
   };
-  _sse.onerror = () => { _sse.close(); _actionInProgress = false; };
+  _sse.onerror = () => {
+    _sse.close();
+    _actionInProgress = false;
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   이벤트 직렬화 큐
+   모든 SSE 이벤트를 도착 순서대로 한 줄로 처리한다. message 이벤트는
+   타이핑이 끝날 때까지 다음 이벤트 처리를 막아, 발언이 겹치지 않게(동시 출력 방지)
+   '한 발언씩' 보여준다. 입장제시·찬성/반대 라운드·추가토론 모두 동일 경로로 처리.
+══════════════════════════════════════════════════════════════ */
+let _evQ    = [];
+let _evBusy = false;   // message가 타이핑 중이면 true → 다음 이벤트 대기
+const _MSG_GAP_MS   = 600;    // 발언과 발언 사이 간격
+const _STAGE_READ_MS = 2200;  // 스테이지 전환 시 이전 단계를 읽을 시간
+
+function _feedEvent(ev) {
+  _dbg('SSE 수신:', ev.type, ev.participant || '', ev.stage || '',
+       '| evBusy=' + _evBusy, 'skipState=' + _skipStateRestore,
+       '| S=' + S.currentStage + '/' + S.currentTurn, 'q=' + _evQ.length);
+  if (ev.type === 'state') {
+    // 진행 중 재접속(다음 단계·유저 입력)에서는 과거 메시지를 다시 그리지 않는다.
+    if (_skipStateRestore) return;
+    _onState(ev);           // 이어하기(새로고침) 복원
+    return;
+  }
+  _evQ.push(ev);
+  _drainEv();
+}
+
+function _drainEv() {
+  if (_evBusy || _evQ.length === 0) return;
+  const ev = _evQ.shift();
+  switch (ev.type) {
+    case 'message': {
+      const started = _renderMessageSerial(ev);
+      if (!started) _drainEv();          // 렌더할 게 없으면 바로 다음
+      break;                             // 렌더 시작 시 onDone에서 _drainEv 재개
+    }
+    case 'round_update': {
+      const delay = _applyRoundUpdate(ev);
+      setTimeout(_drainEv, delay || 0);
+      break;
+    }
+    case 'waiting':
+      _applyWaiting(ev);                 // 스트림 종료(액션바 표시) — 이후 이벤트 없음
+      break;
+    case 'summary':
+      if (_sse) _sse.close();
+      _showFinal(ev.data || ev);
+      break;
+    case 'warning':
+      _showUserWarning(ev.message);
+      _drainEv();
+      break;
+    case 'error':
+      _applyError(ev);
+      break;
+    default:                              // generation_start 등
+      _drainEv();
+  }
+}
+
+/* message 1건 렌더 (타이핑). 시작하면 true 반환하고, 타이핑 완료 시 onDone에서 큐 재개 */
+function _renderMessageSerial(ev) {
+  const { participant, content, msg_type, sources = [] } = ev;
+  if (!content) return false;
+  _dbg('  render message:', participant, msg_type, (content || '').slice(0, 12));
+  // position 발언 sources 추적
+  if (msg_type === 'position') {
+    if (participant === 'pro') _posSources.left  = sources;
+    if (participant === 'con') _posSources.right = sources;
+  }
+  // AI vs USER: 직전 AI 발언 타입 추적
+  if (S.mode === 'aiuser' && participant !== 'user') _lastAiMsgType = msg_type || null;
+
+  let side;
+  if      (participant === 'pro')  side = 'left';
+  else if (participant === 'con')  side = 'right';
+  else if (participant === 'user') side = S.stance === 'pro' ? 'left' : 'right';
+  else return false;
+
+  _evBusy = true;
+  _fillBubble(side, content, sources, () => {
+    _evBusy = false;
+    setTimeout(_drainEv, _MSG_GAP_MS);   // 다음 발언까지 짧은 간격
+  });
+  return true;
+}
+
+/* round_update 적용 — 배지/스테이지/턴 갱신 + 폴리. 다음 이벤트까지 둘 딜레이(ms) 반환 */
+function _applyRoundUpdate(ev) {
+  const stage = ev.stage || 'position';
+  if (!VALID_STAGES.has(stage)) return 0;
+  _dbg('round_update 적용:', 'stage=' + stage, '| S=' + S.currentStage + '/' + S.currentTurn,
+       'pendingExtra=' + _pendingExtra);
+
+  const prevStage  = S.currentStage;
+  const _isExtraRU = _pendingExtra && stage === S.currentStage;   // 추가 토론 재개
+
+  if (stage !== S.currentStage) {
+    S.currentStage = stage;
+    S.currentTurn  = 1;
+    _lastAiMsgType = null;
+    if (S.mode === 'aiuser') _showAiUserRoundIntro(stage);
+  } else if (_isExtraRU) {
+    _lastAiMsgType = null;               // 추가 토론은 같은 턴의 연장 → 턴 번호 유지
+  } else {
+    S.currentTurn  = Math.min(S.currentTurn + 1, 3);
+    _lastAiMsgType = null;
+  }
+
+  _displayStage = S.currentStage;
+  _displayTurn  = S.currentTurn;
+  if (prevStage !== S.currentStage && S.mode !== 'aiuser') _showPollyIntro(S.currentStage);
+  _updateStageDisplay();
+  if (_isExtraRU) _pendingExtra = false;
+
+  // 스테이지가 바뀌면 이전 단계를 읽을 시간을 준 뒤 다음 발언을 시작
+  return (prevStage !== S.currentStage) ? _STAGE_READ_MS : 0;
+}
+
+/* waiting 적용 — 스트림 종료 + 액션바 */
+function _applyWaiting(ev) {
+  if (ev.current_round != null) S.currentTurn = ev.current_round;
+  if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) S.currentStage = ev.current_stage;
+  if (_displayStage === S.currentStage) { _displayTurn = S.currentTurn; _updateStageDisplay(); }
+  if (_sse) _sse.close();
+  _showActionBar(ev);
+}
+
+function _applyError(ev) {
+  console.error('debate error:', ev.message);
+  const isNotFound = /not found|찾을 수 없|does not exist|404/i.test(ev.message || '');
+  showGenericModal({
+    icon: isNotFound ? '🔍' : '⚠️',
+    title: isNotFound ? '대화를 찾을 수 없어요' : '오류가 발생했어요',
+    msg: isNotFound
+      ? '요청하신 토론 세션이 존재하지 않거나\n삭제된 세션이에요.\n\n새로운 토론을 시작해 주세요!'
+      : (ev.message || '알 수 없는 오류가 발생했어요.\n잠시 후 다시 시도해 주세요.'),
+    buttons: [
+      { label: '홈으로', variant: 'ghost', onClick: () => { window.location.href = '/'; } },
+      { label: '새 토론 시작', variant: 'primary', onClick: () => { window.location.href = '/debate/'; } },
+    ],
+  });
+  if (_sse) { _sse.close(); _actionInProgress = false; }
 }
 
 /* round_update에서 올 수 있는 유효 스테이지 값 */
@@ -367,56 +645,6 @@ function _nextIntroStage() {
   return null;
 }
 
-function _handleEvent(ev) {
-  switch (ev.type) {
-    case 'state':
-      _onState(ev);
-      break;
-    case 'message':
-      _onMessage(ev);
-      break;
-    case 'round_update': {
-      const stage = ev.stage || 'position';
-      if (!VALID_STAGES.has(stage)) break;
-      // S 상태 업데이트 — 배지 갱신은 ROUND_LEADER 발언 시 _fillBubble / submitUserInput 에서 처리
-      if (stage !== S.currentStage) {
-        S.currentStage = stage;
-        S.currentTurn  = 1;
-        _lastAiMsgType = null;  // 새 스테이지 시작 → AI 발언 타입 초기화
-        // AI vs USER: 새 라운드 시작 안내 (이전 라운드 종료 시점)
-        if (S.mode === 'aiuser') _showAiUserRoundIntro(stage);
-      } else {
-        S.currentTurn  = Math.min(S.currentTurn + 1, 3);
-        _lastAiMsgType = null;  // 새 턴 시작 → AI 발언 타입 초기화
-      }
-      break;
-    }
-    case 'waiting':
-      if (ev.current_round != null) S.currentTurn = ev.current_round;
-      if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) {
-        S.currentStage = ev.current_stage;
-      }
-      // waiting 이벤트의 current_round는 턴 번호의 최종 정답값
-      // _displayStage가 이미 맞는 스테이지라면 턴 번호도 즉시 보정
-      if (_displayStage === S.currentStage) {
-        _displayTurn = S.currentTurn;
-        _updateStageDisplay();
-      }
-      _sse.close();
-      _showActionBar(ev);
-      break;
-    case 'summary':
-      _sse.close();
-      _showFinal(ev.data || ev);
-      break;
-    case 'warning':
-      _showUserWarning(ev.message);
-      break;
-    case 'error':
-      console.error('debate error:', ev.message);
-      break;
-  }
-}
 
 /* ── Typewriter 설정 ───────────────────────────────────────── */
 const TW_CHUNK = 2;   // 틱당 글자 수
@@ -474,6 +702,8 @@ function _onState(ev) {
   const mode     = ev.mode === 'ai_vs_user' ? 'aiuser' : 'aiai';
   const stage    = _inferStageFromMessages(messages, ev.current_stage || '');
   const turn     = ev.current_round || 1;
+  _dbg('★ _onState(복원):', 'mode=' + mode, 'stage=' + stage, 'turn=' + turn,
+       'messages.len=' + messages.length, 'isFresh=' + S._isFreshDebate);
 
   S.mode         = mode;
   S.currentStage = stage;
@@ -482,18 +712,36 @@ function _onState(ev) {
   _displayTurn   = turn;
 
   // AI vs User: stance 추론 + 캐릭터/배지 세팅
+  // 신규 토론(_isFreshDebate)이면 startDebate에서 이미 S.stance가 올바르게 세팅됨 → 덮어쓰지 않음
+  // 이어하기: 서버가 user_stance를 직접 보내주면 최우선 사용, 없으면 메시지 목록으로 추론
   if (mode === 'aiuser') {
-    S.stance = _inferStanceFromMessages(messages) || 'pro';
+    if (!S._isFreshDebate) {
+      let stance = ev.user_stance || _inferStanceFromMessages(messages);
+      if (!stance) {
+        if (stage === 'pro_round') stance = 'con';
+        else if (stage === 'con_round') stance = 'pro';
+      }
+      S.stance = stance || 'pro';
+    }
+
     document.getElementById('userBadges').style.display = 'flex';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
+      // user: left(찬성) = meo, AI: right(반대) = 바니
       const lc  = document.getElementById('leftChar'),  lcf = document.getElementById('leftCharFinal');
       lc.src  = IMG.meo;  lc.className  = 'stage-char stage-char-left';
       lcf.src = IMG.meo;  lcf.className = 'stage-char-final stage-char-left-final';
+      const rc  = document.getElementById('rightChar'), rcf = document.getElementById('rightCharFinal');
+      rc.src  = IMG.bani;  rc.className  = 'stage-char stage-char-right';
+      rcf.src = IMG.bani;  rcf.className = 'stage-char-final stage-char-right-final';
     } else {
+      // user: right(반대) = mex, AI: left(찬성) = 차니
       const rc  = document.getElementById('rightChar'), rcf = document.getElementById('rightCharFinal');
       rc.src  = IMG.mex;  rc.className  = 'stage-char stage-char-right-mex';
       rcf.src = IMG.mex;  rcf.className = 'stage-char-final stage-char-right-mex-final';
+      const lc  = document.getElementById('leftChar'),  lcf = document.getElementById('leftCharFinal');
+      lc.src  = IMG.chani;  lc.className  = 'stage-char stage-char-chani';
+      lcf.src = IMG.chani;  lcf.className = 'stage-char-final stage-char-chani-final';
     }
     document.getElementById('btnAskPro').style.display = 'none';
     document.getElementById('btnAskCon').style.display = 'none';
@@ -501,11 +749,19 @@ function _onState(ev) {
 
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
 
-  // 이미 지나간 스테이지 인트로는 다시 띄우지 않음
-  ['position', 'pro_round', 'con_round', 'summary', 'done'].forEach(s => {
-    _introShown.add(s);
-    _introShown.add('aiuser_' + s);
-  });
+  // 이미 지나간(또는 현재) 스테이지 인트로만 '표시됨' 처리 — 미래 스테이지 인트로는 남겨둔다.
+  // 새 토론(_isFreshDebate)은 SSE 첫머리의 빈 state 스냅샷이 모든 폴리 안내를 죽이지 않도록 건드리지 않는다.
+  // (position 인트로는 startDebate()에서 이미 표시됨)
+  if (!S._isFreshDebate) {
+    const _STAGE_ORDER = ['position', 'pro_round', 'con_round', 'summary', 'done'];
+    const _curIdx = _STAGE_ORDER.indexOf(stage);
+    _STAGE_ORDER.forEach((s, i) => {
+      if (i <= _curIdx) {
+        _introShown.add(s);
+        _introShown.add('aiuser_' + s);
+      }
+    });
+  }
 
   _updateStageDisplay();
 
@@ -528,47 +784,33 @@ function _onState(ev) {
 
   _renderRecords();
 
-  if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
-  else           _clearBubble('left');
-  if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
-  else           _clearBubble('right');
-
   // ── 완료 세션(done) 또는 다시 보기(readonly) ──────────────────
   if (stage === 'done' || S._readonly) {
-    if (_sse) { _sse.close(); _sse = null; }
+    if (lastLeft)  _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources);
+    else           _clearBubble('left');
+    if (lastRight) _fillBubbleInstant('right', lastRight.content, lastRight.sources);
+    else           _clearBubble('right');
 
+    if (_sse) { _sse.close(); _sse = null; }
     if (stage === 'done') {
-      // messages 배열에서 summary JSON 추출 → 최종 화면 표시
       const summaryMsg = messages.find(m => m.msg_type === 'summary');
       let finalData = {};
       if (summaryMsg && summaryMsg.content) {
         try { finalData = JSON.parse(summaryMsg.content); }
         catch (_) { finalData = {}; }
       }
-      // DOM 업데이트가 끝난 뒤 최종 화면으로 전환
       setTimeout(() => _showFinal(finalData), 150);
     }
-    // readonly이지만 아직 done이 아닌 경우: 현재 내용만 표시 (action bar 없음)
     return;
   }
+
+  // ── 진행 중 세션 이어하기: 마지막 발언만 즉시 표시. 이후 들어오는 새 발언은
+  //    이벤트 큐(_feedEvent→_drainEv)가 순서대로 처리한다.
+  if (lastLeft)  { _fillBubbleInstant('left',  lastLeft.content,  lastLeft.sources); _sideStage['left']  = stage; }
+  if (lastRight) { _fillBubbleInstant('right', lastRight.content, lastRight.sources); _sideStage['right'] = stage; }
 }
 
 /* ── Message → bubble ──────────────────────────────────────── */
-function _onMessage(ev) {
-  const { participant, content, msg_type, sources = [] } = ev;
-  // AI vs USER: AI 발언 타입 추적 (B-type 프롬프트 종류 결정에 사용)
-  if (S.mode === 'aiuser' && participant !== 'user') {
-    _lastAiMsgType = msg_type || null;
-  }
-  if (participant === 'pro') {
-    _fillBubble('left',  content, sources);
-  } else if (participant === 'con') {
-    _fillBubble('right', content, sources);
-  } else if (participant === 'user') {
-    _fillBubble(S.stance === 'pro' ? 'left' : 'right', content, []);
-  }
-}
-
 function _charInfo(side) {
   const isUser = S.mode === 'aiuser';
   if (side === 'left') {
@@ -588,13 +830,14 @@ function _clearBubble(side) {
   if (btn) btn.style.display = 'none';
 }
 
-function _fillBubble(side, text, sources) {
+function _fillBubble(side, text, sources, onDone) {
   // 스테이지/턴은 지금 시점(동기)에 캡처 — 비동기 타이핑 완료 후엔 이미 바뀔 수 있음
   const capturedStage = S.currentStage;
   const capturedTurn  = S.currentTurn;
+  _dbg('▶ _fillBubble(타이핑 시작):', side, 'stage=' + capturedStage, '내용:', (text||'').slice(0,14),
+       '| twL=' + (_twTimer.left!==null), 'twR=' + (_twTimer.right!==null));
 
   // ── 배지 갱신: 각 라운드의 선공 측이 발언을 시작하는 순간에만 갱신
-  // (animation 완료에 의존하지 않으므로 취소·순서 문제 없음)
   if (ROUND_LEADER[capturedStage] === side) {
     const oldStage = _displayStage;
     _displayStage  = capturedStage;
@@ -617,10 +860,7 @@ function _fillBubble(side, text, sources) {
   // 이전 타이핑 애니메이션 취소
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
 
-  // ── 메시지 즉시 기록 (애니메이션 완료를 기다리지 않음)
-  // 이유: sendAction → _loadingBubble → clearTimeout 으로 애니메이션이 취소되면
-  //       tick() 완료 콜백이 실행되지 않아 _messages에 메시지가 누락됨.
-  //       동기적으로 먼저 기록해야 취소 시에도 토론 기록이 보장됨.
+  // ── 메시지 즉시 기록 (애니메이션 완료를 기다리지 않음 — 취소 시에도 기록 보장)
   const info = _charInfo(side);
   _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, stage: capturedStage, turn: capturedTurn, sectionId: _sectionId });
   _renderRecords();
@@ -637,6 +877,7 @@ function _fillBubble(side, text, sources) {
 
   function tick() {
     if (pIdx >= ps.length) {
+      _twTimer[side] = null;   // 자연 종료 → 타이머 핸들 리셋
       // 애니메이션 완료 → 출처 버튼 표시
       if (sources && sources.length) {
         if (side === 'left')  S.proSources = sources;
@@ -655,6 +896,7 @@ function _fillBubble(side, text, sources) {
           _pendingInputPrompt = null;
         }
       }
+      if (typeof onDone === 'function') onDone();   // 직렬화 큐 재개
       return;
     }
     const para = ps[pIdx];
@@ -662,6 +904,7 @@ function _fillBubble(side, text, sources) {
     pEls[pIdx].textContent = para.substring(0, end);
     if (end >= para.length) { pIdx++; cIdx = 0; }
     else                    { cIdx = end; }
+    el.scrollTop = el.scrollHeight;   // 타이핑 시 자동 아래 스크롤
     _twTimer[side] = setTimeout(tick, TW_MS);
   }
 
@@ -679,6 +922,7 @@ function _loadingBubble(side) {
 
 /* 이어하기 복원용 — 타이핑 애니메이션 없이 즉시 표시 */
 function _fillBubbleInstant(side, text, sources) {
+  _dbg('◆ _fillBubbleInstant(즉시표시):', side, '내용:', (text||'').slice(0,14));
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   const ps = text.split('\n').filter(l => l.trim());
@@ -820,6 +1064,13 @@ function _updateUserInputCount() {
 }
 window._updateUserInputCount = _updateUserInputCount;
 
+/* ── textarea 자동 높이 확장 ─────────────────────────────────── */
+function _autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+window._autoResizeInput = _autoResizeInput;
+
 /* ── Loading 버블 여부 체크 ────────────────────────────────── */
 function _isShowingLoading(side) {
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
@@ -925,9 +1176,41 @@ async function sendAction(action) {
   _sectionId++;                                               // 새 턴/추가토론 시작 → 새 섹션
   _sectionMeta[_sectionId] = { isExtra: action === 'extra' }; // extra vs regular 기록
   _hideActionBar();
-  _loadingBubble('left');
+  _loadingBubble('left');     // 양쪽 버블 즉시 비움 → 이전 턴 내용 제거
   _loadingBubble('right');
   document.getElementById('summaryCard').style.display = 'none';
+
+  // 진행 중 재접속: 서버 state 스냅샷으로 과거 메시지를 다시 그리지 않도록
+  _skipStateRestore = true;
+  S._isFreshDebate  = false;
+
+  // 추가 토론(extra): round_update가 같은 stage로 와도 턴 증가 금지 + 상대측 선공으로 처리하도록 표시
+  _pendingExtra = (action === 'extra');
+
+  // ── 다음 단계: 다음 stage/turn을 예측해 배지·폴리를 '발언 전에' 즉시 표시 ──
+  // (S.currentStage/currentTurn은 건드리지 않음 — 서버 round_update가 단일 진실원으로 갱신)
+  if (action === 'next') {
+    const _st = S.currentStage, _tn = S.currentTurn;
+    let _nSt = _st, _nTn = _tn;
+    if (_tn < 3)                       { _nTn = _tn + 1; }      // 같은 라운드 다음 턴
+    else if (_st === 'pro_round')      { _nSt = 'con_round'; _nTn = 1; }
+    else if (_st === 'con_round')      { _nSt = 'summary';   _nTn = 1; }
+    _displayStage = _nSt;
+    _displayTurn  = _nTn;
+    _updateStageDisplay();                                     // 배지 즉시 갱신
+    if (_nSt !== _st) {                                        // 새 단계 진입 → 폴리 안내 즉시 표시
+      if (S.mode === 'aiuser') _showAiUserRoundIntro(_nSt);
+      else                     _showPollyIntro(_nSt);
+    }
+  } else if (action === 'extra') {
+    // 추가 토론: 배지(턴 번호)는 그대로. 상대측(opp)이 먼저 반박하므로 그쪽에 로딩 표시.
+    if (S.currentStage === 'pro_round' || S.currentStage === 'con_round') {
+      const _rl  = ROUND_LEADER[S.currentStage];
+      const _opp = _rl === 'left' ? 'right' : 'left';
+      _clearBubble(_rl);
+      _loadingBubble(_opp);
+    }
+  }
 
   if (MOCK_MODE) {
     S.mockRound = (S.mockRound || 0) + 1;
@@ -952,7 +1235,9 @@ async function submitUserInput() {
   const text = document.getElementById('userInputField').value.trim();
   if (!text) return;
   if (text.length > 500) return;
-  document.getElementById('userInputField').value = '';
+  const inputEl = document.getElementById('userInputField');
+  inputEl.value = '';
+  inputEl.style.height = 'auto';   // 높이 초기화
   const cntEl = document.getElementById('userInputCount');
   if (cntEl) { cntEl.textContent = '0/500'; cntEl.style.color = '#b0bcb5'; }
   document.getElementById('userTurnBar').style.display = 'none';
@@ -995,6 +1280,9 @@ async function submitUserInput() {
   // 유저 제출 시 대기 중인 B-type 프롬프트 초기화
   _pendingInputPrompt = null;
   _loadingBubble(_aSide);
+  // 진행 중 재접속: 서버 state 스냅샷으로 과거 메시지를 다시 그리지 않도록
+  _skipStateRestore = true;
+  S._isFreshDebate  = false;
   try {
     await fetch(`/api/debates/${S.sessionId}/input/`, {
       method:  'POST',
@@ -1203,6 +1491,13 @@ function restartDebate() {
   _displayTurn       = 1;
   _lastAiMsgType     = null;
   _pendingInputPrompt = null;
+  _isReplaying       = false;
+  _isDisplayingState = false;
+  _replayQueue       = [];
+  _posSources        = { left: [], right: [] };
+  _pendingConPosition  = null;
+  _awaitingConPosFlush = false;
+  S._isFreshDebate     = false;
   for (const k in _sectionMeta) delete _sectionMeta[k];
   _sectionMeta[0]    = { isExtra: false };
   _renderRecords();
@@ -1259,21 +1554,36 @@ function updateMemoCount(textareaId, counterId) {
 window.updateMemoCount = updateMemoCount;
 
 // Persist memo to localStorage + 초기 글자수 표시
+// 키에 card_id 또는 session을 포함시켜 토론별로 메모 분리
 const _memoMap = {
   memoProText:   'memoProCount',
   memoConText:   'memoConCount',
   memoCheckText: 'memoCheckCount',
 };
-Object.entries(_memoMap).forEach(([id, countId]) => {
-  const el = document.getElementById(id);
-  try {
-    const saved = localStorage.getItem('policity_' + id);
-    if (saved) { el.value = saved; updateMemoCount(id, countId); }
-  } catch (_) {}
-  el.addEventListener('input', () => {
-    try { localStorage.setItem('policity_' + id, el.value); } catch (_) {}
+
+function _getMemoNamespace() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('card_id')) return 'card_' + p.get('card_id');
+  if (p.get('session')) return 'session_' + p.get('session');
+  return 'default';
+}
+
+function _initMemo() {
+  const ns = _getMemoNamespace();
+  Object.entries(_memoMap).forEach(([id, countId]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    try {
+      const saved = localStorage.getItem('policity_memo_' + ns + '_' + id);
+      el.value = saved || '';
+      updateMemoCount(id, countId);
+    } catch (_) {}
+    el.addEventListener('input', () => {
+      try { localStorage.setItem('policity_memo_' + ns + '_' + id, el.value); } catch (_) {}
+    });
   });
-});
+}
+_initMemo();
 
 /* ══════════════════════════════════════════════════════════════
    DEBATE RECORDS (session-local)
@@ -1451,10 +1761,10 @@ function _getCsrf() {
     ?.split('=')[1] || '';
 }
 
-/* ── URL에 session_id 있으면 이어하기 모드로 자동 진입 ────────── */
+/* ── URL에 session 있으면 이어하기 모드로 자동 진입 ────────── */
 (function _checkResume() {
   const params    = new URLSearchParams(window.location.search);
-  const sessionId = params.get('session_id');
+  const sessionId = params.get('session');
   if (sessionId && !MOCK_MODE) _resumeDebate(parseInt(sessionId, 10));
 })();
 

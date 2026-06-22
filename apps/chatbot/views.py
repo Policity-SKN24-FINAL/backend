@@ -19,6 +19,7 @@ POST /chat/message
     4. Return routing result + answer/recommendations to frontend
 """
 
+import json
 import logging
 import os
 from typing import Any
@@ -26,6 +27,7 @@ from typing import Any
 import httpx
 from django.conf import settings
 from django.db import models, transaction
+from django.http import StreamingHttpResponse
 from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -33,7 +35,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.cards.models import InfoCard
+from apps.cards.models import Bookmark, InfoCard
 from apps.users.models import User as ServiceUser, UserInterest
 from .models import ChatMessage, ChatMsgCard, ChatSession, ChatSummary
 
@@ -229,6 +231,22 @@ class ChatHistoryDetailView(APIView):
             status=status.HTTP_200_OK,
         )
 
+    def patch(self, request: Request, chat_session_id: int) -> Response:
+        try:
+            session = self._get_session(request, chat_session_id)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if session is None:
+            return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        title = request.data.get("session_title", "").strip()
+        if not title:
+            return Response({"detail": "session_title is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        session.session_title = title[:100]
+        session.save(update_fields=["session_title"])
+        return Response({"session_title": session.session_title}, status=status.HTTP_200_OK)
+
     def delete(self, request: Request, chat_session_id: int) -> Response:
         try:
             session = self._get_session(request, chat_session_id)
@@ -278,34 +296,79 @@ class ChatMsgCardSelectView(APIView):
             status=status.HTTP_200_OK,
         )
 
+# ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-# ─────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 #  POST /chat/recommendations
-# ─────────────────────────────────────────────────────────────────────────────
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def _build_user_profile_text(user) -> str:
+    parts = []
+
+    # 1. Declared interest categories 
+    category_names = list(
+        UserInterest.objects.filter(user=user)
+        .values_list("category__category_name", flat=True)
+    )
+    if category_names:
+        parts.append(f"관심 카테고리: {', '.join(category_names)}")
+
+    # 2. Cards the user has clicked before 
+    selected_card_titles = list(
+        InfoCard.objects.filter(
+            chat_msg_cards__chat_message__chat_session__user=user,
+            chat_msg_cards__is_selected=1,
+        )
+        .values_list("card_title", flat=True)
+        .distinct()[:10]
+    )
+    if selected_card_titles:
+        parts.append(f"관심 있게 읽은 카드: {'; '.join(selected_card_titles)}")
+
+    # 3. Bookmarked cards
+    bookmarked_titles = list(
+        InfoCard.objects.filter(bookmark__user=user)
+        .values_list("card_title", flat=True)[:10]
+    )
+    if bookmarked_titles:
+        parts.append(f"저장한 카드: {'; '.join(bookmarked_titles)}")
+
+    # Fallback: if totally new user with no history, use demographics
+    if len(parts) == 1:  # only categories
+        parts.append(f"나이: {user.age}세, 성별: {user.gender}")
+        if user.region:
+            parts.append(f"거주지: {user.region.sido} {user.region.sigungu}")
+
+    return "\n".join(parts)
+
 
 class RecommendationsView(APIView):
     """
-    First-chat card recommendations.
+    POST /chat/recommendations/
 
-    Called when the user opens a brand-new chat session with no history.
-    Django resolves the user's interest categories from MySQL, then asks
-    the FastAPI server to vector-search the Qdrant cards collection.
+    Called when the user opens a new chat session before sending any message.
+    Builds a personalized user-profile document from declared interests,
+    previously clicked cards, and bookmarks, then asks FastAPI to vector-search
+    Qdrant for the best matching InfoCards.
 
-    Request body
-    ------------
-    {
-        "last_20_msgs": "<optional serialised recent chat text>"
-    }
-
-    Response
-    --------
-    {
-        "chat_session_id": 42,
-        "cards": [
-            { "card_id": 7, "title": "청년 주거급여", ... },
-            ...
-        ]
-    }
+    No ChatSession or ChatMessage is written here — those are created by
+    ChatView when the user sends their first real message.
     """
 
     permission_classes = [IsAuthenticated]
@@ -316,38 +379,41 @@ class RecommendationsView(APIView):
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        # ── 1. Resolve category names from UserInterest ───────────────────────
-        # Adjust the field/related-name path to match your UserInterest model.
-        category_names: list[str] = list(
-            UserInterest.objects.filter(user=user)
-            .values_list("category__category_name", flat=True)
-        )
-        if not category_names:
+        # ── 1. Build personalized profile + exclusion list ────────────────────
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
             return Response(
                 {"detail": "No interests found for this user."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        last_20_msgs: str | None = request.data.get("last_20_msgs")
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(
+                chat_message__chat_session__user=user
+            )
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
 
-        # ── 2. Call FastAPI /chat/recommendations ──────────────────────────────────
+        # ── 2. Call FastAPI /chat/recommendations ─────────────────────────────
         try:
-            with httpx.Client(timeout=LLM_TIMEOUT) as client:
-                resp = client.post(
-                    RECOMMENDATIONS_URL,
-                    json={
-                        "user_id": user.pk,
-                        "target_categories": category_names,
-                        "last_20_msgs": last_20_msgs,
-                    },
-                )
-            resp.raise_for_status()
-            llm_resp = resp.json()
-            llm_message = llm_resp.get("message", "")
+            llm_resp = _post_llm(
+                "/chat/recommendations",
+                {
+                    "user_id":           user.pk,
+                    "user_profile_text": user_profile_text,
+                    "seen_card_ids":     seen_card_ids,
+                    "top_k":             3,
+                },
+            )
         except httpx.HTTPStatusError as exc:
             logger.error("FastAPI /recommendations error: %s", exc.response.text)
+            try:
+                llm_detail = exc.response.json()
+            except Exception:
+                llm_detail = exc.response.text
             return Response(
-                {"detail": "LLM server error.", "llm_detail": exc.response.json()},
+                {"detail": "LLM server error.", "llm_detail": llm_detail},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except httpx.RequestError as exc:
@@ -357,27 +423,25 @@ class RecommendationsView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        # llm_resp["results"] = [{ "id": "<qdrant_id>", "title": ..., "payload": {...} }, ...]
-        # The Qdrant point payload should contain a "card_id" field that matches
-        # the primary key in the InfoCard MySQL table. Only the top 3 hits are used.
+        llm_message: str = llm_resp.get("message", "")
+
+        # ── 3. Extract card_ids from Qdrant hits ──────────────────────────────
         card_ids: list[int] = []
-        qdrant_hits = llm_resp.get("results", [])[:3]
-        for hit in qdrant_hits:
-            payload = hit.get("payload") or {}
-            raw_card_id = payload.get("card_id")
+        for hit in llm_resp.get("results", [])[:5]:
+            raw_card_id = (hit.get("payload") or {}).get("card_id")
             if raw_card_id is not None:
                 try:
                     card_ids.append(int(raw_card_id))
                 except (TypeError, ValueError):
                     logger.warning("Non-integer card_id in Qdrant payload: %s", raw_card_id)
 
-        # ── 3. Fetch InfoCard rows from MySQL ────────────────────────────────
+        # ── 4. Fetch InfoCard rows from MySQL ─────────────────────────────────
         cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
         # Preserve Qdrant ranking order
         ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
 
-        # ── 4. Return cards to frontend (no DB writes — session/messages are
+        # ── 5. Return cards to frontend (no DB writes — session/messages are
         #       created only when the user actually sends their first query) ──
         return Response(
             {
@@ -410,32 +474,11 @@ class RecommendationsView(APIView):
 
 class ChatView(APIView):
     """
-    Main chatbot turn.
 
-    Django loads session state from MySQL, calls FastAPI /chat, then
-    persists whatever the LLM server returns.
-
-    Request body
-    ------------
-    {
-        "chat_session_id": 42,
-        "card_id": "7",          // optional — the card currently open
-        "user_query": "이 카드 신청 조건이 뭐야?"
-    }
-
-    Response
-    --------
-    {
-        "routing": "card_inquiry",          // "daily_life" | "card_inquiry" | "recommend"
-        "answer": "...",                    // present when routing == card_inquiry | daily_life
-        "recommendations": [7, 12, 3],     // present when routing == recommend
-        "chat_session_id": 42,
-        "chat_msg_id": 88
-    }
     """
 
     permission_classes = [IsAuthenticated]
-
+    # From frontend (request body)
     def post(self, request: Request) -> Response:
         try:
             user = _resolve_service_user(request.user)
@@ -455,7 +498,26 @@ class ChatView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # ── 1. Load or create ChatSession ────────────────────────────────────
+        # ── 1. Build personalized profile + exclusion list ────────────────────
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
+            return Response(
+                {"detail": "No interests found for this user."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(
+                chat_message__chat_session__user=user
+            )
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
+
+
+        # ── 2. Load existing ChatSession (new sessions are created only after
+        #       a successful LLM response, to avoid ghost sessions on blocks).
+        session = None
         if session_id:
             try:
                 session = ChatSession.objects.get(
@@ -466,58 +528,60 @@ class ChatView(APIView):
                     {"detail": "Chat session not found."},
                     status=status.HTTP_404_NOT_FOUND,
                 )
-        else:
-            session = ChatSession.objects.create(
-                user=user,
-                session_title=user_query[:50],
-            )
 
-        # Rename auto-generated recommendation titles once the user actually
-        # speaks — the first real message is a much more useful label than
-        # the generic "추천 카드 (...)" title set by RecommendationsView.
-        has_real_message = ChatMessage.objects.filter(
-            chat_session=session
-        ).exclude(input="").exists()
-        if not has_real_message and session.session_title != user_query[:50]:
-            session.session_title = user_query[:50]
-            session.save(update_fields=["session_title"])
-
-        # ── 2. Load chat history from ChatMessages ───────────────────────────
-        recent_msgs = (
-            ChatMessage.objects.filter(chat_session=session)
-            .order_by("-created_at")[:20]
-        )
+        # ── 3. Load chat history and summary (existing sessions only) ─────────
         chat_history: list[dict] = []
-        for msg in reversed(recent_msgs):           # oldest → newest
-            if msg.input:
-                chat_history.append({"role": "user",      "content": msg.input})
-            if msg.output:
-                chat_history.append({"role": "assistant", "content": msg.output})
+        chat_summary: str = ""
+        request_summary: bool = False
+        recent_msg_ids = None
+        latest_summary_obj = None
 
-        # ── 3. Load latest ChatSummary ────────────────────────────────────────
-        latest_summary_obj = (
-            ChatSummary.objects.filter(chat_session=session)
-            .order_by("-created_at")
-            .first()
-        )
-        chat_summary: str = latest_summary_obj.chat_summary if latest_summary_obj else ""
+        if session:
+            # Rename auto-generated recommendation titles once the user actually
+            # speaks — the first real message is a much more useful label than
+            # the generic "추천 카드 (...)" title set by RecommendationsView.
+            has_real_message = ChatMessage.objects.filter(
+                chat_session=session
+            ).exclude(input="").exists()
+            if not has_real_message and session.session_title != user_query[:50]:
+                session.session_title = user_query[:50]
+                session.save(update_fields=["session_title"])
 
-        # ── 4. Derive daily_life_conversation_count ───────────────────────────
-        # Count non-memory (daily-life) messages in this session.
-        daily_life_count: int = ChatMessage.objects.filter(
-            chat_session=session, is_memory=0
-        ).count()
+            recent_msgs = (
+                ChatMessage.objects.filter(chat_session=session, is_memory=0)
+                .order_by("-created_at")[:20]
+            )
+            if len(recent_msgs) >= 20:
+                request_summary = True
+                recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]
+            for msg in reversed(recent_msgs):
+                if msg.input:
+                    chat_history.append({"role": "user",      "content": msg.input})
+                if msg.output:
+                    chat_history.append({"role": "assistant", "content": msg.output})
+
+            latest_summary_obj = (
+                ChatSummary.objects.filter(chat_session=session)
+                .order_by("-created_at")
+                .first()
+            )
+            chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
+
+        #todo: daily_life_conversation_count- read from localstorage?? or llm just determines from last 3 messages if 0 then return casual if 3 then return recommendation
 
         # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
             "user_id":                        str(user.pk),
             "user_query":                     user_query,
             "card_id":                        card_id,
-            "chat_session_id":                str(session.chat_session_id),
+            "chat_session_id":                str(session.chat_session_id) if session else "",
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
-            "daily_life_conversation_count":  daily_life_count,
             "foul_count":                     user.foul_count,
+            "request_summary":                request_summary,
+            "recent_msg_ids":                 recent_msg_ids,
+            "user_profile_text":              user_profile_text,
+            "seen_card_ids":                  seen_card_ids,
         }
 
         try:
@@ -528,8 +592,10 @@ class ChatView(APIView):
                 err_body = exc.response.json()
             except Exception:
                 err_body = {}
-            if err_body.get("detail", {}).get("error") == "profanity_detected":
-                llm_foul_count = err_body.get("detail", {}).get("foul_count")
+            detail = err_body.get("detail") or {}
+            error_type = detail.get("error")
+            if error_type in ("profanity_detected", "biased_query"):
+                llm_foul_count = detail.get("foul_count")
                 if llm_foul_count is not None:
                     user.__class__.objects.filter(pk=user.pk).update(foul_count=llm_foul_count)
                     user.foul_count = llm_foul_count
@@ -538,12 +604,23 @@ class ChatView(APIView):
                         foul_count=models.F("foul_count") + 1
                     )
                     user.refresh_from_db(fields=["foul_count"])
-                detail = err_body.get("detail") or {}
+                if session and session.session_title == user_query[:50]:
+                    session.session_title = "제목 없음"
+                    session.save(update_fields=["session_title"])
+                if error_type == "profanity_detected":
+                    return Response(
+                        {
+                            "error":      "profanity_detected",
+                            "reason":     detail.get("reason", ""),
+                            "censored":   detail.get("censored", ""),
+                            "foul_count": user.foul_count,
+                        },
+                        status=status.HTTP_200_OK,
+                    )
                 return Response(
                     {
-                        "error":      "profanity_detected",
-                        "reason":     detail.get("reason", ""),
-                        "censored":   detail.get("censored", ""),
+                        "error":      "biased_query",
+                        "message":    detail.get("message", "특정 정당·후보·정책을 지지하거나 비방하는 답변하지 않습니다."),
                         "foul_count": user.foul_count,
                     },
                     status=status.HTTP_200_OK,
@@ -570,6 +647,9 @@ class ChatView(APIView):
                     foul_count=models.F("foul_count") + 1
                 )
                 user.refresh_from_db(fields=["foul_count"])
+            if session and session.session_title == user_query[:50]:
+                session.session_title = "제목 없음"
+                session.save(update_fields=["session_title"])
             return Response(
                 {
                     "error":      "profanity_detected",
@@ -580,15 +660,22 @@ class ChatView(APIView):
                 status=status.HTTP_200_OK,
             )
         routing:         str       = llm_resp.get("routing", "card_inquiry")
-        answer:          str       = llm_resp.get("answer") or ""
+        answer:          str       = llm_resp.get("answer") or llm_resp.get("message") or ""
         recommendations: list[str] = llm_resp.get("recommendations") or []
-        was_compressed:  bool      = llm_resp.get("history_was_compressed", False)
-        new_summary:     str       = llm_resp.get("chat_summary", "")
-        updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
+        new_summary:     str       = llm_resp.get("new_summary", "")
+        # updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
         resp_foul_count: int | None = llm_resp.get("foul_count")
+        resp_recent_msg_ids: list[int] = llm_resp.get("recent_msg_ids") or []
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
+
+            # Create the session now that the LLM responded successfully.
+            if session is None:
+                session = ChatSession.objects.create(
+                    user=user,
+                    session_title=user_query[:50],
+                )
 
             # Save the initial recommendation cards as a system-initiated message
             # when a brand-new session is being created for the first time.
@@ -656,17 +743,21 @@ class ChatView(APIView):
                     if cid in card_map
                 ])
 
-            # Persist new summary only when the LLM server compressed history
-            if was_compressed and new_summary:
+            # Persist new summary and mark compressed messages as is_memory=1
+            if new_summary:
                 ChatSummary.objects.create(
                     chat_session=session,
                     chat_summary=new_summary,
-                    is_memory=0,        # 0 = 사용 중
+                    is_memory=0,
                 )
-                # 이전 요약 비활성화
                 if latest_summary_obj:
                     latest_summary_obj.is_memory = 1
                     latest_summary_obj.save(update_fields=["is_memory"])
+                if resp_recent_msg_ids:
+                    ChatMessage.objects.filter(
+                        chat_msg_id__in=resp_recent_msg_ids,
+                        chat_session=session,
+                    ).update(is_memory=1)
 
             # Sync foul_count from LLM response if provided
             if resp_foul_count is not None:
@@ -684,10 +775,300 @@ class ChatView(APIView):
             "foul_count":      user.foul_count,
         }
 
-        if routing in ("daily_life", "card_inquiry"):
+        if routing in ("daily_life", "card_inquiry", "recommend", "recommend_reason"):
             response_body["answer"] = answer
 
         if routing == "recommend" and recommendations:
             response_body["recommendations"] = [int(r) for r in recommendations if str(r).isdigit()]
+            # Return chat_msg_card_id for each card so the frontend can PATCH selections
+            chat_msg_card_map = {
+                str(link["card_id"]): link["chat_msg_card_id"]
+                for link in ChatMsgCard.objects.filter(chat_message=msg).values("chat_msg_card_id", "card_id")
+            }
+            response_body["chat_msg_card_map"] = chat_msg_card_map
 
         return Response(response_body, status=status.HTTP_200_OK)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  POST /chat/stream
+# ─────────────────────────────────────────────────────────────────────────────
+
+CHAT_STREAM_URL = f"{LLM_SERVER_URL}/chat/message/stream"
+
+
+class ChatStreamView(APIView):
+    """
+    POST /api/chatbot/stream/
+
+    Streams the LLM response to the browser as SSE (text/event-stream).
+    The frontend receives the same event types as FastAPI emits:
+      {"type": "meta", ...}
+      {"type": "chunk", "text": "..."}
+      {"type": "recommend", ...}
+      {"type": "done", ...}
+      {"type": "error", ...}
+
+    DB writes happen after the "done" event is received from FastAPI,
+    still inside the generator so the session/messages are persisted
+    before the stream closes.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> StreamingHttpResponse:
+        try:
+            user = _resolve_service_user(request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        data = request.data
+        user_query: str        = data.get("user_query", "").strip()
+        card_id: str | None    = data.get("card_id")
+        session_id: int | None = data.get("chat_session_id")
+        reco_card_ids: list    = data.get("reco_card_ids") or []
+        reco_message: str      = data.get("reco_message", "").strip() or "오늘의 카드 추천이야. 뭐든지 물어봐! 😊"
+        selected_reco_card_id: str = str(data.get("selected_reco_card_id", "") or "")
+
+        if not user_query:
+            return Response({"detail": "user_query is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user_profile_text = _build_user_profile_text(user)
+        if not user_profile_text:
+            return Response({"detail": "No interests found for this user."}, status=status.HTTP_400_BAD_REQUEST)
+
+        seen_card_ids: list[int] = list(
+            ChatMsgCard.objects.filter(chat_message__chat_session__user=user)
+            .values_list("card_id", flat=True)
+            .distinct()
+        )
+
+        session = None
+        if session_id:
+            try:
+                session = ChatSession.objects.get(chat_session_id=session_id, user=user, is_delete=0)
+            except ChatSession.DoesNotExist:
+                return Response({"detail": "Chat session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        chat_history: list[dict] = []
+        chat_summary: str = ""
+        request_summary: bool = False
+        recent_msg_ids = None
+        latest_summary_obj = None
+
+        if session:
+            has_real_message = ChatMessage.objects.filter(chat_session=session).exclude(input="").exists()
+            if not has_real_message and session.session_title != user_query[:50]:
+                session.session_title = user_query[:50]
+                session.save(update_fields=["session_title"])
+
+            recent_msgs = (
+                ChatMessage.objects.filter(chat_session=session, is_memory=0)
+                .order_by("-created_at")[:20]
+            )
+            if len(recent_msgs) >= 20:
+                request_summary = True
+                recent_msg_ids = [msg.chat_msg_id for msg in recent_msgs]
+            for msg in reversed(recent_msgs):
+                if msg.input:
+                    chat_history.append({"role": "user", "content": msg.input})
+                if msg.output:
+                    chat_history.append({"role": "assistant", "content": msg.output})
+
+            latest_summary_obj = (
+                ChatSummary.objects.filter(chat_session=session)
+                .order_by("-created_at")
+                .first()
+            )
+            chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
+
+        llm_payload = {
+            "user_id":           str(user.pk),
+            "user_query":        user_query,
+            "card_id":           card_id,
+            "chat_session_id":   str(session.chat_session_id) if session else "",
+            "chat_history":      chat_history,
+            "chat_summary":      chat_summary,
+            "foul_count":        user.foul_count,
+            "request_summary":   request_summary,
+            "recent_msg_ids":    recent_msg_ids,
+            "user_profile_text": user_profile_text,
+            "seen_card_ids":     seen_card_ids,
+        }
+
+        def _stream_generator():
+            nonlocal session
+            collected_chunks: list[str] = []
+            meta: dict = {}
+            done_data: dict = {}
+            recommend_data: dict = {}
+
+            try:
+                with httpx.Client(timeout=120.0) as client:
+                    with client.stream("POST", CHAT_STREAM_URL, json=llm_payload) as resp:
+                        resp.raise_for_status()
+                        for line in resp.iter_lines():
+                            if not line.startswith("data: "):
+                                continue
+                            raw = line[6:]
+                            try:
+                                event = json.loads(raw)
+                            except json.JSONDecodeError:
+                                continue
+
+                            etype = event.get("type")
+
+                            if etype == "meta":
+                                meta = event
+                                # Forward meta with session_id resolved on Django side
+                                out = dict(event)
+                                if session:
+                                    out["chat_session_id"] = session.chat_session_id
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+                            elif etype == "chunk":
+                                collected_chunks.append(event.get("text", ""))
+                                yield f"data: {raw}\n\n"
+
+                            elif etype == "recommend":
+                                recommend_data = event
+                                yield f"data: {raw}\n\n"
+
+                            elif etype == "done":
+                                done_data = event
+                                # DB writes happen here; _persist_chat returns the session
+                                session = _persist_chat(
+                                    user=user,
+                                    session=session,
+                                    session_id=session_id,
+                                    user_query=user_query,
+                                    card_id=card_id,
+                                    routing=meta.get("routing", "card_inquiry"),
+                                    answer="".join(collected_chunks) or recommend_data.get("message", ""),
+                                    recommendations=recommend_data.get("recommendations") or [],
+                                    new_summary=done_data.get("new_summary", ""),
+                                    resp_recent_msg_ids=done_data.get("recent_msg_ids") or [],
+                                    resp_foul_count=done_data.get("foul_count"),
+                                    reco_card_ids=reco_card_ids,
+                                    reco_message=reco_message,
+                                    selected_reco_card_id=selected_reco_card_id,
+                                    latest_summary_obj=latest_summary_obj,
+                                )
+                                out = dict(done_data)
+                                out["chat_session_id"] = session.chat_session_id
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+                            elif etype == "error":
+                                # Profanity / bias block from FastAPI
+                                foul = done_data.get("foul_count") or event.get("foul_count")
+                                if foul is not None:
+                                    user.__class__.objects.filter(pk=user.pk).update(foul_count=foul)
+                                    user.foul_count = foul
+                                else:
+                                    user.__class__.objects.filter(pk=user.pk).update(
+                                        foul_count=models.F("foul_count") + 1
+                                    )
+                                    user.refresh_from_db(fields=["foul_count"])
+                                out = dict(event)
+                                out["foul_count"] = user.foul_count
+                                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+
+            except httpx.HTTPStatusError as exc:
+                logger.error("FastAPI stream error: %s", exc)
+                yield f"data: {json.dumps({'type': 'error', 'detail': 'LLM server error.'}, ensure_ascii=False)}\n\n"
+            except httpx.RequestError as exc:
+                logger.error("FastAPI stream unreachable: %s", exc)
+                yield f"data: {json.dumps({'type': 'error', 'detail': 'LLM server unreachable.'}, ensure_ascii=False)}\n\n"
+
+        response = StreamingHttpResponse(_stream_generator(), content_type="text/event-stream")
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"  # disable nginx buffering
+        return response
+
+
+def _persist_chat(
+    *,
+    user,
+    session,
+    session_id,
+    user_query: str,
+    card_id,
+    routing: str,
+    answer: str,
+    recommendations: list,
+    new_summary: str,
+    resp_recent_msg_ids: list,
+    resp_foul_count,
+    reco_card_ids: list,
+    reco_message: str,
+    selected_reco_card_id: str,
+    latest_summary_obj,
+) -> "ChatSession":
+    """Write ChatSession / ChatMessage / ChatMsgCard / ChatSummary to MySQL. Returns the session."""
+    with transaction.atomic():
+        if session is None:
+            session = ChatSession.objects.create(user=user, session_title=user_query[:50])
+
+        if not session_id and reco_card_ids:
+            try:
+                reco_ids_int = [int(cid) for cid in reco_card_ids]
+            except (TypeError, ValueError):
+                reco_ids_int = []
+            if reco_ids_int:
+                reco_cards_qs = InfoCard.objects.filter(pk__in=reco_ids_int)
+                reco_card_map = {c.pk: c for c in reco_cards_qs}
+                initial_msg = ChatMessage.objects.create(
+                    chat_session=session, input="", output=reco_message, is_memory=0
+                )
+                ChatMsgCard.objects.bulk_create([
+                    ChatMsgCard(
+                        chat_message=initial_msg,
+                        card=reco_card_map[cid],
+                        is_selected=1 if str(cid) == selected_reco_card_id else 0,
+                    )
+                    for cid in reco_ids_int if cid in reco_card_map
+                ])
+
+        is_memory = 1 if routing == "card_inquiry" else 0
+        msg = ChatMessage.objects.create(
+            chat_session=session, input=user_query, output=answer, is_memory=is_memory
+        )
+
+        if card_id:
+            try:
+                discussed_card = InfoCard.objects.get(pk=int(card_id))
+                ChatMsgCard.objects.create(chat_message=msg, card=discussed_card, is_selected=1)
+            except (InfoCard.DoesNotExist, TypeError, ValueError):
+                logger.warning("card_id %s not found or invalid", card_id)
+
+        if recommendations:
+            card_ids_int = []
+            for raw in recommendations:
+                try:
+                    card_ids_int.append(int(raw))
+                except (TypeError, ValueError):
+                    pass
+            cards_qs = InfoCard.objects.filter(pk__in=card_ids_int)
+            card_map = {c.pk: c for c in cards_qs}
+            ChatMsgCard.objects.bulk_create([
+                ChatMsgCard(chat_message=msg, card=card_map[cid], is_selected=0)
+                for cid in card_ids_int if cid in card_map
+            ])
+
+        if new_summary:
+            ChatSummary.objects.create(chat_session=session, chat_summary=new_summary, is_memory=0)
+            if latest_summary_obj:
+                latest_summary_obj.is_memory = 1
+                latest_summary_obj.save(update_fields=["is_memory"])
+            if resp_recent_msg_ids:
+                ChatMessage.objects.filter(
+                    chat_msg_id__in=resp_recent_msg_ids, chat_session=session
+                ).update(is_memory=1)
+
+        if resp_foul_count is not None:
+            user.__class__.objects.filter(pk=user.pk).update(foul_count=resp_foul_count)
+            user.foul_count = resp_foul_count
+
+        session.save(update_fields=["updated_at"])
+
+    return session
