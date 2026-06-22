@@ -7,6 +7,7 @@ import os
 
 import httpx
 from asgiref.sync import sync_to_async
+from django.db import models
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views import View
@@ -28,6 +29,11 @@ from .serializers import (
 logger = logging.getLogger(__name__)
 
 AI_AGENT_URL = os.getenv("AI_AGENT_URL", "http://localhost:8001")
+
+FOUL_VIOLATIONS = {
+    "profanity", "political_slur", "group_stigma",
+    "regional_slur", "threat", "hate_suffix", "context_hate",
+}
 
 STAGE_TO_ROUND = {
     "position":  "1",
@@ -160,6 +166,15 @@ class DebateStreamView(View):
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
 
         @sync_to_async
+        def _bump_foul_count():
+            from apps.users.models import User
+            User.objects.filter(pk=session.user_id).update(foul_count=models.F("foul_count") + 1)
+            new_count = User.objects.filter(pk=session.user_id).values_list("foul_count", flat=True).first()
+            if new_count is not None and new_count >= 3:
+                User.objects.filter(pk=session.user_id).update(is_blocked=True)
+            return new_count
+
+        @sync_to_async
         def _save_message(participant, save_type, content):
             DebateMessage.objects.create(
                 debate_session=session,
@@ -208,6 +223,16 @@ class DebateStreamView(View):
                                         if new_round != session.current_round:
                                             await _save_round(new_round)
 
+                                    elif event_type == "warning":
+                                        vtype = event_data.get("violation_type", "")
+                                        if vtype in FOUL_VIOLATIONS:
+                                            new_count = await _bump_foul_count()
+                                            event_data["foul_count"] = new_count
+                                            event_data["category"]   = "foul"
+                                        else:
+                                            event_data["category"] = "off_topic"
+                                        raw = json.dumps(event_data, ensure_ascii=False)
+
                                 except json.JSONDecodeError:
                                     pass
 
@@ -235,9 +260,14 @@ class DebateInputView(View):
             return JsonResponse(serializer.errors, status=400)
 
         try:
-            DebateSession.objects.get(debate_session_id=debate_session_id)
+            session = DebateSession.objects.select_related("user").get(
+                debate_session_id=debate_session_id
+            )
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        if session.user.is_blocked:
+            return JsonResponse({"error": "service_blocked"}, status=403)
 
         try:
             with httpx.Client(timeout=30) as client:
@@ -288,9 +318,14 @@ class DebateQuestionView(View):
     def post(self, request, debate_session_id):
         data = _json_body(request)
         try:
-            session = DebateSession.objects.get(debate_session_id=debate_session_id)
+            session = DebateSession.objects.select_related("user").get(
+                debate_session_id=debate_session_id
+            )
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        if session.user.is_blocked:
+            return JsonResponse({"error": "service_blocked"}, status=403)
 
         try:
             with httpx.Client(timeout=120) as client:
@@ -305,6 +340,29 @@ class DebateQuestionView(View):
         except httpx.HTTPError as e:
             logger.error(f"ai_agent question 전달 실패: {e}")
             return JsonResponse({"error": "AI 서버 연결 실패"}, status=503)
+
+        # 욕설/혐오 필터 차단 처리
+        if result.get("error") == "profanity_detected":
+            vtype = result.get("violation_type", "")
+            if vtype in FOUL_VIOLATIONS:
+                from apps.users.models import User as _UserModel
+                _UserModel.objects.filter(pk=session.user_id).update(
+                    foul_count=models.F("foul_count") + 1
+                )
+                new_count = _UserModel.objects.filter(pk=session.user_id).values_list(
+                    "foul_count", flat=True
+                ).first()
+                if new_count is not None and new_count >= 3:
+                    _UserModel.objects.filter(pk=session.user_id).update(is_blocked=True)
+                return JsonResponse({
+                    "error":      "profanity_detected",
+                    "foul_count": new_count,
+                    "message":    result.get("message", ""),
+                })
+            return JsonResponse({
+                "error":   "off_topic",
+                "message": result.get("message", ""),
+            })
 
         # 질문(USER) + 답변(AI) DB 저장
         DebateMessage.objects.create(

@@ -62,6 +62,7 @@ class User(models.Model):
         verbose_name="거주지",
     )
     foul_count       = models.SmallIntegerField(default=0, verbose_name="욕설 사용 횟수")
+    is_blocked       = models.BooleanField(default=False, verbose_name="서비스 이용 차단 여부")
 
     class Meta:
         db_table = "USERS"

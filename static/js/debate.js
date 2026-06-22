@@ -528,7 +528,11 @@ function _drainEv() {
       _showFinal(ev.data || ev);
       break;
     case 'warning':
-      _showUserWarning(ev.message);
+      if (ev.category === 'foul' || typeof ev.foul_count === 'number') {
+        _showFoulWarning(ev.foul_count);
+      } else {
+        _showUserWarning(ev.message);
+      }
       _drainEv();
       break;
     case 'error':
@@ -1044,6 +1048,15 @@ function _computeInputPrompt() {
   return null;
 }
 
+/* ── 욕설·혐오 경고 [경고 N/3] ────────────────────────────── */
+function _showFoulWarning(count) {
+  const n = (typeof count === 'number' && count > 0) ? count : 1;
+  const msg = `[경고 ${n}/3] 욕설, 모욕, 혐오 및 차별적 표현이 감지되었습니다. ` +
+              `부적절한 이용 행위가 지속될 경우 운영 정책에 의해 사전 통보 없이 ` +
+              `서비스 이용이 영구 차단될 수 있습니다.`;
+  _showUserWarning(msg);
+}
+
 /* ── 주제 이탈·금칙어 경고 (서버 warning SSE) ──────────────── */
 function _showUserWarning(msg) {
   document.getElementById('pollyIntroHeader').textContent = '⚠️ 입력 내용을 확인해주세요';
@@ -1284,11 +1297,18 @@ async function submitUserInput() {
   _skipStateRestore = true;
   S._isFreshDebate  = false;
   try {
-    await fetch(`/api/debates/${S.sessionId}/input/`, {
+    const res = await fetch(`/api/debates/${S.sessionId}/input/`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _getCsrf() },
       body:    JSON.stringify({ user_input: text }),
     });
+    if (res.status === 403) {
+      const d = await res.json().catch(() => ({}));
+      if (d.error === 'service_blocked') {
+        _showUserWarning('서비스 이용이 차단되었습니다. 운영 정책에 의해 이용이 제한됩니다.');
+        return;
+      }
+    }
     _startSSE();
   } catch (e) { console.error(e); }
 }
@@ -1366,7 +1386,28 @@ async function submitQuestion() {
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _getCsrf() },
       body:    JSON.stringify({ user_input: text, question_target: S.currentAskTarget }),
     });
+    if (res.status === 403) {
+      const d = await res.json().catch(() => ({}));
+      if (d.error === 'service_blocked') {
+        _showUserWarning('서비스 이용이 차단되었습니다. 운영 정책에 의해 이용이 제한됩니다.');
+        document.getElementById('leftBubble').style.visibility  = 'visible';
+        document.getElementById('rightBubble').style.visibility = 'visible';
+        return;
+      }
+    }
     const data = await res.json();
+    if (data.error === 'profanity_detected') {
+      _showFoulWarning(data.foul_count);
+      document.getElementById('leftBubble').style.visibility  = 'visible';
+      document.getElementById('rightBubble').style.visibility = 'visible';
+      return;
+    }
+    if (data.error === 'off_topic') {
+      _showUserWarning(data.message);
+      document.getElementById('leftBubble').style.visibility  = 'visible';
+      document.getElementById('rightBubble').style.visibility = 'visible';
+      return;
+    }
     if (data.content) {
       const side = data.participant === 'pro' ? 'left' : 'right';
       document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
