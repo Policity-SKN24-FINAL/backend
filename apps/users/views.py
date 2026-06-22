@@ -856,11 +856,31 @@ def _verified_cache_key(email): return f"email_verified:{email}"
 
 # ── 이메일 인증코드 발송 ───────────────────────────────────────────────────────
 
-import base64
+from functools import lru_cache
+from io import BytesIO
 
+from django.contrib.staticfiles import finders
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
-from apps.users.email_assets import POLI_EMAIL_IMAGE_BASE64
+from PIL import Image
+
+EMAIL_LOGO_SIZE = 56  # 이메일 본문에 인라인으로 들어가는 표시 크기(px)
+
+
+@lru_cache(maxsize=1)
+def _get_email_logo_bytes() -> bytes:
+    """
+    static/assets/poli_profile.png(고화질 원본, ~1.5MB)을 이메일 인라인용
+    56px PNG로 리사이즈한 바이트를 반환한다.
+    원본 파일은 서버 실행 중 바뀌지 않으므로 최초 1회만 리사이즈하고 메모리에 캐싱한다.
+    """
+    source_path = finders.find("assets/poli_profile.png")
+    with Image.open(source_path) as img:
+        img = img.convert("RGBA")
+        img.thumbnail((EMAIL_LOGO_SIZE, EMAIL_LOGO_SIZE), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        return buf.getvalue()
 
 
 def build_verification_email_html(title: str, code: str) -> str:
@@ -883,8 +903,7 @@ def send_verification_email(*, subject: str, to_email: str, title: str, code: st
     msg.attach_alternative(html_body, "text/html")
     msg.mixed_subtype = "related"
 
-    image_bytes = base64.b64decode(POLI_EMAIL_IMAGE_BASE64)
-    image = MIMEImage(image_bytes, _subtype="png")
+    image = MIMEImage(_get_email_logo_bytes(), _subtype="png")
     image.add_header("Content-ID", "<poli_logo>")
     image.add_header("Content-Disposition", "inline", filename="poli_logo.png")
     msg.attach(image)
@@ -1285,11 +1304,8 @@ class PasswordResetView(APIView):
         user.save(update_fields=["password", "is_temp_password", "login_fail_count"])
 
         cache.delete(verified_key)
+        return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
 
-<<<<<<< Updated upstream
-        return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
-=======
-        return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
 
 # ── 채팅 히스토리 (card_type 포함) ────────────────────────────────────────────
 
@@ -1418,4 +1434,3 @@ class MeView(APIView):
             return Response({'detail': '인증 실패'}, status=status.HTTP_401_UNAUTHORIZED)
         return Response({'gender': user.gender})
         return Response({'detail': '삭제됨'}, status=status.HTTP_200_OK)
->>>>>>> Stashed changes

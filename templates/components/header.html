@@ -108,6 +108,13 @@
     document.getElementById('header-guest').style.display = 'none';
     document.getElementById('header-user').style.display  = '';
     document.getElementById('header-nickname').textContent = nickname + '님';
+
+    // 헤더가 바뀌었으니 드롭다운 위치 기준(헤더 높이/좌표)도 다시 측정
+    function syncDropdownPosition() {
+      window.PoliCitySyncHeaderHeight && window.PoliCitySyncHeaderHeight();
+    }
+    if (document.readyState !== 'loading') syncDropdownPosition();
+    else document.addEventListener('DOMContentLoaded', syncDropdownPosition);
   }
 
   // active 메뉴 설정
