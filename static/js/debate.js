@@ -545,7 +545,13 @@ function _drainEv() {
       _showFinal(ev.data || ev);
       break;
     case 'warning':
-      _showUserWarning(ev.message);
+      if (ev.category === 'foul' || typeof ev.foul_count === 'number') {
+        if (typeof window.showProfanityModal === 'function') {
+          window.showProfanityModal(ev.foul_count);
+        }
+      } else {
+        _showUserWarning(ev.message);
+      }
       _drainEv();
       break;
     case 'error':
@@ -1384,6 +1390,20 @@ async function submitQuestion() {
       body:    JSON.stringify({ user_input: text, question_target: S.currentAskTarget }),
     });
     const data = await res.json();
+    if (data.error === 'profanity_detected') {
+      if (typeof window.showProfanityModal === 'function') {
+        window.showProfanityModal(data.foul_count);
+      }
+      document.getElementById('leftBubble').style.visibility  = 'visible';
+      document.getElementById('rightBubble').style.visibility = 'visible';
+      return;
+    }
+    if (data.error === 'off_topic') {
+      _showUserWarning(data.message);
+      document.getElementById('leftBubble').style.visibility  = 'visible';
+      document.getElementById('rightBubble').style.visibility = 'visible';
+      return;
+    }
     if (data.content) {
       const side = data.participant === 'pro' ? 'left' : 'right';
       document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
