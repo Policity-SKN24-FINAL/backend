@@ -1050,6 +1050,12 @@ class SignupView(APIView):
             birth_year  = int(birth_year)
             birth_month = int(birth_month)
             birth_day   = int(birth_day)
+
+            import calendar  # ↓ 여기 추가
+            max_day = calendar.monthrange(birth_year, birth_month)[1]
+            if birth_day > max_day:
+                errors["birth"] = "올바른 생년월일을 입력해 주세요."
+            
             today = timezone.localdate()
             age = today.year - birth_year - (
                 (today.month, today.day) < (birth_month, birth_day)

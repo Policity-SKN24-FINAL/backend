@@ -378,12 +378,51 @@
     }
   });
 
-  birthDay.addEventListener("blur", function () {
+birthDay.addEventListener("blur", function () {
     const d = parseInt(this.value);
-    if (this.value && (d < 1 || d > 31)) {
+    const year = parseInt(birthYear.value);
+    const month = parseInt(birthMonth.value);
+    
+    if (!this.value) { removeError(this); return; }
+    
+    if (d < 1 || d > 31) {
       showError(this, "1~31 사이의 일을 입력해 주세요.");
-    } else {
-      removeError(this);
+      return;
+    }
+    
+    if (year && month >= 1 && month <= 12) {
+      const max = new Date(year, month, 0).getDate();
+      if (d > max) {
+        showError(this, `${month}월은 최대 ${max}일까지 입력할 수 있습니다.`);
+        return;
+      }
+    }
+    
+    removeError(this);
+  });
+
+  // ↓ 여기 추가
+  function getMaxDay(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  birthMonth.addEventListener("input", function () {
+    const year = parseInt(birthYear.value) || new Date().getFullYear();
+    const month = parseInt(this.value);
+    if (month >= 1 && month <= 12) {
+      const max = getMaxDay(year, month);
+      birthDay.max = max;
+      if (parseInt(birthDay.value) > max) birthDay.value = max;
+    }
+  });
+
+  birthYear.addEventListener("input", function () {
+    const year = parseInt(this.value);
+    const month = parseInt(birthMonth.value);
+    if (year && month >= 1 && month <= 12) {
+      const max = getMaxDay(year, month);
+      birthDay.max = max;
+      if (parseInt(birthDay.value) > max) birthDay.value = max;
     }
   });
 

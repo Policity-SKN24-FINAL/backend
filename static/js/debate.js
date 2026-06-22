@@ -506,7 +506,8 @@ function _startSSE() {
 ══════════════════════════════════════════════════════════════ */
 let _evQ    = [];
 let _evBusy = false;   // message가 타이핑 중이면 true → 다음 이벤트 대기
-const _MSG_GAP_MS   = 600;    // 발언과 발언 사이 간격
+// const _MSG_GAP_MS   = 600;    // FOR TEST 테스트용, 발언과 발언 사이(ms) 간격
+const _MSG_GAP_MS   = 1000;    // 발언과 발언 사이(ms) 간격
 const _STAGE_READ_MS = 2200;  // 스테이지 전환 시 이전 단계를 읽을 시간
 
 function _feedEvent(ev) {
@@ -670,8 +671,9 @@ function _nextIntroStage() {
 
 
 /* ── Typewriter 설정 ───────────────────────────────────────── */
-const TW_CHUNK = 2;   // 틱당 글자 수
-const TW_MS    = 25;  // 틱 간격(ms) → 약 80자/초
+const TW_CHUNK = 2;   // 한 번에 찍는 글자 수
+// const TW_MS    = 20;  // FOR TEST 테스트용, 찍는 간격(ms)
+const TW_MS    = 100;  // 찍는 간격(ms)
 const _twTimer  = { left: null, right: null };  // 진행 중 타이머 핸들
 const _sideStage = { left: null, right: null }; // 사이드별 마지막 표시 스테이지
 

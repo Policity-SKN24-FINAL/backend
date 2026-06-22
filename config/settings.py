@@ -28,7 +28,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 DEBUG = os.getenv("DEBUG", "False") == "True"
 # ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS")
-ALLOWED_HOSTS = ["3.37.200.246", "localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["3.37.200.246", "localhost", "127.0.0.1", "policity.kro.kr", "www.policity.kro.kr"]
 
 # Application definition
 
@@ -185,9 +185,8 @@ SIMPLE_JWT = {
 
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1"),
-        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": "/tmp/policity_cache",
     }
 }
 
