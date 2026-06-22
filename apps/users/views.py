@@ -52,6 +52,13 @@ class RegionListCreateView(generics.ListCreateAPIView):
     queryset         = Region.objects.all()
     serializer_class = RegionSerializer
 
+    def create(self, request, *args, **kwargs):
+        sido    = request.data.get('sido', '')
+        sigungu = request.data.get('sigungu', '')
+        region, _ = Region.objects.get_or_create(sido=sido, sigungu=sigungu)
+        serializer = self.get_serializer(region)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
 
 class RegionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset         = Region.objects.all()
@@ -1137,7 +1144,7 @@ class LoginView(APIView):
         # 잠금 상태 확인 (foul_count)
         if user.foul_count >= 3:
             return Response(
-                {"error": "혐오·욕설 표현 누적으로 계정이 제한되었습니다.\n고객센터에 문의해주세요.", "locked": True, "locked_reason": "foul"},
+                {"error": "혐오·욕설 표현 누적으로 계정이 제한되었습니다.\npolicity.biz@gmail.com로 문의해주세요.", "locked": True, "locked_reason": "foul"},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
