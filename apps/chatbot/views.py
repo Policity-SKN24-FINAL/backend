@@ -427,7 +427,7 @@ class RecommendationsView(APIView):
 
         # ── 3. Extract card_ids from Qdrant hits ──────────────────────────────
         card_ids: list[int] = []
-        for hit in llm_resp.get("results", [])[:5]:
+        for hit in llm_resp.get("results", []):
             raw_card_id = (hit.get("payload") or {}).get("card_id")
             if raw_card_id is not None:
                 try:
@@ -438,8 +438,8 @@ class RecommendationsView(APIView):
         # ── 4. Fetch InfoCard rows from MySQL ─────────────────────────────────
         cards_qs = InfoCard.objects.select_related("category").filter(pk__in=card_ids)
         card_map = {c.pk: c for c in cards_qs}
-        # Preserve Qdrant ranking order
-        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map]
+        # Preserve Qdrant ranking order; cap at 3
+        ordered_cards = [card_map[cid] for cid in card_ids if cid in card_map][:3]
 
         # ── 5. Return cards to frontend (no DB writes — session/messages are
         #       created only when the user actually sends their first query) ──
@@ -937,7 +937,7 @@ class ChatStreamView(APIView):
                             elif etype == "done":
                                 done_data = event
                                 # DB writes happen here; _persist_chat returns the session
-                                session = _persist_chat(
+                                session, reco_chat_msg_card_map = _persist_chat(
                                     user=user,
                                     session=session,
                                     session_id=session_id,
@@ -956,6 +956,8 @@ class ChatStreamView(APIView):
                                 )
                                 out = dict(done_data)
                                 out["chat_session_id"] = session.chat_session_id
+                                if reco_chat_msg_card_map:
+                                    out["reco_card_map"] = reco_chat_msg_card_map
                                 yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
 
                             elif etype == "error":
@@ -1003,8 +1005,11 @@ def _persist_chat(
     reco_message: str,
     selected_reco_card_id: str,
     latest_summary_obj,
-) -> "ChatSession":
-    """Write ChatSession / ChatMessage / ChatMsgCard / ChatSummary to MySQL. Returns the session."""
+) -> tuple["ChatSession", dict]:
+    """Write ChatSession / ChatMessage / ChatMsgCard / ChatSummary to MySQL.
+    Returns (session, reco_chat_msg_card_map) where reco_chat_msg_card_map is
+    {str(card_id): chat_msg_card_id} for the initial reco message cards."""
+    reco_chat_msg_card_map: dict = {}
     with transaction.atomic():
         if session is None:
             session = ChatSession.objects.create(user=user, session_title=user_query[:50])
@@ -1028,6 +1033,11 @@ def _persist_chat(
                     )
                     for cid in reco_ids_int if cid in reco_card_map
                 ])
+                reco_chat_msg_card_map = {
+                    str(link["card_id"]): link["chat_msg_card_id"]
+                    for link in ChatMsgCard.objects.filter(chat_message=initial_msg)
+                    .values("card_id", "chat_msg_card_id")
+                }
 
         is_memory = 1 if routing == "card_inquiry" else 0
         msg = ChatMessage.objects.create(
@@ -1071,4 +1081,4 @@ def _persist_chat(
 
         session.save(update_fields=["updated_at"])
 
-    return session
+    return session, reco_chat_msg_card_map
