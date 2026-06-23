@@ -567,7 +567,7 @@ class ChatView(APIView):
             )
             chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
-        #todo: daily_life_conversation_count- read from localstorage?? or llm just determines from last 3 messages if 0 then return casual if 3 then return recommendation
+        daily_life_count: int = int(data.get("daily_life_count", 0) or 0)
 
         # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
@@ -578,6 +578,7 @@ class ChatView(APIView):
             "chat_history":                   chat_history,
             "chat_summary":                   chat_summary,
             "foul_count":                     user.foul_count,
+            "daily_life_count":               daily_life_count,
             "request_summary":                request_summary,
             "recent_msg_ids":                 recent_msg_ids,
             "user_profile_text":              user_profile_text,
@@ -659,13 +660,13 @@ class ChatView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-        routing:         str       = llm_resp.get("routing", "card_inquiry")
-        answer:          str       = llm_resp.get("answer") or llm_resp.get("message") or ""
-        recommendations: list[str] = llm_resp.get("recommendations") or []
-        new_summary:     str       = llm_resp.get("new_summary", "")
-        # updated_count:   int       = llm_resp.get("daily_life_conversation_count", daily_life_count)
-        resp_foul_count: int | None = llm_resp.get("foul_count")
-        resp_recent_msg_ids: list[int] = llm_resp.get("recent_msg_ids") or []
+        routing:                  str       = llm_resp.get("routing", "card_inquiry")
+        answer:                   str       = llm_resp.get("answer") or llm_resp.get("message") or ""
+        recommendations:          list[str] = llm_resp.get("recommendations") or []
+        new_summary:              str       = llm_resp.get("new_summary", "")
+        resp_foul_count:          int | None = llm_resp.get("foul_count")
+        resp_daily_life_count:    int        = llm_resp.get("daily_life_count", daily_life_count)
+        resp_recent_msg_ids:      list[int]  = llm_resp.get("recent_msg_ids") or []
 
         # ── 6. Persist results ────────────────────────────────────────────────
         with transaction.atomic():
@@ -764,15 +765,15 @@ class ChatView(APIView):
                 user.__class__.objects.filter(pk=user.pk).update(foul_count=resp_foul_count)
                 user.foul_count = resp_foul_count
 
-            # Keep session updated_at fresh
             session.save(update_fields=["updated_at"])
 
         # ── 7. Return to frontend ─────────────────────────────────────────────
         response_body: dict[str, Any] = {
-            "chat_session_id": session.chat_session_id,
-            "chat_msg_id":     msg.chat_msg_id,
-            "routing":         routing,
-            "foul_count":      user.foul_count,
+            "chat_session_id":  session.chat_session_id,
+            "chat_msg_id":      msg.chat_msg_id,
+            "routing":          routing,
+            "foul_count":       user.foul_count,
+            "daily_life_count": resp_daily_life_count,
         }
 
         if routing in ("daily_life", "card_inquiry", "recommend", "recommend_reason"):
@@ -882,6 +883,8 @@ class ChatStreamView(APIView):
             )
             chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
+        daily_life_count: int = int(data.get("daily_life_count", 0) or 0)
+
         llm_payload = {
             "user_id":           str(user.pk),
             "user_query":        user_query,
@@ -890,6 +893,7 @@ class ChatStreamView(APIView):
             "chat_history":      chat_history,
             "chat_summary":      chat_summary,
             "foul_count":        user.foul_count,
+            "daily_life_count":  daily_life_count,
             "request_summary":   request_summary,
             "recent_msg_ids":    recent_msg_ids,
             "user_profile_text": user_profile_text,

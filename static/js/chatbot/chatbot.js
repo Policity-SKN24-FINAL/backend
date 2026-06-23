@@ -73,6 +73,7 @@ function startNewChat() {
     isNewChat = true;
     recoCardIds = [];
     recoMessage = '';
+    dailyLifeCount = 0;
     recoGeneration++;
     fetchRecommendations();
 }
@@ -376,19 +377,21 @@ document.querySelectorAll('#tabs .tab').forEach(function (t, i) {
 var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var recoMessage = '';
+var dailyLifeCount = 0;
 
 // Build a single .reco-item element from card data
-function buildRecoItemEl(card, isSelected) {
+function buildRecoItemEl(card, isSelected, isSeen) {
     var item = document.createElement('div');
-    item.className = 'reco-item' + (isSelected ? ' is-selected' : '');
+    item.className = 'reco-item' + (isSelected ? ' is-selected' : '') + (isSeen ? ' is-seen' : '');
     item.setAttribute('data-card-id', card.card_id);
     item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
     item.setAttribute('data-policy', card.card_title || '');
     item.setAttribute('data-category', card.category_id || '');
     item.setAttribute('data-type', card.type || 'policy');
     RECO_CARD_STORE[card.card_id] = card;
+    var typeLabel = isSeen ? '이전' : (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : (card.type || ''));
     item.innerHTML =
-        '<div class="num">' + (card.type === 'policy' ? '정책' : card.type === 'news' ? '뉴스' : (card.type || '')) + '</div>' +
+        '<div class="num">' + typeLabel + '</div>' +
         '<div class="sum-category m-0">' + (card.category_name || '') + '</div>' +
         '<div><div class="rt">' + (card.card_title || '') + '</div><div class="rd">' + (card.intro || '') + '</div>' +
         (isSelected ? '<div class="reco-item-selected-badge">✓ 선택됨</div>' : '') +
@@ -427,10 +430,23 @@ function bindRecoItem(item) {
 
 // ---- Welcome phase: bot message containing reco cards ----
 // Creates #welcomeMsg — a full-width bot message with the recommendation panel inside.
-function appendWelcomeMsg(message, cards) {
+function appendWelcomeMsg(message, cards, seenCards) {
     var body = document.getElementById('chatBody');
     var existing = document.getElementById('welcomeMsg');
     if (existing) existing.remove();
+
+    // Fill to 3 using seen cards when fresh cards are fewer than 3
+    var freshCards = cards || [];
+    var fillCards = (seenCards || []).slice(0, Math.max(0, 3 - freshCards.length));
+    var allCards = freshCards.concat(fillCards);
+
+    var titleText = freshCards.length === 0 ? '이전에 본 카드' : '폴리의 카드';
+    var subtitle = '';
+    if (freshCards.length === 0 && fillCards.length > 0) {
+        subtitle = '지금은 새로운 추천이 없어요';
+    } else if (freshCards.length > 0 && fillCards.length > 0) {
+        subtitle = '새 추천 + 이전에 본 카드도 함께 보여드려요';
+    }
 
     var msg = document.createElement('div');
     msg.className = 'msg bot welcome-msg-group';
@@ -444,7 +460,8 @@ function appendWelcomeMsg(message, cards) {
         '<div class="bubble"></div>' +
         '<article class="panel-card reco p-1 reco-cards-panel" id="recoCardsPanel">' +
         '<div class="reco-in">' +
-        '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
+        '<div class="reco-title"><span class="spark">✦</span>' + titleText + '<span class="spark">✦</span></div>' +
+        (subtitle ? '<div class="reco-subtitle">' + subtitle + '</div>' : '') +
         '<div class="reco-cards-wrap"></div>' +
         '</div>' +
         '</article>' +
@@ -455,8 +472,9 @@ function appendWelcomeMsg(message, cards) {
 
     var wrap = msg.querySelector('.reco-cards-wrap');
     recoCardIds = [];
-    cards.forEach(function (card) {
-        var item = buildRecoItemEl(card, false);
+    allCards.forEach(function (card) {
+        var isSeen = freshCards.indexOf(card) === -1;
+        var item = buildRecoItemEl(card, false, isSeen);
         bindRecoItem(item);
         wrap.appendChild(item);
         recoCardIds.push(card.card_id);
@@ -488,8 +506,8 @@ function showWelcomeSkeleton() {
         '<div class="reco-in">' +
         '<div class="reco-title"><span class="spark">✦</span>폴리의 카드<span class="spark">✦</span></div>' +
         '<div class="reco-cards-wrap">' +
-        recoSkeletonHTML() + recoSkeletonHTML() + recoSkeletonHTML() +
-        '</div>' +
+        recoSkeletonHTML()// + recoSkeletonHTML() + recoSkeletonHTML() +
+    '</div>' +
         '</div>' +
         '</article>' +
         '</div>';
@@ -594,7 +612,7 @@ function fetchRecommendations() {
             currentSessionId = null;
             isNewChat = true;
             recoMessage = data.message || '오늘의 카드 추천이야. 뭐든지 물어봐! 😊';
-            appendWelcomeMsg(recoMessage, data.cards || []);
+            appendWelcomeMsg(recoMessage, data.cards || [], data.seen_cards || []);
         })
         .catch(function (err) {
             if (gen !== recoGeneration) return;
@@ -821,7 +839,7 @@ function sendMsg() {
         ? '[인용: ' + currentQuote + ']\n' + text
         : text;
 
-    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
+    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId, daily_life_count: dailyLifeCount };
     var activeCardId = (document.getElementById('detailCol') || {}).getAttribute
         ? document.getElementById('detailCol').getAttribute('data-card-id')
         : null;
@@ -916,6 +934,7 @@ function sendMsg() {
 
                     } else if (event.type === 'done') {
                         if (event.chat_session_id) currentSessionId = event.chat_session_id;
+                        if (event.daily_life_count != null) dailyLifeCount = event.daily_life_count;
                         // Backfill chat_msg_card_id on welcome reco items so later clicks PATCH correctly
                         if (event.reco_card_map) {
                             document.querySelectorAll('#welcomeMsg .reco-item').forEach(function (el) {
