@@ -356,7 +356,9 @@ async function startDebate(mode, stance, difficulty) {
   document.getElementById('introStep1').style.display = 'flex';
   document.getElementById('introStep2').style.display = 'none';
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
-  document.getElementById('userBadges').style.display = mode === 'aiuser' ? 'flex' : 'none';
+  // 난이도 배지는 두 모드 모두 표시, '내 입장'만 AI vs User에서 표시
+  document.getElementById('userBadges').style.display = 'flex';
+  document.getElementById('stanceBadgeBox').style.display = mode === 'aiuser' ? '' : 'none';
 
   // AI vs User: show stance badge, swap character for user side
   if (mode === 'aiuser') {
@@ -750,7 +752,6 @@ function _onState(ev) {
       S.stance = stance || 'pro';
     }
 
-    document.getElementById('userBadges').style.display = mode === 'aiuser' ? 'flex' : 'none';
     document.getElementById('stanceBadge').textContent  = S.stance === 'pro' ? '찬성' : '반대';
     if (S.stance === 'pro') {
       // user: left(찬성) = meo, AI: right(반대) = 바니
@@ -774,6 +775,9 @@ function _onState(ev) {
   }
 
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
+  // 난이도 배지는 두 모드 모두 표시, '내 입장'만 AI vs User에서 — AI vs AI 이어하기 시 '내 입장'만 숨김
+  document.getElementById('userBadges').style.display = 'flex';
+  document.getElementById('stanceBadgeBox').style.display = mode === 'aiuser' ? '' : 'none';
 
   // 이미 지나간(또는 현재) 스테이지 인트로만 '표시됨' 처리 — 미래 스테이지 인트로는 남겨둔다.
   // 새 토론(_isFreshDebate)은 SSE 첫머리의 빈 state 스냅샷이 모든 폴리 안내를 죽이지 않도록 건드리지 않는다.
@@ -1108,9 +1112,9 @@ function _showUserWarning(msg) {
 /* ── 유저 입력 글자 수 카운터 ───────────────────────────────── */
 function _updateUserInputCount() {
   const len = document.getElementById('userInputField').value.length;
-  const el  = document.getElementById('userInputCount');
+  const el  = document.getElementById('charCounter');
   if (!el) return;
-  el.textContent = `${len}/500`;
+  el.textContent = `${len} / 500`;
   el.style.color = len >= 500 ? '#e25c5c' : len >= 400 ? '#e8973a' : '#b0bcb5';
 }
 window._updateUserInputCount = _updateUserInputCount;
@@ -1626,10 +1630,12 @@ function restartDebate() {
 function openMemo() {
   S.memoOpen = true;
   document.getElementById('memoPanel').classList.add('open');
+  document.getElementById('debateApp')?.classList.add('memo-open');  // 스테이지를 패널만큼 왼쪽으로 비킴
 }
 function closeMemo() {
   S.memoOpen = false;
   document.getElementById('memoPanel').classList.remove('open');
+  document.getElementById('debateApp')?.classList.remove('memo-open');
 }
 
 /* ── 메모 글자수 카운터 ─────────────────────────── */
