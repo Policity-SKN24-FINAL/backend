@@ -799,6 +799,29 @@
 }
 .btn-debate-send:hover { background: #267a5c; }
 
+/* ── 빨리감기 버튼 ────────────────────────────────── */
+.btn-debate-skip {
+  display: flex;
+  align-items: center;
+  background: #e8f4ec;
+  border: 1.5px solid #b8d9c5;
+  color: #3a6b50;
+  border-radius: 10px;
+  padding: 4px 9px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-right: auto;   /* 왼쪽 정렬 (출처 버튼은 오른쪽) */
+  transition: background 0.15s;
+}
+.btn-debate-skip:hover { background: #d0ecda; }
+.btn-debate-skip-con {
+  background: #fbeeec;
+  border-color: #f0c8c3;
+  color: #b4564b;
+}
+.btn-debate-skip-con:hover { background: #f5deda; }
+
 .btn-debate-source {
   display: flex;
   align-items: center;

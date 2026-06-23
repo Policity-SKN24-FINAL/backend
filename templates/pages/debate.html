@@ -82,6 +82,8 @@
             </div>
           </div>
           <div class="bubble-footer">
+            <button type="button" class="btn-debate-skip" id="leftSkipBtn"
+                    style="display:none;" onclick="skipTyping('left')" title="빨리감기">⏩</button>
             <button type="button" class="btn-debate-source" id="leftSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
                     style="display:none;" onclick="openSource('pro')">원문 보기 ↗</button>
@@ -96,6 +98,8 @@
             </div>
           </div>
           <div class="bubble-footer">
+            <button type="button" class="btn-debate-skip btn-debate-skip-con" id="rightSkipBtn"
+                    style="display:none;" onclick="skipTyping('right')" title="빨리감기">⏩</button>
             <button type="button" class="btn-debate-source-con" id="rightSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
                     style="display:none;" onclick="openSource('con')">원문 보기 ↗</button>
@@ -397,6 +401,6 @@
 </script>
 {% include "components/profanity_modal.html" %}
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
-<script src="{% static 'js/debate.js' %}?v=25"></script>
+<script src="{% static 'js/debate.js' %}?v=28"></script>
 {% endblock %}
 
