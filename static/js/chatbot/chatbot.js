@@ -73,6 +73,7 @@ function startNewChat() {
     isNewChat = true;
     recoCardIds = [];
     recoMessage = '';
+    dailyLifeCount = 0;
     recoGeneration++;
     fetchRecommendations();
 }
@@ -376,6 +377,7 @@ document.querySelectorAll('#tabs .tab').forEach(function (t, i) {
 var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var recoMessage = '';
+var dailyLifeCount = 0;
 
 // Build a single .reco-item element from card data
 function buildRecoItemEl(card, isSelected, isSeen) {
@@ -837,7 +839,7 @@ function sendMsg() {
         ? '[인용: ' + currentQuote + ']\n' + text
         : text;
 
-    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId };
+    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId, daily_life_count: dailyLifeCount };
     var activeCardId = (document.getElementById('detailCol') || {}).getAttribute
         ? document.getElementById('detailCol').getAttribute('data-card-id')
         : null;
@@ -932,6 +934,7 @@ function sendMsg() {
 
                     } else if (event.type === 'done') {
                         if (event.chat_session_id) currentSessionId = event.chat_session_id;
+                        if (event.daily_life_count != null) dailyLifeCount = event.daily_life_count;
                         // Backfill chat_msg_card_id on welcome reco items so later clicks PATCH correctly
                         if (event.reco_card_map) {
                             document.querySelectorAll('#welcomeMsg .reco-item').forEach(function (el) {
