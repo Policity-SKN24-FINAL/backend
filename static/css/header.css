@@ -603,23 +603,24 @@
   }
 
   .nav-dropdown .nav-menu {
-    position: static;
-    right: auto;
-    left: 0;
-    margin: 0;
-    min-width: 160px;
+      position: absolute;
+      top: 0;
+      right: 210px;
+      left: auto;
+      margin: 0;
+      min-width: 160px;
 
-    opacity: 1;
-    visibility: visible;
-    transform: none;
+      opacity: 1;
+      visibility: visible;
+      transform: none;
 
-    background: var(--bg-card, #ffffff);
-    border: 1px solid var(--border-color, #c8dfd1);
-    box-shadow: var(--shadow-card, 0 2px 12px rgba(30, 92, 50, 0.08));
-    border-radius: var(--border-radius-md, 12px);
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border-color, #c8dfd1);
+      box-shadow: var(--shadow-card, 0 2px 12px rgba(30, 92, 50, 0.08));
+      border-radius: var(--border-radius-md, 12px);
 
-    display: none;
-  }
+      display: none;
+    }
 
   .nav-dropdown:hover .nav-menu,
   .nav-dropdown.open .nav-menu {

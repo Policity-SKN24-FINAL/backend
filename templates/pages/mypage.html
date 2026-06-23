@@ -40,7 +40,7 @@ input[type="password"]::-ms-clear { display: none; }
         <div class="panel-card mb-4 profile-card">
           <div class="profile-head">
             <div class="profile-avatar">
-              <img id="profileAvatar" src="{% static 'assets/boy.png' %}" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;">
+              <img id="profileAvatar" src="" alt="프로필" style="width:100%;height:100%;object-fit:cover;object-position:top;display:none;">
             </div>
 
             <div class="name-edit" id="nameEdit">
@@ -291,7 +291,6 @@ input[type="password"]::-ms-clear { display: none; }
 
 {% block script %}
 <!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
-<script src="{% static 'js/scenery.js' %}"></script>
 <script src="{% static 'js/regions.js' %}"></script>
 <script>
   // 페이지 로드 시 헤더의 '마이페이지' 메뉴 활성화

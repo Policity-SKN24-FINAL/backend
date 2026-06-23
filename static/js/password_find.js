@@ -175,9 +175,15 @@
         // 인증 완료된 이메일 저장 (비밀번호 재설정 페이지에서 사용)
         sessionStorage.setItem("reset_email", email);
         stopCodeTimer();
+        clearInterval(cooldownTimer);   // 추가
+        cooldownLeft = 0;               // 추가
         checkBtn.disabled = true;
         checkBtn.classList.remove("is-active");
         codeInput.disabled = true;
+        emailInput.disabled = true;     // 추가: 이메일 변경 방지
+        emailInput.style.color = "#aabfb2";  // 추가: 이메일 색상
+        sendBtn.disabled = true;        // 추가: 재발송 방지
+        sendBtn.textContent = "인증완료";    // 추가: 버튼 텍스트
         nextBtn.disabled   = false;
         nextBtn.classList.add("is-active");
       } else {
