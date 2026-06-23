@@ -181,6 +181,25 @@
   font-size: clamp(12px, 1.25vw, 15px);
   white-space: nowrap;
 }
+
+/* ── 라운드 이동 바 (프로토타입) — 기존 배지 줄 대체 ── */
+.stage-topic-meta-row2 { display: none; }
+.stage-round-nav {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
+  margin-top: 6px; background: rgba(255,255,255,.85); padding: 6px 10px; border-radius: 30px;
+  box-shadow: 0 4px 14px rgba(40,80,60,.15); max-width: 96vw;
+}
+.stage-round-nav .round-btn {
+  border: 0; cursor: pointer; font-weight: 600; font-size: 12px; padding: 5px 11px;
+  border-radius: 20px; background: transparent; color: #4a5a52; white-space: nowrap; font-family: 'Pretendard';
+  transition: background .15s, color .15s;
+}
+.stage-round-nav .round-btn:hover { background: #eaf4fb; }
+.stage-round-nav .round-btn.active { background: #2f8f6b; color: #fff; }
+.stage-round-nav .rdiv { color: #c2d2ca; font-size: 13px; user-select: none; }
+
+/* 난이도/내 입장 배지 — 더 이상 사용 안 함 (AI vs AI, User 모두 숨김) */
+.stage-user-badges { display: none !important; }
 .stage-round-badge--lg {
   padding: 5px 14px;
   font-size: clamp(12px, 1.2vw, 14px);
@@ -433,10 +452,10 @@
   기준(me_o@19%): 발 90.6% stage_h / chani@25%: 발 90.7% / me_x@22%: 발 90.7% (매칭)
   Final(bani@18%): 발 57.0% / me_o@15%: 56.4% / chani@20%: 56.6%
 */
-.stage-char-left    { left: 2%;  width: 17%; }   /* me_o */
-.stage-char-chani   { left: 2%;  width: 19%; }   /* chani */
-.stage-char-right   { right: 2%; width: 17%; }   /* bani */
-.stage-char-right-mex { right: 2%; width: 18%; top: 44%; }
+.stage-char-left    { left: 11%;  width: 14%; }   /* me_o — 보도 쪽 안으로 */
+.stage-char-chani   { left: 11%;  width: 14%; }   /* chani */
+.stage-char-right   { right: 11%; width: 14%; }   /* bani */
+.stage-char-right-mex { right: 11%; width: 14%; top: 44%; }
 
 .stage-char-final {
   position: absolute;

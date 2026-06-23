@@ -991,7 +991,30 @@ function _updateStageDisplay() {
   const hasTurns   = _displayStage === 'pro_round' || _displayStage === 'con_round';
   document.getElementById('stageBadge').textContent = stageLabel;
   document.getElementById('countBadge').textContent = hasTurns ? `${_displayTurn} / 3 턴` : '—';
+
+  // 라운드 이동 바 하이라이트 (입장0 / 찬성1-3 / 반대4-6 / 주장다지기7)
+  const _rmap = { position: 0, pro_round: _displayTurn, con_round: 3 + _displayTurn, summary: 7, done: 7 };
+  const _ridx = _rmap[_displayStage] != null ? _rmap[_displayStage] : 0;
+  document.querySelectorAll('#roundNav .round-btn').forEach((b, i) => b.classList.toggle('active', i === _ridx));
 }
+
+/* 라운드 바 버튼 클릭 → 해당 라운드 발언으로 넘어가기 (이미 진행된 라운드만, 기존 말풍선에 표시) */
+window._jumpToRound = function (stage, turn) {
+  const msgs = _messages.filter(m => m.type !== 'question' && m.stage === stage && (turn == null || m.turn === turn));
+  if (!msgs.length) return;   // 아직 진행 안 된 라운드는 무시
+  ['left', 'right'].forEach(side => {
+    if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }   // 진행 중 타이핑 취소
+    const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+    const bub = document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble');
+    const sb  = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
+    const m = msgs.filter(x => x.side === side).pop();
+    if (el)  el.innerHTML = m ? m.text.split('\n').filter(l => l.trim()).map(l => '<p>' + _esc(l) + '</p>').join('') : '';
+    if (bub) bub.style.visibility = m ? 'visible' : 'hidden';
+    if (sb)  sb.style.display = 'none';
+  });
+  _displayStage = stage; _displayTurn = turn || 1;
+  _updateStageDisplay();
+};
 
 /* ── 폴리 말풍선 공통 표시 ─────────────────────────────────── */
 function _showPollyMessage(header, text) {
