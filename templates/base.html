@@ -63,6 +63,30 @@
     <script src="{% static 'js/scenery.js' %}"></script>
     {% block script %}{% endblock %}
 
+  <script>
+      (function () {
+        var TIMEOUT = 5 * 60 * 1000;
+        var timer;
+
+        function resetTimer() {
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('nickname');
+            window.location.href = '/';
+          }, TIMEOUT);
+        }
+
+        if (localStorage.getItem('access_token')) {
+          ['click', 'keydown', 'scroll', 'touchstart'].forEach(function (e) {
+            window.addEventListener(e, resetTimer, { passive: true });
+          });
+          resetTimer();
+        }
+      })();
+  </script>
+
   </body>
 
 </html>

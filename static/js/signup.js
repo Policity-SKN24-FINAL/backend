@@ -295,11 +295,17 @@
 
       if (res.ok) {
         stopCodeTimer();  // ← 성공했을 때만 여기로 이동
+        clearInterval(cooldownTimer);  // 추가
+        cooldownLeft = 0;              // 추가
         emailVerified = true;
         showSuccess(emailCodeInput, "이메일 인증에 성공하였습니다.");
         checkBtn.classList.remove("is-active");
         checkBtn.disabled = true;
+        sendBtn.disabled = true; // 추가: 인증 성공 후 재발송 방지
+        sendBtn.textContent = "인증완료";  // 추가
+        emailInput.disabled = true; // 추가: 이메일 변경 방지
         emailCodeInput.disabled = true;
+        emailInput.style.color =  " #aabfb2"; // 추가: 이메일 입력창 비활성화 시 색상 변경
       } else {
         emailVerified = false;
         showError(emailCodeInput, data.error || "인증번호가 올바르지 않습니다.");

@@ -934,6 +934,7 @@ class SendEmailCodeView(APIView):
 
         send_count = cache.get(_send_count_cache_key(email), 0)
         if send_count >= 5:
+            cache.set(_send_count_cache_key(email), send_count, timeout=86400)
             return Response({"error": "발송 횟수를 초과했습니다. 24시간 후 다시 시도해 주세요."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
         code = "".join(random.choices(string.digits, k=6))
@@ -1219,6 +1220,7 @@ class SendPasswordFindCodeView(APIView):
 
         send_count = cache.get(count_key, 0)
         if send_count >= 5:
+            cache.set(count_key, send_count, timeout=86400)
             return Response({"error": "발송 횟수를 초과했습니다. 24시간 후 다시 시도해 주세요."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
         code = "".join(random.choices(string.digits, k=6))
@@ -1312,9 +1314,8 @@ class PasswordResetView(APIView):
             return Response({"error": "이전에 사용한 비밀번호와 다른 비밀번호를 입력해주세요."}, status=status.HTTP_400_BAD_REQUEST)
 
         user.password         = make_password(new_pw)
-        user.is_temp_password = 0
         user.login_fail_count = 0
-        user.save(update_fields=["password", "is_temp_password", "login_fail_count"])
+        user.save(update_fields=["password", "login_fail_count"])
 
         cache.delete(verified_key)
         return Response({"message": "비밀번호가 재설정되었습니다."}, status=status.HTTP_200_OK)
