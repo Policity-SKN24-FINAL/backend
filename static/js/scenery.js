@@ -51,6 +51,12 @@
       var nav = header.querySelector('.main-nav');
       var navInner = header.querySelector('.nav-inner');
       var actions = header.querySelector('.header-actions');
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        nav.classList.toggle('open');
+      });
+
       if (!actions) return;
 
       var placeholder = document.createComment('header-actions-anchor');
@@ -67,11 +73,6 @@
 
       syncActionsPosition();
       window.addEventListener('resize', syncActionsPosition);
-
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        nav.classList.toggle('open');
-      });
     });
 
     document.addEventListener('click', function (e) {
