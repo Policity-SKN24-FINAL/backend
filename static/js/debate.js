@@ -1176,6 +1176,17 @@ function _showActionBar(ev) {
   btnExtra.textContent = `💬 추가 토론 (${_extraRemaining})`;
   btnExtra.classList.toggle('btn-extra-exhausted', _extraRemaining <= 0);
 
+  // PHASE 3: 입장제시 게이트 — '다음 단계' 버튼만 표시, 추가토론·질문 숨김
+  if (ev.gate === 'position_done') {
+    btnExtra.style.display = 'none';
+    document.getElementById('btnAskPro').style.display = 'none';
+    document.getElementById('btnAskCon').style.display = 'none';
+    return;
+  }
+
+  // 일반 user_choice: 버튼 복구 (이전 position_done 게이트 후 복구용)
+  btnExtra.style.display = '';
+
   // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
     document.getElementById('btnAskPro').style.display = 'none';
@@ -1243,7 +1254,8 @@ async function sendAction(action) {
   if (action === 'next') {
     const _st = S.currentStage, _tn = S.currentTurn;
     let _nSt = _st, _nTn = _tn;
-    if (_tn < 3)                       { _nTn = _tn + 1; }      // 같은 라운드 다음 턴
+    if (_st === 'position')            { _nSt = 'pro_round'; _nTn = 1; }   // PHASE 3: 입장제시 게이트
+    else if (_tn < 3)                  { _nTn = _tn + 1; }      // 같은 라운드 다음 턴
     else if (_st === 'pro_round')      { _nSt = 'con_round'; _nTn = 1; }
     else if (_st === 'con_round')      { _nSt = 'summary';   _nTn = 1; }
     _displayStage = _nSt;
