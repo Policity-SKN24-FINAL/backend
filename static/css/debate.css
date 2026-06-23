@@ -3,7 +3,7 @@
    Bootstrap 5.3 + custom stage layout
    =================================================== */
 
-.jua { font-family: 'Pretendard', sans-serif; font-weight: 700; }
+.jua { font-family: 'Pretendard'}
 
 /* ── 네비 헤더/드롭다운이 토론 오버레이(z:200) 위에 나오도록 ─── */
 .site-header { z-index: 300 !important; }
@@ -11,13 +11,13 @@
 
 /* ── 전체 폰트 Pretendard 통일 ───────────────────── */
 .debate-page-wrap, .debate-page-wrap * {
-  font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard';
 }
 
 /* ── Wrapper ─────────────────────────────────────── */
 .debate-page-wrap {
   min-height: 100vh;
-  background: linear-gradient(160deg, #dfeee4, #eef3ee);
+  background: #87ceeb;   /* 이미지가 화면보다 작을 때만 보이는 하늘색 폴백 */
   display: flex;
   flex-direction: column;
 }
@@ -27,19 +27,21 @@
   flex: 1;
   display: flex;
   justify-content: center;
-  padding: calc(var(--header-height, 82px) + 20px) 16px 26px;
+  align-items: flex-start;      /* 위 기준 정렬 — 주제가 헤더 바로 아래에 */
+  padding: var(--header-height, 82px) 0 0;  /* 헤더만큼 아래로, 좌우/아래 여백 제거 */
 }
 
+/* ── Stage (주제·배경·캐릭터의 기준 컨테이너) ──────── */
 .debate-stage {
-  position: relative;
-  width: 100%;
-  max-width: 1180px;
-  aspect-ratio: 118 / 82;
-  border-radius: 26px;
+  --stage-wash: 0.4;            /* ← 흰 오버레이 투명도 (0 = 없음, 1 = 완전 흰색) */
+  position: relative;            /* ← 내부 absolute 요소들의 기준. 없으면 헤더 밑으로 깔림 */
+  height: calc(100vh - var(--header-height, 82px));  /* 헤더 아래 화면에 전체가 다 보이게 */
+  width: auto;
+  max-width: 100%;               /* 가로가 화면을 넘으면 줄여 잘리지 않게 */
+  aspect-ratio: 1808 / 870;      /* 새 배경 이미지 비율 (2.078) */
+  border-radius: 0;              /* 프레임 제거 (풀블리드) */
   overflow: hidden;
-  background: #87ceeb;
-  box-shadow: 0 18px 50px rgba(40, 80, 60, .18);
-  border: 1px solid #d6e6da;
+  background: #87ceeb;           /* 배경 이미지 뒤 하늘색 (이미지에 가려 안 보임) */
 }
 
 /* ── 배경 위 반투명 오버레이 (배경 이미지는 건드리지 않음) ── */
@@ -48,7 +50,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: rgba(255, 255, 255, 0.25);  
+  background: rgba(255, 255, 255, var(--stage-wash, 0.25));  /* 흰 오버레이 — 투명도는 .debate-stage의 --stage-wash로 조절 */
   pointer-events: none;
 }
 
@@ -58,7 +60,7 @@
   inset: 0;
   width: 100%; height: 100%;
   object-fit: cover;
-  object-position: 59% top;
+  object-position: center;
   z-index: 1;
 }
 
@@ -170,9 +172,9 @@
 }
 .stage-round-badges { display: flex; gap: 9px; }
 .stage-round-badge {
-  background: #f3f8f2;
-  border: 1.5px solid #d2e4d6;
-  color: #3a6b50;
+  background: #e9f5fc;
+  border: 1.5px solid #bfe0ef;
+  color: #2b6f93;
   font-weight: 600;
   padding: 4px 15px;
   border-radius: 20px;
@@ -243,20 +245,26 @@
 }
 .stage-topic-row {
   width: 100%;
-  max-width: 760px;
+  max-width: none;
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: center;              /* 박스를 내용 높이로 (vs 원 높이에 늘어나지 않게) */
+  justify-content: space-between;   /* 찬성=왼쪽 말풍선 위, 반대=오른쪽 말풍선 위 */
   gap: 10px;
 }
 .stage-topic-pro,
 .stage-topic-con {
-  flex: 1;
-  font-size: clamp(14px, 1.4vw, 17px);
+  flex: 0 0 40%;        /* 말풍선(폭 27.5%)과 동일 폭·위치로 정렬 */
+  max-width: 40%;
+  display: flex;          /* 텍스트 세로 가운데 정렬 (높이 동일해도 균형) */
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 1.25vw, 16px);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1;
   text-align: center;
-  padding: 4px 10px;
+  white-space: nowrap;     /* 주제 무조건 한 줄 */
+  padding: 12px 18px;
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(40, 80, 60, .18);
 }
@@ -272,10 +280,20 @@
 }
 .stage-topic-vs {
   flex-shrink: 0;
-  font-size: clamp(16px, 1.8vw, 22px);
+  align-self: center;     /* 박스가 늘어나도 vs는 가운데 원형 유지 */
+  width: clamp(40px, 4vw, 60px);
+  height: clamp(40px, 4vw, 60px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e9f5fc;     /* 연한 하늘색 */
+  border: 2.5px solid #bfe0ef;
+  color: #2b6f93;
+  font-size: clamp(16px, 1.7vw, 22px);
   font-weight: 900;
-  color: #1a5c34;
-  letter-spacing: 0.18em;
+  letter-spacing: 0;
+  box-shadow: 0 5px 14px rgba(40, 80, 60, .18);
   pointer-events: none;
 }
 .stage-topic-meta {
@@ -387,7 +405,7 @@
 .stage-poli {
   position: absolute;
   top: 47%; left: 50%;
-  width: 19%;
+  width: 12%;
   z-index: 4;
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
   animation: floaty-poli 5.5s ease-in-out infinite;
@@ -404,7 +422,7 @@
 /* ── Side Characters ─────────────────────────────── */
 .stage-char {
   position: absolute;
-  top: 53%;
+  top: 48%;            /* 위로 올려 뒤로 물러난 느낌 (앞 가림 완화) */
   width: 23%;
   z-index: 5;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
@@ -415,10 +433,10 @@
   기준(me_o@19%): 발 90.6% stage_h / chani@25%: 발 90.7% / me_x@22%: 발 90.7% (매칭)
   Final(bani@18%): 발 57.0% / me_o@15%: 56.4% / chani@20%: 56.6%
 */
-.stage-char-left    { left: 2.5%;  width: 19%; }   /* me_o (canvas fill 99.9%w / 82.7%h) */
-.stage-char-chani   { left: 2.5%;  width: 25%; }   /* chani (fill 64.7% → 발 위치 보정) */
-.stage-char-right   { right: 2.5%; }               /* bani: 23% 기본값 */
-.stage-char-right-mex { right: 2.5%; width: 24%; top: 46%; }
+.stage-char-left    { left: 2%;  width: 17%; }   /* me_o */
+.stage-char-chani   { left: 2%;  width: 19%; }   /* chani */
+.stage-char-right   { right: 2%; width: 17%; }   /* bani */
+.stage-char-right-mex { right: 2%; width: 18%; top: 44%; }
 
 .stage-char-final {
   position: absolute;
@@ -479,7 +497,7 @@
   bottom: 2.5%; left: 50%;
   transform: translateX(-50%);
   z-index: 9;
-  width: 62%;
+  width: 50%;
   display: flex;
   gap: 9px;
   align-items: center;
@@ -495,7 +513,7 @@
   font-size: 15px;
   color: #3a463f;
   background: transparent;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard', sans-serif;
   outline: none;
 }
 .stage-input::placeholder { color: #b0bcb5; }
@@ -874,7 +892,7 @@
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .13);
   white-space: nowrap;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard', sans-serif;
   transition: background .15s, box-shadow .15s;
 }
 .btn-stage-side:hover {
@@ -898,6 +916,9 @@
   transition: transform .32s cubic-bezier(.4, 0, .2, 1);
 }
 .memo-panel.open { transform: translateX(0); }
+/* 메모장이 열리면 스테이지를 패널(360px)만큼 줄여 왼쪽으로 — 반대(오른쪽)가 안 가리도록 */
+.debate-main { transition: padding-right .32s cubic-bezier(.4, 0, .2, 1); }
+.debate-page-wrap.memo-open .debate-main { padding-right: 360px; }
 
 .memo-header {
   display: flex;
@@ -951,7 +972,7 @@
   line-height: 1.6;
   color: #3a463f;
   resize: vertical;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard', sans-serif;
   outline: none;
   transition: border-color .2s;
 }
@@ -963,7 +984,7 @@
   border: none;
   border-radius: 22px;
   overflow: hidden;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard', sans-serif;
 }
 .debate-modal .modal-header { border: none; padding: 16px 22px; }
 .debate-modal .modal-footer { border: none; padding: 6px 22px 18px; }
@@ -982,7 +1003,7 @@
   font-size: 14px;
   line-height: 1.6;
   resize: vertical;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard', sans-serif;
   outline: none;
 }
 .debate-textarea:focus { border-color: #2f8f6b; }
