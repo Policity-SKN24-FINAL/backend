@@ -1185,10 +1185,14 @@ function _showActionBar(ev) {
   // 일반 user_choice: 버튼 복구 (이전 position_done 게이트 후 복구용)
   btnExtra.style.display = '';
 
-  // In AI vs User mode hide both ask buttons (user speaks directly, no Q&A)
   if (S.mode === 'aiuser') {
+    // AI vs User: 질문 버튼은 항상 숨김(유저가 직접 발언)
     document.getElementById('btnAskPro').style.display = 'none';
     document.getElementById('btnAskCon').style.display = 'none';
+  } else {
+    // ★ AI vs AI: 게이트에서 숨겼던 질문 버튼을 다시 표시
+    document.getElementById('btnAskPro').style.display = 'flex';
+    document.getElementById('btnAskCon').style.display = 'flex';
   }
 }
 
