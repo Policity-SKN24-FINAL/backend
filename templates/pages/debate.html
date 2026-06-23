@@ -38,8 +38,8 @@
         <div class="stage-topic-meta">
           <div class="stage-topic-meta-row1">
             <div class="stage-mode-badge jua" id="modeBadge" style="display:none;">AI vs AI</div>
-            <div class="stage-user-badges" id="userBadges">
-              <span class="stage-user-badge">👍 내 입장: <span id="stanceBadge">찬성</span></span>
+            <div class="stage-user-badges" id="userBadges" style="display:none;">
+              <span class="stage-user-badge" id="stanceBadgeBox">👍 내 입장: <span id="stanceBadge">찬성</span></span>
               <span class="stage-user-badge">⭐ 난이도: <span id="diffBadge">easy</span></span>
             </div>
           </div>
@@ -407,6 +407,6 @@
 </script>
 {% include "components/profanity_modal.html" %}
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
-<script src="{% static 'js/debate.js' %}?v=28"></script>
+<script src="{% static 'js/debate.js' %}?v=30"></script>
 {% endblock %}
 

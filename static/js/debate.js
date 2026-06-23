@@ -356,9 +356,6 @@ async function startDebate(mode, stance, difficulty) {
   document.getElementById('introStep1').style.display = 'flex';
   document.getElementById('introStep2').style.display = 'none';
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
-  // 난이도 배지는 두 모드 모두 표시, '내 입장'만 AI vs User에서 표시
-  document.getElementById('userBadges').style.display = 'flex';
-  document.getElementById('stanceBadgeBox').style.display = mode === 'aiuser' ? '' : 'none';
 
   // AI vs User: show stance badge, swap character for user side
   if (mode === 'aiuser') {
@@ -775,9 +772,6 @@ function _onState(ev) {
   }
 
   document.getElementById('modeBadge').textContent = mode === 'aiai' ? 'AI vs AI' : 'AI vs USER';
-  // 난이도 배지는 두 모드 모두 표시, '내 입장'만 AI vs User에서 — AI vs AI 이어하기 시 '내 입장'만 숨김
-  document.getElementById('userBadges').style.display = 'flex';
-  document.getElementById('stanceBadgeBox').style.display = mode === 'aiuser' ? '' : 'none';
 
   // 이미 지나간(또는 현재) 스테이지 인트로만 '표시됨' 처리 — 미래 스테이지 인트로는 남겨둔다.
   // 새 토론(_isFreshDebate)은 SSE 첫머리의 빈 state 스냅샷이 모든 폴리 안내를 죽이지 않도록 건드리지 않는다.
