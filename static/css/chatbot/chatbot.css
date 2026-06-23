@@ -489,6 +489,32 @@ chatbot.html style
     background: var(--color-primary-hover);
 }
 
+/* ---- seen (previously shown) reco card ---- */
+.reco-item.is-seen {
+    opacity: 0.72;
+}
+
+.reco-item.is-seen .rt {
+    color: var(--text-secondary);
+}
+
+.reco-item.is-seen .num {
+    background: #999;
+}
+
+.reco-item.is-seen:hover {
+    opacity: 1;
+}
+
+/* subtitle shown below reco-title when seen cards fill the panel */
+.reco-subtitle {
+    text-align: center;
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    margin-top: -8px;
+    margin-bottom: 14px;
+}
+
 /* ---- welcome message group (bot msg containing reco cards) ---- */
 .welcome-msg-group {
     max-width: 100%;
@@ -947,8 +973,8 @@ chatbot.html style
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: var(--color-primary);
-    color: var(--text-white);
+    background: var(--text-white);
+    color: var(--color-primary);
     font-size: var(--font-size-xs);
     font-weight: 700;
     padding: 5px 12px;
@@ -956,7 +982,7 @@ chatbot.html style
     margin-bottom: 14px;
     white-space: nowrap;
     flex-shrink: 0;
-    /* border: 1.5px solid #1a5c2e; */
+    border: 1.5px solid var(--color-primary);
 }
 
 .sum-points {
