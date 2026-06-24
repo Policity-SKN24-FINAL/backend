@@ -66,37 +66,55 @@ class InfoCardDetailSerializer(serializers.ModelSerializer):
 
     def get_sources(self, obj):
         """
-        InfoCard.source_urls (JSON 배열) → RawData + RAW_ARTICLES JOIN으로
-        data_title, press, source_url 반환.
-        반환 형식: [{"data_title": "...", "source_url": "...", "press": "..."}, ...]
+        카드 타입(news, policy)에 따라 적절한 테이블을 동적으로 조인하여 출처 리스트를 반환합니다.
+        - news: RAW_ARTICLES의 press 컬럼 사용
+        - policy: RAW_POLICIES의 department 컬럼을 press로 매핑하여 사용
         """
         urls = self._parse_json(obj.source_urls) or []
         if not urls:
             return []
 
-        # RAW_DATAS + RAW_ARTICLES JOIN으로 press 조회
         placeholders = ', '.join(['%s'] * len(urls))
-        with connection.cursor() as cur:
-            cur.execute(
-                f"""
+        
+        # 1. 카드 타입에 따라 실행할 SQL 쿼리를 동적으로 분기
+        if obj.type == 'news':
+            query = f"""
                 SELECT d.source_url, d.data_title, a.press
                 FROM RAW_DATAS d
                 LEFT JOIN RAW_ARTICLES a ON d.data_id = a.data_id
                 WHERE d.source_url IN ({placeholders})
-                """,
-                urls,
-            )
+            """
+        elif obj.type == 'policy':
+            # 🌟 수정된 부분: p.department 컬럼을 프론트엔드 규격에 맞춰 AS press로 매핑
+            query = f"""
+                SELECT d.source_url, d.data_title, p.department AS press
+                FROM RAW_DATAS d
+                LEFT JOIN RAW_POLICIES p ON d.data_id = p.data_id
+                WHERE d.source_url IN ({placeholders})
+            """
+        else:
+            query = f"""
+                SELECT d.source_url, d.data_title, '' AS press
+                FROM RAW_DATAS d
+                WHERE d.source_url IN ({placeholders})
+            """
+
+        with connection.cursor() as cur:
+            cur.execute(query, urls)
             rows = cur.fetchall()
 
+        # 조회 결과를 딕셔너리로 변환
         url_to_info = {
             row[0]: {"data_title": row[1], "press": row[2] or ""}
             for row in rows
         }
+
+        # 2. 원문 제목이 없을 경우 URL이 제목으로 둔갑하지 않도록 안전하게 빈 문자열("") 반환
         return [
             {
-                "data_title": url_to_info.get(url, {}).get("data_title", url),
+                "title":      url_to_info.get(url, {}).get("data_title") or "",
                 "source_url": url,
-                "press":      url_to_info.get(url, {}).get("press", ""),
+                "press":      url_to_info.get(url, {}).get("press") or "",
             }
             for url in urls
             if url

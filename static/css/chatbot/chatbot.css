@@ -1222,8 +1222,10 @@ chatbot.html style
 
 .info .iv {
     font-size: var(--font-size-base);
-    line-height: 1.6;
-    color: var(--text-primary);
+    line-height: 1.75;
+    color: var(--text-secondary);
+    word-break: keep-all;
+    overflow-wrap: break-word;
 }
 
 /* ---- full-page flex so footer stays below content ---- */

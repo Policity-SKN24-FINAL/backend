@@ -117,12 +117,22 @@
             '관련 기관': '🏛️', '언론사': '📰', '청년': '🌱'
         };
 
-        infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
-            var lines = section.replace(/^\s*■\s*/, '').split('\n');
-            var title = lines[0].trim().replace(/^■\s*/, '');
-            var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
+        infoList.innerHTML = sections.filter(function(s) { return s.trim(); }).map(function(section) {
+            var firstNewline = section.replace(/^\s*■\s*/, '').indexOf('\n');
+            var title = section.replace(/^\s*■\s*/, '').slice(0, firstNewline).trim();
+            var bodyRaw = section.replace(/^\s*■\s*/, '').slice(firstNewline + 1).trim();
+        
+            var body = bodyRaw
+                .split(/\n\n+/)
+                .filter(function(p) { return p.trim(); })
+                .map(function(p) {
+                    return '<p style="margin-bottom:14px;margin-top:0;line-height:1.75;">'
+                        + p.trim().replace(/\n/g, ' ')
+                        + '</p>';
+                }).join('');
+            
             var icon = '📌';
-            Object.keys(iconMap).forEach(function (k) { if (title.includes(k)) icon = iconMap[k]; });
+            Object.keys(iconMap).forEach(function(k) { if (title.includes(k)) icon = iconMap[k]; });
             return '<div class="info"><div class="ii">' + icon + '</div>'
                 + '<div><div class="il">' + title + '</div>'
                 + '<div class="iv">' + body + '</div></div></div>';
@@ -208,19 +218,24 @@
         if (!infoList) return;
 
         var sourceLinks = (sources || []).map(function (s) {
-            return '<a href="' + s.source_url + '" target="_blank" rel="noopener" '
-                + 'style="color:var(--color-primary);text-decoration:underline;word-break:break-all;display:block;">'
-                + s.source_url + '</a>';
-        }).join('<br>');
-
-        infoList.innerHTML =
-            '<div class="info"><div class="ii">🔗</div>'
-            + '<div><div class="il">원문 출처</div>'
-            + '<div class="iv">' + (sourceLinks || '출처 정보 없음') + '</div></div></div>'
-            + '<div class="info"><div class="ii">📅</div>'
-            + '<div><div class="il">정보 기준일</div>'
-            + '<div class="iv">' + (createdAt ? createdAt.slice(0, 10) : '') + ' 기준</div></div></div>';
-    }
+              var displayText = s.title ? s.title : (s.press ? '[' + s.press + '] 관련 기사 원문 보기' : '관련 원문 링크 바로가기');
+        
+              return '<a href="' + s.source_url + '" target="_blank" rel="noopener" '
+                + 'style="color:var(--color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; display: block; margin-bottom: 8px;">'
+                + displayText + '</a>'
+                // URL은 부가 정보로 작고 옅게 표시 (선택 사항)
+                + '<div style="font-size: 12px; color: var(--text-muted); word-break: break-all; margin-bottom: 16px;">'
+                + s.source_url + '</div>';
+            }).join('');
+        
+            infoList.innerHTML =
+              '<div class="info"><div class="ii">🔗</div>'
+              + '<div style="width: 100%;"><div class="il">원문 출처</div>'
+              + '<div class="iv" style="margin-top: 8px;">' + (sourceLinks || '출처 정보 없음') + '</div></div></div>'
+              + '<div class="info"><div class="ii">📅</div>'
+              + '<div><div class="il">정보 기준일</div>'
+              + '<div class="iv">' + (createdAt ? createdAt.slice(0, 10) : '') + ' 기준</div></div></div>';
+          }
 
     /* ── 패널 전체 렌더링 ── */
     function renderPanel(card) {
