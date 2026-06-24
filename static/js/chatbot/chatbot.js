@@ -668,6 +668,25 @@ function getTime() {
     return ampm + ' ' + h12 + ':' + mm;
 }
 
+function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Renders markdown-style [text](url) links as a fixed "[링크]" hyperlink, escaping everything else.
+function renderWithLinks(rawText) {
+    var html = '';
+    var lastIndex = 0;
+    var linkPattern = /\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g;
+    var match;
+    while ((match = linkPattern.exec(rawText)) !== null) {
+        html += escapeHtml(rawText.slice(lastIndex, match.index));
+        html += '<a href="' + escapeHtml(match[1]) + '" target="_blank" rel="noopener noreferrer">[링크]</a>';
+        lastIndex = match.index + match[0].length;
+    }
+    html += escapeHtml(rawText.slice(lastIndex));
+    return html;
+}
+
 function appendUserMsg(text, quote) {
     var body = document.getElementById('chatBody');
     var msg = document.createElement('div');
@@ -697,7 +716,7 @@ function appendBotMsg(text) {
     msg.className = 'msg bot';
     msg.innerHTML = '<div class="pixframe" style="width:40px;height:40px;"><div class="imgslot"><img src="/static/assets/poli_profile.png" alt="폴리" style="width:100%;height:100%;object-fit:cover;"></div></div>'
         + '<div class="end"><div class="name">폴리</div><div class="bubble"></div><div class="meta">' + getTime() + '</div></div>';
-    msg.querySelector('.bubble').textContent = text;
+    msg.querySelector('.bubble').innerHTML = renderWithLinks(text || '');
     body.appendChild(msg);
     body.scrollTop = body.scrollHeight;
 }
@@ -880,8 +899,10 @@ function sendMsg() {
         var buffer = '';
         var routing = null;
         var streamBubble = null;   // the bubble element we stream text into
+        var streamText = '';      // raw accumulated text for streamBubble
         var recommendations = null;
         var pendingRecoCardIds = null;  // buffered until done event provides chat_msg_card_map
+
 
         function getOrCreateStreamBubble() {
             if (streamBubble) return streamBubble;
@@ -897,6 +918,7 @@ function sendMsg() {
                 '<div class="meta">' + getTime() + '</div></div>';
             body.appendChild(msg);
             streamBubble = msg.querySelector('.bubble');
+            streamText = '';
             return streamBubble;
         }
 
@@ -922,7 +944,8 @@ function sendMsg() {
 
                     } else if (event.type === 'chunk') {
                         var bubble = getOrCreateStreamBubble();
-                        bubble.textContent += event.text;
+                        streamText += event.text;
+                        bubble.innerHTML = renderWithLinks(streamText);
                         var chatBody = document.getElementById('chatBody');
                         chatBody.scrollTop = chatBody.scrollHeight;
 
