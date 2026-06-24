@@ -6,7 +6,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="{% static 'css/debate.css' %}?v=58">
+<link rel="stylesheet" href="{% static 'css/debate.css' %}?v=82">
 {% endblock %}
 
 {% block content %}
@@ -44,8 +44,23 @@
             </div>
           </div>
           <div class="stage-topic-meta-row2">
-            <span class="stage-round-badge" id="stageBadge">입장 제시</span>
-            <span class="stage-round-badge" id="countBadge">—</span>
+          </div>
+          <div class="stage-round-nav" id="roundNav">
+            <button class="round-btn active" type="button" onclick="_jumpToRound('position')">입장</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('pro_round',1)">찬성 세부주장 1</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('pro_round',2)">찬성 세부주장 2</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('pro_round',3)">찬성 세부주장 3</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('con_round',1)">반대 세부주장 1</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('con_round',2)">반대 세부주장 2</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('con_round',3)">반대 세부주장 3</button>
+            <span class="rdiv">|</span>
+            <button class="round-btn" type="button" onclick="_jumpToRound('summary')">주장 다지기</button>
           </div>
         </div>
       </div>
@@ -68,6 +83,12 @@
 
       <!-- ======== DEBATE VIEW ======== -->
       <div id="debateView">
+
+        <!-- 피드 뒤 블러 패널 (캐릭터는 안 가리게 — 피드 영역에 맞춤) -->
+        <div class="blur-backdrop"></div>
+
+        <!-- 카카오톡 스타일 스크롤 피드 (renderFeed가 _messages로 채움) -->
+        <div id="debateFeed" class="debate-feed"></div>
 
         <!-- 찬성/반대 레이블 + VS -->
         <div class="stage-side-label stage-side-label--left">찬성측</div>
@@ -111,7 +132,6 @@
 
         <!-- 스테이지 내 버튼 (폴리 아래) -->
         <div class="stage-side-btns" id="stageSideBtns">
-          <button type="button" class="btn-stage-side" data-bs-toggle="modal" data-bs-target="#recordModal">📄 토론 기록</button>
           <button type="button" class="btn-stage-side" onclick="openMemo()">✏️ 메모</button>
         </div>
 
@@ -407,6 +427,6 @@
 </script>
 {% include "components/profanity_modal.html" %}
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
-<script src="{% static 'js/debate.js' %}?v=31"></script>
+<script src="{% static 'js/debate.js' %}?v=49"></script>
 {% endblock %}
 

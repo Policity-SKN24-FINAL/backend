@@ -38,7 +38,12 @@
     if (!pw && !confirm) { showMsg("", ""); return; }
 
     if (pw && !PW_PATTERN.test(pw)) {
-      showMsg("비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자여야 합니다.", "error");
+      showMsg("비밀번호는 영문, 숫자, 특수문자를 포함한 8~16자여야 합니다.", "error");
+      return;
+    }
+
+    if (PW_PATTERN.test(pw) && !confirm) {
+      showMsg("사용 가능한 비밀번호입니다.", "success");
       return;
     }
 
@@ -48,7 +53,7 @@
     }
 
     if (PW_PATTERN.test(pw) && pw === confirm) {
-      showMsg("사용 가능한 비밀번호입니다.", "success");
+      showMsg("비밀번호가 일치합니다.", "success");
       submitBtn.disabled = false;
       submitBtn.classList.add("is-active");
     }

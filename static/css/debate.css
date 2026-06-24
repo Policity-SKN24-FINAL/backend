@@ -181,6 +181,81 @@
   font-size: clamp(12px, 1.25vw, 15px);
   white-space: nowrap;
 }
+
+/* ── 라운드 이동 바 (프로토타입) — 기존 "입장 제시 / —" 배지 줄 제거 ── */
+.stage-topic-meta-row2 { display: none !important; }
+.stage-round-nav {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
+  margin-top: 6px; background: rgba(255,255,255,.85); padding: 6px 10px; border-radius: 30px;
+  box-shadow: 0 4px 14px rgba(40,80,60,.15); max-width: 96vw;
+}
+.stage-round-nav .round-btn {
+  border: 0; cursor: pointer; font-weight: 600; font-size: 12px; padding: 5px 11px;
+  border-radius: 20px; background: transparent; color: #4a5a52; white-space: nowrap; font-family: 'Pretendard';
+  transition: background .15s, color .15s;
+}
+.stage-round-nav .round-btn:hover { background: #eaf4fb; }
+.stage-round-nav .round-btn.active { background: #2f8f6b; color: #fff; }
+.stage-round-nav .rdiv { color: #c2d2ca; font-size: 13px; user-select: none; }
+
+/* 난이도/내 입장 배지 — 더 이상 사용 안 함 (AI vs AI, User 모두 숨김) */
+.stage-user-badges { display: none !important; }
+
+/* ── 카카오톡 스타일 스크롤 피드 (프로토타입) ── */
+/* 기존 좌우 고정 말풍선·레이블은 피드로 대체 → 숨김 */
+#leftBubble, #rightBubble, .stage-side-label, .stage-vs-label { display: none !important; }
+/* 피드 뒤 블러 패널 — 라운드 바 포함, 폴리 머리 위까지만, 끝이 둥근 사각형 */
+.blur-backdrop {
+  position: absolute; top: 14%; bottom: 40%; left: 13%; right: 13%; border-radius: 24px;
+  background: rgba(255,255,255,.12);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  z-index: 7; pointer-events: none;
+}
+
+.debate-feed {
+  position: absolute; top: 22%; bottom: 40%; left: 13%; right: 13%;
+  overflow-y: auto; padding: 6px 1.2%; z-index: 8;
+  display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth;
+}
+.debate-feed::-webkit-scrollbar { width: 8px; }
+.debate-feed::-webkit-scrollbar-thumb { background: rgba(120,150,140,.5); border-radius: 4px; }
+.feed-turn { display: flex; flex-direction: column; gap: 5px; scroll-margin-top: 6px; }
+.feed-sep {
+  align-self: center; font-size: 11px; font-weight: 700; color: #2b6f93;
+  background: rgba(255,255,255,.9); padding: 2px 12px; border-radius: 20px;
+}
+.feed-msg { display: flex; }
+.feed-msg.left  { justify-content: flex-start; }
+.feed-msg.right { justify-content: flex-end; }
+.feed-bubble {
+  max-width: min(86%, 900px); padding: 8px 13px; border-radius: 14px;
+  font-size: 12px; line-height: 1.45; color: #2a3a32; background: #fff;
+  box-shadow: 0 6px 16px rgba(40,80,60,.12); font-family: 'Pretendard';
+}
+.feed-msg.left  .feed-bubble { border: 2px solid #bfe3cf; border-bottom-left-radius: 5px; }
+.feed-msg.right .feed-bubble { border: 2px solid #f1cdc9; border-bottom-right-radius: 5px; }
+.feed-who { display: none; }   /* 나 / 찬이 / 반이 이름 줄 숨김 (말풍선 색으로 구분) */
+.feed-src-btn {
+  display: inline-block; margin-top: 7px; border: 0; cursor: pointer;
+  background: #eaf4fb; color: #2b6f93; font-weight: 600; font-size: 11px;
+  padding: 3px 10px; border-radius: 14px; font-family: 'Pretendard';
+}
+.feed-src-btn:hover { background: #d8ecf8; }
+.feed-loading {
+  align-self: center; font-size: 12px; font-weight: 600; color: #2b6f93;
+  background: rgba(255,255,255,.9); padding: 6px 16px; border-radius: 16px;
+  font-family: 'Pretendard'; animation: feedPulse 1.1s ease-in-out infinite;
+}
+@keyframes feedPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+/* 메모 옆 '다음 단계' 강조 */
+.btn-stage-next { background: #2f8f6b; color: #fff; }
+.btn-stage-next:hover { background: #277a5b; }
+.feed-msg.left  .feed-who { color: #1f7a52; }
+.feed-msg.right .feed-who { color: #c0392b; }
+.feed-q {
+  align-self: center; max-width: 80%; background: #eef0fb; border: 1px solid #c8d0f0;
+  border-radius: 12px; padding: 8px 14px; font-size: 13px; color: #4a5bbf;
+}
 .stage-round-badge--lg {
   padding: 5px 14px;
   font-size: clamp(12px, 1.2vw, 14px);
@@ -404,9 +479,9 @@
 /* ── Poli ────────────────────────────────────────── */
 .stage-poli {
   position: absolute;
-  top: 47%; left: 50%;
+  top: 55%; left: 50%;   /* 피드(끝 53%) 아래로 내려 글 안 가리게 */
   width: 12%;
-  z-index: 4;
+  z-index: 9;            /* 블러(7)·피드(8)보다 앞 — 폴리 완전 전면 */
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
   animation: floaty-poli 5.5s ease-in-out infinite;
 }
@@ -422,7 +497,7 @@
 /* ── Side Characters ─────────────────────────────── */
 .stage-char {
   position: absolute;
-  top: 48%;            /* 위로 올려 뒤로 물러난 느낌 (앞 가림 완화) */
+  top: 60%;            /* 피드(한 턴) 공간 확보 위해 보도 쪽으로 더 내림 */
   width: 23%;
   z-index: 5;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
@@ -433,10 +508,10 @@
   기준(me_o@19%): 발 90.6% stage_h / chani@25%: 발 90.7% / me_x@22%: 발 90.7% (매칭)
   Final(bani@18%): 발 57.0% / me_o@15%: 56.4% / chani@20%: 56.6%
 */
-.stage-char-left    { left: 2%;  width: 17%; }   /* me_o */
-.stage-char-chani   { left: 2%;  width: 19%; }   /* chani */
-.stage-char-right   { right: 2%; width: 17%; }   /* bani */
-.stage-char-right-mex { right: 2%; width: 18%; top: 44%; }
+.stage-char-left    { left: 11%;  width: 14%; }   /* me_o — 보도 쪽 안으로 */
+.stage-char-chani   { left: 11%;  width: 14%; }   /* chani */
+.stage-char-right   { right: 11%; width: 14%; }   /* bani */
+.stage-char-right-mex { right: 11%; width: 14%; top: 56%; }
 
 .stage-char-final {
   position: absolute;

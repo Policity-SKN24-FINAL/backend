@@ -183,6 +183,13 @@
 
   render();
 
+  /* ── URL ?open=CARD_ID 파라미터로 카드 패널 자동 열기: 강사님 수정 요청 사항 반영── */
+  (function autoOpenCard() {
+    var params = new URLSearchParams(location.search);
+    var openId = params.get('open');
+    if (openId) CardPanel.open(openId);
+  })();
+
   /* ── 페이지 로드 시 북마크 상태 반영 ── */
   (function initBookmarkStates() {
     var token  = localStorage.getItem('access_token');

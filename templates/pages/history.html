@@ -10,30 +10,7 @@
       <h1 class="page-title" style="justify-content:center; letter-spacing:1.5px; margin-top: 50px;"><span class="spark">✦</span>히스토리<span class="spark">✦</span></h1>
       <p class="page-sub" style="justify-content:center;text-align:center;">지금까지 나눈 대화와 토론을 확인하고 이어서 진행해 보세요.</p>
 
-      <div class="panel-card mb-4 hist-card" data-hist="chat">
-        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-          <span class="section-chip"><i class="bi bi-chat-dots-fill"></i>채팅 히스토리</span>
-          <div class="hist-tools">
-            <button class="bm-select-btn" data-act="select"><i class="bi bi-check2-square"></i>선택</button>
-            <div class="bm-select-actions d-none" data-actions>
-              <span class="bm-count"><b>0</b>개 선택됨</span>
-              <button class="bm-all-btn" data-act="all"><i class="bi bi-check-all"></i>전체 선택</button>
-              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>삭제</button>
-              <button class="bm-cancel-btn" data-act="cancel">취소</button>
-            </div>
-          </div>
-        </div>
-        <div class="table-responsive">
-          <table class="poli-table hist-table" id="chatTable">
-            <thead><tr><th class="sel-col"></th><th>대화 제목</th><th>참여 일시</th><th class="center">관리</th></tr></thead>
-            <tbody id="chatTbody"></tbody>
-          </table>
-        </div>
-        <div class="hist-pager"></div>
-        <p class="table-note text-center mt-3">※ 삭제된 히스토리는 복구할 수 없습니다.</p>
-      </div>
-
-      <div class="panel-card hist-card" data-hist="debate">
+      <div class="panel-card mb-4 hist-card" data-hist="debate">
         <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
           <span class="section-chip"><i class="bi bi-people-fill"></i>토론 히스토리</span>
           <div class="hist-tools">
@@ -56,19 +33,35 @@
         <p class="table-note text-center mt-3">※ 삭제된 히스토리는 복구할 수 없습니다.</p>
       </div><!-- /panel-card debate -->
 
+      <div class="panel-card hist-card" data-hist="chat">
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+          <span class="section-chip"><i class="bi bi-chat-dots-fill"></i>채팅 히스토리</span>
+          <div class="hist-tools">
+            <button class="bm-select-btn" data-act="select"><i class="bi bi-check2-square"></i>선택</button>
+            <div class="bm-select-actions d-none" data-actions>
+              <span class="bm-count"><b>0</b>개 선택됨</span>
+              <button class="bm-all-btn" data-act="all"><i class="bi bi-check-all"></i>전체 선택</button>
+              <button class="btn-danger-soft" data-act="delete"><i class="bi bi-trash3"></i>삭제</button>
+              <button class="bm-cancel-btn" data-act="cancel">취소</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="poli-table hist-table" id="chatTable">
+            <thead><tr><th class="sel-col"></th><th>대화 제목</th><th>참여 일시</th><th class="center">관리</th></tr></thead>
+            <tbody id="chatTbody"></tbody>
+          </table>
+        </div>
+        <div class="hist-pager"></div>
+        <p class="table-note text-center mt-3">※ 삭제된 히스토리는 복구할 수 없습니다.</p>
+      </div><!-- /panel-card chat -->
+
     </div><!-- /left -->
 
     <div style="width:280px; flex-shrink:0; margin-top:80px;">
       <h3 class="mini-title"><i class="bi bi-eye-fill"></i>상세 미리보기</h3>
 
-      <div class="panel-card tight mb-4" id="chatPreview">
-        <div style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;margin-bottom:4px;">선택한 대화 미리보기</div>
-        <div id="cpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">대화를 선택해주세요</div>
-        <div class="table-note mb-3" id="cpDate"></div>
-        <div class="pv-card" id="cpBody"></div>
-      </div>
-
-      <div class="panel-card tight" id="debatePreview">
+      <div class="panel-card tight mb-4" id="debatePreview">
         <div style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;margin-bottom:4px;">선택한 토론 미리보기</div>
         <div id="dpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">토론을 선택해주세요</div>
         <div class="table-note mb-3" id="dpDate"></div>
@@ -77,6 +70,13 @@
           <span>상태 <span id="dpStatus" class="pill ms-1"></span></span>
           <span id="dpRound"></span>
         </div>
+      </div>
+
+      <div class="panel-card tight" id="chatPreview">
+        <div style="font-size:var(--font-size-sm);color:var(--text-muted);font-weight:700;margin-bottom:4px;">선택한 대화 미리보기</div>
+        <div id="cpTitle" style="font-weight:800;color:var(--text-primary);line-height:1.4;">대화를 선택해주세요</div>
+        <div class="table-note mb-3" id="cpDate"></div>
+        <div class="pv-card" id="cpBody"></div>
       </div>
     </div>
 

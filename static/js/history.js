@@ -30,81 +30,6 @@
   }
 
   // =====================================================================
-  // 채팅 히스토리
-  // =====================================================================
-  var chatSessions = [];
-
-  function renderChatRow(s) {
-    return '<tr data-session-id="' + s.chat_session_id + '">' +
-      '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
-      '<td><span class="topic">' + s.session_title + '</span></td>' +
-      '<td class="when">' + fmtDate(s.updated_at) + '</td>' +
-      '<td><div class="actions">' +
-        '<button class="btn-poli-outline btn-resume-chat"><i class="bi bi-play-fill"></i>이어하기</button>' +
-      '</div></td>' +
-    '</tr>';
-  }
-
-  function loadChatHistory() {
-    fetch('/member/chat-history/', {
-      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-    })
-    .then(function(res) {
-      if (res.status === 401) { window.location.href = '/login/'; return; }
-      return res.json();
-    })
-    .then(function(data) {
-      if (!data) return;
-      chatSessions = data.sessions || data;
-      var tbody = document.getElementById('chatTbody');
-      if (!chatSessions.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center" style="padding:28px;color:var(--text-muted);">채팅 히스토리가 없습니다.</td></tr>';
-      } else {
-        tbody.innerHTML = chatSessions.map(renderChatRow).join('');
-      }
-      var card = tbody.closest('.hist-card');
-      if (card && card._paginate) card._paginate();
-    })
-    .catch(function(e) { console.error('채팅 히스토리 로드 실패', e); });
-  }
-
-  // 채팅 행 클릭: 이어하기 / 삭제 / 미리보기
-  document.getElementById('chatTbody').addEventListener('click', function(e) {
-    var tr = e.target.closest('tr');
-    if (!tr || tr.classList.contains('empty-row')) return;
-    var sessionId = tr.dataset.sessionId;
-
-    // 이어하기
-    if (e.target.closest('.btn-resume-chat')) {
-      window.location.href = '/chat/?session=' + sessionId;
-      return;
-    }
-    // 삭제
-    if (e.target.closest('.btn-delete-chat')) {
-      showDeleteModal('채팅 삭제', '정말 삭제하시겠습니까?', function() {
-        fetch('/member/chat-history/' + sessionId + '/', {
-          method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
-        }).then(function(res) { if (res.ok) loadChatHistory(); });
-      });
-      return;
-    }
-    // 행 클릭 → 미리보기
-    var table = tr.closest('.hist-table');
-    if (table && table.classList.contains('selecting')) return;
-    document.querySelectorAll('#chatTbody tr').forEach(function(r) { r.classList.remove('selected'); });
-    tr.classList.add('selected');
-    var s = chatSessions.find(function(x) { return String(x.chat_session_id) === sessionId; });
-    if (!s) return;
-    var typeLabel = s.card_type === 'news' ? '뉴스 카드' : '정책 카드';
-    document.getElementById('cpTitle').textContent = s.session_title;
-    document.getElementById('cpDate').innerHTML = typeLabel + ' · ' + fmtDate(s.updated_at);
-    document.getElementById('cpBody').innerHTML =
-      '<div class="chat-line"><div class="cava"><img src="/static/assets/poli_profile.png" alt=""></div>' +
-      '<div class="bubble ai">이어서 대화를 시작하려면 <b>이어하기</b>를 눌러주세요.</div></div>';
-  });
-
-  // =====================================================================
   // 토론 히스토리
   // =====================================================================
   var debateSessions = [];
@@ -198,6 +123,82 @@
       dpStatus.innerHTML = '<i class="bi bi-hourglass-split"></i>진행중';
     }
     dpRound.textContent = '라운드 ' + s.current_round + ' / 4';
+  });
+
+
+  // =====================================================================
+  // 채팅 히스토리
+  // =====================================================================
+  var chatSessions = [];
+
+  function renderChatRow(s) {
+    return '<tr data-session-id="' + s.chat_session_id + '">' +
+      '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
+      '<td><span class="topic">' + s.session_title + '</span></td>' +
+      '<td class="when">' + fmtDate(s.updated_at) + '</td>' +
+      '<td><div class="actions">' +
+        '<button class="btn-poli-outline btn-resume-chat"><i class="bi bi-play-fill"></i>이어하기</button>' +
+      '</div></td>' +
+    '</tr>';
+  }
+
+  function loadChatHistory() {
+    fetch('/member/chat-history/', {
+      headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+    })
+    .then(function(res) {
+      if (res.status === 401) { window.location.href = '/login/'; return; }
+      return res.json();
+    })
+    .then(function(data) {
+      if (!data) return;
+      chatSessions = data.sessions || data;
+      var tbody = document.getElementById('chatTbody');
+      if (!chatSessions.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center" style="padding:28px;color:var(--text-muted);">채팅 히스토리가 없습니다.</td></tr>';
+      } else {
+        tbody.innerHTML = chatSessions.map(renderChatRow).join('');
+      }
+      var card = tbody.closest('.hist-card');
+      if (card && card._paginate) card._paginate();
+    })
+    .catch(function(e) { console.error('채팅 히스토리 로드 실패', e); });
+  }
+
+  // 채팅 행 클릭: 이어하기 / 삭제 / 미리보기
+  document.getElementById('chatTbody').addEventListener('click', function(e) {
+    var tr = e.target.closest('tr');
+    if (!tr || tr.classList.contains('empty-row')) return;
+    var sessionId = tr.dataset.sessionId;
+
+    // 이어하기
+    if (e.target.closest('.btn-resume-chat')) {
+      window.location.href = '/chat/?session=' + sessionId;
+      return;
+    }
+    // 삭제
+    if (e.target.closest('.btn-delete-chat')) {
+      showDeleteModal('채팅 삭제', '정말 삭제하시겠습니까?', function() {
+        fetch('/member/chat-history/' + sessionId + '/', {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + ACCESS_TOKEN }
+        }).then(function(res) { if (res.ok) loadChatHistory(); });
+      });
+      return;
+    }
+    // 행 클릭 → 미리보기
+    var table = tr.closest('.hist-table');
+    if (table && table.classList.contains('selecting')) return;
+    document.querySelectorAll('#chatTbody tr').forEach(function(r) { r.classList.remove('selected'); });
+    tr.classList.add('selected');
+    var s = chatSessions.find(function(x) { return String(x.chat_session_id) === sessionId; });
+    if (!s) return;
+    var typeLabel = s.card_type === 'news' ? '뉴스 카드' : '정책 카드';
+    document.getElementById('cpTitle').textContent = s.session_title;
+    document.getElementById('cpDate').innerHTML = typeLabel + ' · ' + fmtDate(s.updated_at);
+    document.getElementById('cpBody').innerHTML =
+      '<div class="chat-line"><div class="cava"><img src="/static/assets/poli_profile.png" alt=""></div>' +
+      '<div class="bubble ai">이어서 대화를 시작하려면 <b>이어하기</b>를 눌러주세요.</div></div>';
   });
 
   // =====================================================================
