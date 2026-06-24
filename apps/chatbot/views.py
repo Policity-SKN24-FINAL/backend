@@ -321,6 +321,14 @@ class ChatMsgCardSelectView(APIView):
 def _build_user_profile_text(user) -> str:
     parts = []
 
+    # 4. Demographics
+    if user.gender:
+        parts.append(f"성별: {user.gender}")
+    if user.region:
+        parts.append(f"거주지: {user.region.sido} {user.region.sigungu}")
+    if user.age:
+        parts.append(f"나이: {user.age}세")
+
     # 1. Declared interest categories 
     category_names = list(
         UserInterest.objects.filter(user=user)
@@ -349,12 +357,6 @@ def _build_user_profile_text(user) -> str:
     if bookmarked_titles:
         parts.append(f"저장한 카드: {'; '.join(bookmarked_titles)}")
 
-    # Fallback: if totally new user with no history, use demographics
-    if len(parts) == 1:  # only categories
-        parts.append(f"나이: {user.age}세, 성별: {user.gender}")
-        if user.region:
-            parts.append(f"거주지: {user.region.sido} {user.region.sigungu}")
-
     return "\n".join(parts)
 
 
@@ -381,6 +383,7 @@ class RecommendationsView(APIView):
 
         # ── 1. Build personalized profile + exclusion list ────────────────────
         user_profile_text = _build_user_profile_text(user)
+        print("user_profile_text: ", user_profile_text)
         if not user_profile_text:
             return Response(
                 {"detail": "No interests found for this user."},
