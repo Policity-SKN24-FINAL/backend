@@ -82,9 +82,25 @@
     function save() {
       var msg = validate(input.value);
       if (msg) { wrap.classList.add('invalid'); err.textContent = msg; input.focus(); return; }
-      text.textContent = input.value.trim();
-      try { localStorage.setItem('policity_nickname', input.value.trim()); } catch (e) {}
+      var nick = input.value.trim();
+      text.textContent = nick;
+      try { localStorage.setItem('policity_nickname', nick); localStorage.setItem('nickname', nick); } catch (e) {}
       stop();
+      // 엔터/체크 즉시 서버 반영
+      if (typeof USER_ID !== 'undefined' && USER_ID && ACCESS_TOKEN) {
+        fetch('/member/' + USER_ID + '/', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ACCESS_TOKEN },
+          body: JSON.stringify({ nickname: nick })
+        }).then(function (res) {
+          if (!res.ok) throw new Error();
+          var headerNick = document.getElementById('header-nickname');
+          if (headerNick) headerNick.textContent = nick + '님';
+        }).catch(function () {
+          wrap.classList.add('invalid'); err.textContent = '저장에 실패했어요. 다시 시도해주세요.';
+          start();
+        });
+      }
     }
     pencil.addEventListener('click', function () { wrap.classList.contains('editing') ? save() : start(); });
     text.addEventListener('click', start);
@@ -628,7 +644,25 @@
     pwError.style.display = 'none';
 
     // 3. 닉네임/성별 저장
-    var nickname = document.getElementById('displayName').textContent.trim();
+    // 별명 인라인 편집 중(체크 ✓ 미확정)에도 입력값을 반영 — 체크 안 눌러도 저장되게
+    var nameWrap     = document.getElementById('nameEdit');
+    var nameInputEl  = nameWrap && nameWrap.querySelector('.name-input');
+    var displayNameEl = document.getElementById('displayName');
+    if (nameWrap && nameWrap.classList.contains('editing') && nameInputEl) {
+      var pending = nameInputEl.value.trim();
+      // 간단 검증: 2~12자, 한글/영문/숫자, 공백·특수문자 불가
+      if (pending.length < 2 || pending.length > 12 || /\s/.test(pending) || !/^[가-힣a-zA-Z0-9]+$/.test(pending)) {
+        showAlertModal('별명 확인', '별명은 공백·특수문자 없이 2~12자(한글/영문/숫자)로 입력해주세요.');
+        return;
+      }
+      displayNameEl.textContent = pending;
+      nameWrap.classList.remove('editing', 'invalid');
+      displayNameEl.classList.remove('d-none');
+      nameInputEl.classList.add('d-none');
+      var pi = nameWrap.querySelector('.name-pencil i');
+      if (pi) pi.className = 'bi bi-pencil';
+    }
+    var nickname = displayNameEl.textContent.trim();
     var activeGender = document.querySelector('#genderToggle button.active');
     var genderMap = { male:'MALE', female:'FEMALE', other:'OTHER' };
     var gender = activeGender ? (genderMap[activeGender.dataset.gender] || 'MALE') : 'MALE';
