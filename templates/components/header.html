@@ -30,9 +30,6 @@
           <a href="/cards/?type=news"><i class="bi bi-newspaper"></i>뉴스 카드</a>
         </div>
       </div>
-      <a class="nav-link nav-mypage" href="{% url 'page-mypage-profile' %}">
-        <i class="bi bi-person-fill"></i>마이페이지
-      </a>
       <a class="nav-link nav-history" href="{% url 'page-history' %}">
         <i class="bi bi-clock-history"></i>히스토리
       </a>
@@ -76,9 +73,6 @@
           <a href="/cards/?type=news"><i class="bi bi-newspaper"></i>뉴스 카드</a>
         </div>
       </div>
-      <a class="nav-link nav-mypage" href="{% url 'page-mypage-profile' %}">
-        <i class="bi bi-person-fill"></i>마이페이지
-      </a>
       <a class="nav-link nav-history" href="{% url 'page-history' %}">
         <i class="bi bi-clock-history"></i>히스토리
       </a>
@@ -127,7 +121,6 @@
 
     if (path.startsWith('/chat'))         header.querySelector('.nav-recommend')?.classList.add('active');
     else if (path.startsWith('/cards/bus') || path.startsWith('/bus')) header.querySelector('.nav-tour')?.classList.add('active');
-    else if (path.startsWith('/mypage'))  header.querySelector('.nav-mypage')?.classList.add('active');
     else if (path.startsWith('/history')) header.querySelector('.nav-history')?.classList.add('active');
     else if (path.startsWith('/cards'))   header.querySelector('.nav-policy')?.classList.add('active');
   }
