@@ -1,6 +1,5 @@
 // mypage.js — extracted from templates/pages/mypage.html
   // 페이지 로드 시 헤더의 '마이페이지' 메뉴 활성화
-  document.querySelector('.main-nav .nav-mypage')?.classList.add('active');
 
   // region cascading selects (전국 시/도 → 시/군/구)
   var _savedSido    = localStorage.getItem('policity_sido');

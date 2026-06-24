@@ -303,10 +303,6 @@
   color: var(--color-primary, #1e5c32) !important;
 }
 
-.nav-mypage i {
-  color: var(--nav-mypage-color, #00695c);
-}
-
 .nav-history i {
   color: var(--nav-history-color, #4a4a6a);
 }
