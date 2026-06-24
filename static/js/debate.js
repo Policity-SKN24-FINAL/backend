@@ -29,7 +29,7 @@ function _dbg(...a){
     if (isFemale) {
       window._DEBATE_IMG.meo   = window._DEBATE_IMG.meoF;
       window._DEBATE_IMG.mex   = window._DEBATE_IMG.mexF;
-      window._DEBATE_IMG.aMeo = window._DEBATE_IMG.avMeoF;
+      window._DEBATE_IMG.avMeo = window._DEBATE_IMG.avMeoF;
       window._DEBATE_IMG.avMex = window._DEBATE_IMG.avMexF;
     }
   } catch (_) {}
@@ -136,11 +136,12 @@ const MOCK_DATA = {
 
 /* ── Stage / Turn 상수 ─────────────────────────────────────── */
 const STAGE_LABELS = {
-  position:  '입장 제시',
-  pro_round: '찬성 세부주장',
-  con_round: '반대 세부주장',
-  summary:   '주장 다지기',
-  done:      '주장 다지기',
+  position:     '입장 제시',
+  pro_round:    '찬성 세부주장',
+  con_round:    '반대 세부주장',
+  summary:      '주장 다지기',
+  done:         '주장 다지기',
+  question_ans: '질문 답변',
 };
 
 const POLLY_INTROS = {
@@ -311,11 +312,15 @@ let _actionInProgress = false; // sendAction 중복 호출 방지 플래그
 let _autoNextTimer    = null;  // 자동 '다음 단계' 진행 타이머 (버튼 없이 자동 넘김)
 let _askSubmitted     = false; // 질문 모달이 제출로 닫혔는지(취소 닫힘과 구분)
 let _feedSrc          = [];    // 피드 말풍선별 원문(sources) — renderFeed에서 재구성
+let _pendingSection   = null;  // sendAction 후 첫 메시지 도착 전까지 보여줄 예비 스테이지 { stage, turn }
 let _feedAutoScroll   = true;  // 새 발언 시 자동으로 최신 턴 추적 (이전 단계 열람 중이면 false)
 let _progScroll       = false; // 프로그램이 스크롤 중(사용자 스크롤과 구분)
 const AUTO_NEXT_DELAY = 6000;  // 한 턴 읽을 시간(ms) 후 자동 진행 — 추가토론·질문 클릭 시 취소
 let _pendingAutoNext  = false; // 폴리 안내가 닫힌 뒤에 자동 진행을 시작하기 위한 대기 플래그
 let _feedGenerating   = false; // AI 발언 생성 중 → 피드에 '주장 제시 중…' 표시
+let _feedLiveEl       = null;  // 피드 내 라이브 타이핑/로딩 DOM 요소
+let _feedLiveSide     = null;  // _feedLiveEl이 어느 사이드 발언인지
+let _pendingFeedAction = null; // 현재 애니메이션 완료 후 실행할 큐 (다른 사이드 로딩 대기)
 let _userEchoText     = null;  // 유저 발언 즉시 표시 후, 동일 내용의 서버 에코는 건너뛰기 위한 표시
 let _expectingAI      = false; // AI 발언을 기다리는 중인지(액션/제출 후) — 유저 차례엔 false라 '주장 제시 중' 안 뜸
 const AUTO_ADVANCE    = false; // 자동 진행 끔 — 유저가 '다음 단계' 버튼으로 수동 진행
@@ -327,7 +332,7 @@ function _armAutoNext() {
   if (polly && polly.style.display !== 'none') { _pendingAutoNext = true; }
   else { _scheduleAutoNext(); }
 }
-const _FEED_LOADING = '<div class="feed-loading">💬 주장 제시 중…</div>';
+const _FEED_LOADING = '';
 let _extraRemaining   = 2;    // 남은 추가토론 횟수 (서버 waiting 이벤트로 갱신)
 let _displayStage     = 'position'; // 배지에 표시할 스테이지 (S.currentStage와 별도 — 애니메이션 완료 후 갱신)
 let _displayTurn      = 1;          // 배지에 표시할 턴 (S.currentTurn와 별도 — 애니메이션 완료 후 갱신)
@@ -647,7 +652,10 @@ function _applyRoundUpdate(ev) {
 
 /* waiting 적용 — 스트림 종료 + 액션바 */
 function _applyWaiting(ev) {
-  _feedGenerating = false; _expectingAI = false; renderFeed();   // 생성 끝/대기 → '주장 제시 중…' 제거
+  _feedGenerating = false; _expectingAI = false;
+  _pendingFeedAction = null;   // 큐 초기화 — 대기 상태에서 남은 로딩 예약 제거
+  _setFeedLive(null);          // 피드 내 로딩/타이핑 요소 제거
+  renderFeed();                // 피드 재빌드 (로딩 없이)
   if (ev.current_round != null) S.currentTurn = ev.current_round;
   if (ev.current_stage && VALID_STAGES.has(ev.current_stage)) S.currentStage = ev.current_stage;
   if (_displayStage === S.currentStage) { _displayTurn = S.currentTurn; _updateStageDisplay(); }
@@ -718,8 +726,8 @@ function _inferStageFromMessages(messages, rawStage) {
       if (msg.participant === 'con') return 'con_round';
     }
   }
-  // argument 없으면 position 메시지 여부로 판단
-  return messages.some(m => m.msg_type === 'position') ? 'pro_round' : 'position';
+  // argument 없으면 position 단계
+  return 'position';
 }
 
 /* AI vs User 모드에서 메시지 목록으로 stance 추론 */
@@ -821,6 +829,15 @@ function _onState(ev) {
   messages.forEach(msg => {
     const { participant, content, sources = [], msg_type } = msg;
     if (msg_type === 'summary') return;   // 요약은 피드 말풍선으로 그리지 않음
+
+    // 유저 질문 → 질문 카드로 복원 (히스토리 모달에서 파란 카드로 표시)
+    if (msg_type === 'QUESTION' || msg_type === 'question') {
+      const qTarget = S.stance === 'pro' ? 'con' : 'pro';
+      _messages.push({ type: 'question', target: qTarget, text: content,
+                       stage: _rStage, sectionId: _sec });
+      return;
+    }
+
     let side;
     if      (participant === 'pro')  side = 'left';
     else if (participant === 'con')  side = 'right';
@@ -837,13 +854,16 @@ function _onState(ev) {
       if (kind === 'pro')      { _rStage = 'pro_round'; _pt = Math.min(_pt + 1, 3); }
       else if (kind === 'con') { _rStage = 'con_round'; _ct = Math.min(_ct + 1, 3); }
     }
+    // 질문 답변(question_ans)은 stage 추론에 영향 안 줌
+    const _isRestoreAnswer = (msg_type === 'question_ans');
     const _turn = _rStage === 'pro_round' ? (_pt || 1) : _rStage === 'con_round' ? (_ct || 1) : 1;
     const _key  = _rStage + '-' + _turn;
     if (_key !== _prevKey) { _sec++; _prevKey = _key; }   // 단계/턴 바뀌면 새 섹션(라운드 바 앵커용)
 
     const info = _charInfo(side);
     _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av,
-                     text: content, sources, stage: _rStage, turn: _turn, sectionId: _sec });
+                     text: content, sources, stage: _rStage, turn: _turn, sectionId: _sec,
+                     isAnswer: _isRestoreAnswer });
     if (side === 'left')  lastLeft  = { content, sources };
     else                  lastRight = { content, sources };
   });
@@ -900,10 +920,18 @@ function _clearBubble(side) {
   if (btn) btn.style.display = 'none';
 }
 
-function _fillBubble(side, text, sources, onDone) {
-  // 스테이지/턴은 지금 시점(동기)에 캡처 — 비동기 타이핑 완료 후엔 이미 바뀔 수 있음
-  const capturedStage = S.currentStage;
-  const capturedTurn  = S.currentTurn;
+function _fillBubble(side, text, sources, onDone, opts) {
+  const _isAnswer = !!(opts && opts.isAnswer);  // 질문 답변 여부
+  // 스테이지/턴은 큐 체크 전에 캡처 — 큐에서 재실행될 때 opts로 전달해 일관성 유지
+  const capturedStage = (opts && opts.capturedStage) || S.currentStage;
+  const capturedTurn  = (opts && opts.capturedTurn)  || S.currentTurn;
+  // 다른 사이드가 현재 타이핑 중이면 큐에 넣고 대기
+  const _otherSide = side === 'left' ? 'right' : 'left';
+  if (_feedLiveEl && _feedLiveSide === _otherSide) {
+    _pendingFeedAction = () => _fillBubble(side, text, sources, onDone,
+      { ...(opts || {}), capturedStage, capturedTurn });
+    return;
+  }
   _dbg('▶ _fillBubble(타이핑 시작):', side, 'stage=' + capturedStage, '내용:', (text||'').slice(0,14),
        '| twL=' + (_twTimer.left!==null), 'twR=' + (_twTimer.right!==null));
 
@@ -927,48 +955,79 @@ function _fillBubble(side, text, sources, onDone) {
   const el    = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   const btnId = side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn';
 
-  // 이전 타이핑 애니메이션 취소
+  // 이전 타이핑 취소
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
 
-  // ── 메시지 즉시 기록 (애니메이션 완료를 기다리지 않음 — 취소 시에도 기록 보장)
-  const info = _charInfo(side);
-  _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, sources, stage: capturedStage, turn: capturedTurn, sectionId: _sectionId });
-  _renderRecords();
-
+  // 숨겨진 버블에도 즉시 채움 (_isShowingLoading 등 내부 호환성용)
   const ps = text.split('\n').filter(l => l.trim());
-  el.innerHTML = '';
-  const pEls = ps.map(() => {
-    const p = document.createElement('p');
-    el.appendChild(p);
-    return p;
-  });
+  el.innerHTML = ps.map(p => `<p style="margin:0 0 6px;">${_esc(p)}</p>`).join('');
+  const srcBtn = document.getElementById(btnId);
+  if (srcBtn) srcBtn.style.display = 'none';
+
+  // ── 피드 라이브 타이핑 요소 설정 (로딩 → 타이핑으로 전환)
+  const info = _charInfo(side);
+  const who  = _esc(((info.emoji || '') + ' ' + (info.name || '')).trim());
+  _setFeedLive(side,
+    '<div class="feed-msg ' + side + '"><div class="feed-bubble">'
+    + '<div class="feed-who">' + who + '</div>'
+    + '<span class="feed-typing-body"></span>'
+    + '</div></div>'
+  );
 
   let pIdx = 0, cIdx = 0;
 
-  function tick() {
-    if (pIdx >= ps.length) {
-      _finishBubble(side, sources, btnId, onDone);   // 자연 완료
-      return;
+  /* 타이핑 완료 공통 처리 (내부) */
+  function _done() {
+    _setFeedLive(null);
+    const info2 = _charInfo(side);
+    _messages.push({ side, name: info2.name, emoji: info2.emoji, label: info2.label, av: info2.av,
+                     text, sources, stage: capturedStage, turn: capturedTurn, sectionId: _sectionId,
+                     isAnswer: _isAnswer });
+    _renderRecords();
+    _finishBubble(side, sources, btnId, onDone);
+    // 큐에 대기 중인 다음 사이드 액션 실행 (e.g. 찬성 완료 후 반대 로딩 시작)
+    if (_pendingFeedAction) {
+      const fn = _pendingFeedAction;
+      _pendingFeedAction = null;
+      fn();
     }
+    // 질문 답변 완료 → 자동으로 다음 단계 진행 (action bar 노출 없이 바로 이어감)
+    if (_isAnswer) {
+      setTimeout(() => sendAction('next'), 600);
+    }
+  }
+
+  function tick() {
+    if (pIdx >= ps.length) { _done(); return; }
     const para = ps[pIdx];
     const end  = Math.min(cIdx + TW_CHUNK, para.length);
-    pEls[pIdx].textContent = para.substring(0, end);
+
+    // 현재까지 입력된 텍스트 계산
+    let partial = '';
+    for (let i = 0; i < pIdx; i++) partial += ps[i] + '\n';
+    partial += para.substring(0, end);
+
+    // 피드 라이브 요소 직접 업데이트 (전체 재렌더 없이)
+    if (_feedLiveEl) {
+      const bodyEl = _feedLiveEl.querySelector('.feed-typing-body');
+      if (bodyEl) bodyEl.textContent = partial;
+      const feed = document.getElementById('debateFeed');
+      if (feed && _feedAutoScroll) feed.scrollTop = feed.scrollHeight;
+    }
+
     if (end >= para.length) { pIdx++; cIdx = 0; }
     else                    { cIdx = end; }
-    el.scrollTop = el.scrollHeight;   // 타이핑 시 자동 아래 스크롤
     _twTimer[side] = setTimeout(tick, TW_MS);
   }
 
-  // 빨리감기 버튼 표시 + 스킵 훅 등록
+  // 빨리감기 훅 등록
   const skipBtnEl = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
   if (skipBtnEl) skipBtnEl.style.display = 'flex';
   _skipFn[side] = () => {
     if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
-    pEls.forEach((p, i) => { p.textContent = ps[i]; });
-    el.scrollTop = el.scrollHeight;
-    pIdx = ps.length;
     _skipFn[side] = null;
-    _finishBubble(side, sources, btnId, onDone);
+    if (skipBtnEl) skipBtnEl.style.display = 'none';
+    _done();
   };
 
   tick();
@@ -1003,13 +1062,48 @@ function _finishBubble(side, sources, btnId, onDone) {
   if (typeof onDone === 'function') onDone();   // 직렬화 큐 재개
 }
 
-function _loadingBubble(side) {
+/* 피드 라이브 요소(로딩/타이핑) 설정 헬퍼 */
+function _setFeedLive(side, html) {
+  const feed = document.getElementById('debateFeed');
+  if (html) {
+    if (!_feedLiveEl) _feedLiveEl = document.createElement('div');
+    _feedLiveEl.innerHTML = html;
+    _feedLiveSide = side;
+    if (feed && !_feedLiveEl.parentNode) feed.appendChild(_feedLiveEl);
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  } else {
+    if (_feedLiveEl && _feedLiveEl.parentNode) _feedLiveEl.remove();
+    _feedLiveEl  = null;
+    _feedLiveSide = null;
+  }
+}
+
+function _loadingBubble(side, opts) {
+  const _isAnswerLoading = !!(opts && opts.isAnswer);
+  // 다른 사이드가 현재 타이핑 중이면 큐에 넣고 대기
+  const other = side === 'left' ? 'right' : 'left';
+  if (_feedLiveEl && _feedLiveSide === other) {
+    _pendingFeedAction = () => _loadingBubble(side, opts);
+    return;
+  }
   // 진행 중 타이핑 취소 후 로딩 표시
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
-  el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> AI 발언 생성 중...</div>';
+  const loadingText = _isAnswerLoading ? '답변 작성 중...'
+                    : (side === 'left' ? '찬성측 주장 제시 중...' : '반대측 주장 제시 중...');
+  el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> ' + loadingText + '</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
   if (srcBtn) srcBtn.style.display = 'none';
+  // 피드에도 로딩 표시 — 질문 답변은 노란색 버블
+  const info = _charInfo(side);
+  const who  = _esc(((info.emoji || '') + ' ' + (info.name || '')).trim());
+  const bubbleCls = _isAnswerLoading ? 'feed-bubble feed-bubble-answer' : 'feed-bubble';
+  _setFeedLive(side,
+    '<div class="feed-msg ' + side + '"><div class="' + bubbleCls + '">'
+    + '<div class="feed-who">' + who + '</div>'
+    + '<div class="bubble-loading"><div class="bubble-spinner"></div><span> ' + _esc(loadingText) + '</span></div>'
+    + '</div></div>'
+  );
 }
 
 /* 이어하기 복원용 — 타이핑 애니메이션 없이 즉시 표시 */
@@ -1039,8 +1133,11 @@ function _updateStageDisplay() {
 
   // 라운드 이동 바 하이라이트 (입장0 / 찬성1-3 / 반대4-6 / 주장다지기7)
   const _rmap = { position: 0, pro_round: _displayTurn, con_round: 3 + _displayTurn, summary: 7, done: 7 };
-  const _ridx = _rmap[_displayStage] != null ? _rmap[_displayStage] : 0;
-  document.querySelectorAll('#roundNav .round-btn').forEach((b, i) => b.classList.toggle('active', i === _ridx));
+  const _ridx = _rmap[_displayStage];
+  // question_ans 등 매핑 없는 stage는 nav 업데이트 스킵 (이전 상태 유지)
+  if (_ridx != null) {
+    document.querySelectorAll('#roundNav .round-btn').forEach((b, i) => b.classList.toggle('active', i === _ridx));
+  }
 }
 
 /* 라운드 바 버튼 클릭 → 피드에서 해당 라운드 위치로 스크롤 점프 */
@@ -1212,7 +1309,9 @@ function _showActionBar(ev) {
     if (_isShowingLoading(userSide)) _clearBubble(userSide);
     document.getElementById('userTurnBar').style.display = 'flex';
     const _bn0 = document.getElementById('btnNextSide'); if (_bn0) _bn0.style.display = 'none';
-    _feedGenerating = false; renderFeed();   // 유저 입력 차례엔 '주장 제시 중' 숨김
+    _feedGenerating = false;
+    _setFeedLive(null);   // 어느 쪽이든 라이브 요소 제거 (user_turn = AI 발언 완료)
+    renderFeed();
 
     if (S.mode === 'aiuser') {
       // B-type 입력 유도 프롬프트: AI 애니메이션 중이면 완료 후 표시, 아니면 즉시 표시
@@ -1330,8 +1429,11 @@ async function sendAction(action) {
   _sectionId++;                                               // 새 턴/추가토론 시작 → 새 섹션
   _sectionMeta[_sectionId] = { isExtra: action === 'extra' }; // extra vs regular 기록
   _hideActionBar();
-  _loadingBubble('left');     // 양쪽 버블 즉시 비움 → 이전 턴 내용 제거
-  _loadingBubble('right');
+  // 큐 초기화 후 양쪽 버블 즉시 비움 (큐 시스템 우회 — SSE 이벤트가 실제 로딩 표시)
+  _pendingFeedAction = null;
+  _setFeedLive(null);
+  _clearBubble('left');
+  _clearBubble('right');
   document.getElementById('summaryCard').style.display = 'none';
 
   // 진행 중 재접속: 서버 state 스냅샷으로 과거 메시지를 다시 그리지 않도록
@@ -1357,6 +1459,12 @@ async function sendAction(action) {
       if (S.mode === 'aiuser') _showAiUserRoundIntro(_nSt);
       else                     _showPollyIntro(_nSt);
     }
+    // ── 피드에 새 단계 섹션 즉시 표시 (메시지 도착 전 예비 헤더 + 로딩) ──
+    _pendingSection = { stage: _nSt, turn: _nTn };
+    renderFeed();                              // 예비 섹션 헤더를 피드에 즉시 삽입
+    // 새 단계 첫 발언 측 로딩 표시 (pro_round/same stage → 왼쪽, con_round → 오른쪽, summary → 왼쪽)
+    const _firstSide = (_nSt === 'con_round') ? 'right' : 'left';
+    _loadingBubble(_firstSide);
   } else if (action === 'extra') {
     // 추가 토론: 배지(턴 번호)는 그대로. 상대측(opp)이 먼저 반박하므로 그쪽에 로딩 표시.
     if (S.currentStage === 'pro_round' || S.currentStage === 'con_round') {
@@ -1514,28 +1622,29 @@ async function submitQuestion() {
   bootstrap.Modal.getInstance(document.getElementById('askModal'))?.hide();
   if (ta) ta.value = '';
 
-  // 기존 말풍선 숨기기
-  document.getElementById('leftBubble').style.visibility  = 'hidden';
-  document.getElementById('rightBubble').style.visibility = 'hidden';
-
-  // 폴리 질문 말풍선 표시 (답변 후에도 유지)
+  // 폴리 질문 말풍선 표시 → 2.5초 후 자동 닫기
   const bubble = document.getElementById('pollyQBubble');
   const qText  = document.getElementById('pollyQText');
-  if (bubble && qText) { qText.textContent = text; bubble.style.display = 'block'; }
+  if (bubble && qText) {
+    qText.textContent = text;
+    bubble.style.display = 'block';
+    setTimeout(() => { bubble.style.display = 'none'; }, 2500);
+  }
 
   // 기록에 질문 추가
   addQuestionToRecord(text);
 
+  // 질문 답변 대기 중 로딩 표시 (노란색 + '답변 작성 중...')
+  // addQuestionToRecord가 _sectionId를 이미 증가시킴 → 동일 sectionId로 answer도 기록됨
+  const answerSide = S.currentAskTarget === 'pro' ? 'left' : 'right';
+  _loadingBubble(answerSide, { isAnswer: true });
+
   if (MOCK_MODE) {
     await new Promise(r => setTimeout(r, 1200));
-    const side = S.currentAskTarget === 'pro' ? 'left' : 'right';
-    const name = S.currentAskTarget === 'pro' ? '찬이' : '반이';
-    // 답변 말풍선만 다시 보이게
-    document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
     const mockAnswer = S.currentAskTarget === 'pro'
       ? `재정 부담은 분명 고려해야 할 사항이지만, 청년 주거 불안정으로 인한 사회적 비용이 더 큽니다. 연구에 따르면 주거 안정이 보장된 청년은 취업률과 출산율이 모두 높아지며, 이는 장기적으로 세수 증가로 이어져 지원 비용을 상쇄할 수 있습니다.`
       : `재정 부담 문제는 정책의 지속 가능성과 직결됩니다. 월세 지원 확대에 필요한 연간 3~5조 원을 충당하려면 다른 복지 예산을 줄이거나 세금을 올려야 하는데, 이는 또 다른 계층의 부담으로 이어질 수 있어요. 공공임대 확충이 더 근본적인 해결책입니다.`;
-    _fillBubble(side, mockAnswer, []);
+    _fillBubble(answerSide, mockAnswer, []);
     return;
   }
 
@@ -1546,38 +1655,45 @@ async function submitQuestion() {
       body:    JSON.stringify({ user_input: text, question_target: S.currentAskTarget }),
     });
     const data = await res.json();
+    _dbg('[질문 API 응답]', JSON.stringify(data).slice(0, 120));
+
     if (data.error === 'profanity_detected') {
-      if (typeof window.showProfanityModal === 'function') {
-        window.showProfanityModal(data.foul_count);
-      }
-      document.getElementById('leftBubble').style.visibility  = 'visible';
-      document.getElementById('rightBubble').style.visibility = 'visible';
-      return;
+      if (typeof window.showProfanityModal === 'function') window.showProfanityModal(data.foul_count);
+      _setFeedLive(null); return;
     }
     if (data.error === 'off_topic') {
       _showUserWarning(data.message);
-      document.getElementById('leftBubble').style.visibility  = 'visible';
-      document.getElementById('rightBubble').style.visibility = 'visible';
-      return;
+      _setFeedLive(null); return;
     }
-    if (data.content) {
-      const side = data.participant === 'pro' ? 'left' : 'right';
-      document.getElementById(side === 'left' ? 'leftBubble' : 'rightBubble').style.visibility = 'visible';
-      _fillBubble(side, data.content, data.sources || []);
+    // content 필드 다양한 키 대응
+    const content = data.content || data.answer || data.response || data.text || '';
+    const participant = data.participant || (S.currentAskTarget === 'pro' ? 'pro' : 'con');
+    const side = participant === 'pro' ? 'left' : 'right';
+    if (content) {
+      _fillBubble(side, content, data.sources || [], null,
+        { isAnswer: true, capturedStage: 'question_ans' });
+    } else {
+      _dbg('[질문 API] content 없음:', data);
+      _setFeedLive(null);
     }
   } catch (e) {
-    console.error(e);
-    // 에러 시 원래대로 복구
-    document.getElementById('leftBubble').style.visibility  = 'visible';
-    document.getElementById('rightBubble').style.visibility = 'visible';
+    console.error('[질문 API 오류]', e);
+    _setFeedLive(null);
   }
 }
 
 /* ── Add question card to record ─────────────────────────────── */
 function addQuestionToRecord(text) {
-  // _messages에 질문 항목 추가 → _renderRecords()가 통합 렌더링
-  _messages.push({ type: 'question', target: S.currentAskTarget, text, stage: S.currentStage, sectionId: _sectionId });
+  // stage를 'question_ans'로만 바꾸면 sectionId가 같아도 별도 섹션이 생김 (_sectionId 증가 불필요)
+  _messages.push({ type: 'question', target: S.currentAskTarget, text, stage: 'question_ans', sectionId: _sectionId });
   _renderRecords();
+  // 질문이 추가된 위치로 피드 스크롤
+  const feed = document.getElementById('debateFeed');
+  if (feed) {
+    const qs = feed.querySelectorAll('.feed-q');
+    const lastQ = qs[qs.length - 1];
+    if (lastQ) lastQ.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 /* ── setAskTarget (legacy — kept for compatibility) ──────────── */
@@ -1610,7 +1726,7 @@ function _renderSourceModal(sources) {
         ${date ? `<div style="font-size:12px;color:#8a948c;margin-bottom:4px;">${_esc(date)}</div>` : ''}
         <div style="font-weight:700;color:#2b3a36;margin-bottom:8px;">${_esc(title)}</div>
         ${url ? `<a href="${_esc(url)}" target="_blank" rel="noopener"
-                    style="color:#2f8f6b;font-size:14px;">원문 보러가기 ↗</a>` : ''}
+                    style="color:#2f8f6b;font-size:14px;">참고 출처</a>` : ''}
       </div>`;
   }).join('<hr style="border-color:#eee;">');
 }
@@ -1619,8 +1735,9 @@ function _renderSourceModal(sources) {
    FINAL VIEW
 ══════════════════════════════════════════════════════════════ */
 function _showFinal(data) {
-  document.getElementById('debateView').style.display = 'none';
-  document.getElementById('finalView').style.display  = 'block';
+  // debateView는 블러 배경으로 유지 — 숨기지 않음
+  // (interactive 요소는 이미 _hideActionBar로 숨겨짐)
+  document.getElementById('finalView').style.display = 'flex';
 
   // Titles
   if (S.mode === 'aiuser') {
@@ -1820,7 +1937,7 @@ function renderFeed() {
   });
   let html = '';
   sections.forEach(sec => {
-    const turn = (sec.messages[0] && sec.messages[0].turn) || 1;
+    const turn = (sec.messages.find(m => m.turn != null) || {}).turn || 1;
     let label = STAGE_LABELS[sec.stage] || sec.stage || '입장 제시';
     let anchor = 'feed-' + sec.stage;
     if (sec.stage === 'pro_round')      { label = '찬성 세부주장 ' + turn; anchor += '-' + turn; }
@@ -1837,15 +1954,31 @@ function renderFeed() {
       if (m.sources && m.sources.length) {
         _feedSrc.push(m.sources);
         const si = _feedSrc.length - 1;
-        srcBtn = '<button type="button" class="feed-src-btn" data-bs-toggle="modal" data-bs-target="#sourceModal" onclick="_openFeedSource(' + si + ')">원문 보기 ↗</button>';
+        srcBtn = '<button type="button" class="feed-src-btn" data-bs-toggle="modal" data-bs-target="#sourceModal" onclick="_openFeedSource(' + si + ')">참고 출처</button>';
       }
-      html += '<div class="feed-msg ' + side + '"><div class="feed-bubble"><div class="feed-who">'
+      const bubbleCls = 'feed-bubble' + (m.isAnswer ? ' feed-bubble-answer' : '');
+      html += '<div class="feed-msg ' + side + '"><div class="' + bubbleCls + '"><div class="feed-who">'
            + _esc(((m.emoji || '') + ' ' + (m.name || '')).trim()) + '</div>' + body + srcBtn + '</div></div>';
     });
     html += '</div>';
   });
-  if (_feedGenerating) html += _FEED_LOADING;   // 생성 중 표시(맨 아래)
+  // ── 예비 섹션: 메시지 도착 전 다음 단계 헤더를 미리 표시 ──
+  if (_pendingSection) {
+    const { stage: ps, turn: pt } = _pendingSection;
+    const alreadyCovered = sections.some(s => s.stage === ps && s.messages.some(m => m.turn === pt));
+    if (!alreadyCovered) {
+      let psLabel = STAGE_LABELS[ps] || ps;
+      let psAnchor = 'feed-' + ps;
+      if (ps === 'pro_round')      { psLabel = '찬성 세부주장 ' + pt; psAnchor += '-' + pt; }
+      else if (ps === 'con_round') { psLabel = '반대 세부주장 ' + pt; psAnchor += '-' + pt; }
+      html += '<div class="feed-turn" id="' + psAnchor + '"><div class="feed-sep">' + _esc(psLabel) + '</div></div>';
+    } else {
+      _pendingSection = null;  // 실제 메시지 도착 → 예비 섹션 해제
+    }
+  }
   feed.innerHTML = html;
+  // 라이브 타이핑/로딩 요소가 있으면 피드 재빌드 후 재부착
+  if (_feedLiveEl) feed.appendChild(_feedLiveEl);
   // 자동 추적 중일 때만 최신 턴을 맨 위로 스크롤. 사용자가 이전 단계를 보고 있으면 건드리지 않음.
   if (_feedAutoScroll) {
     const last = feed.lastElementChild;
@@ -1892,6 +2025,10 @@ function _renderRecords() {
   //    → extra는 별도 카운터로 "추가 N" 라벨 표시
   let proRegular = 0, proExtra = 0;
   let conRegular = 0, conExtra = 0;
+  // 현재 섹션 앵커: _sectionId가 같은 섹션이 여럿이면 가장 마지막(question_ans 등)을 기준으로 스크롤
+  let currentSecIdx = -1;
+  sections.forEach((sec, i) => { if (sec.id === _sectionId) currentSecIdx = i; });
+
   let html = '';
 
   sections.forEach((sec, secIdx) => {
@@ -1906,8 +2043,9 @@ function _renderRecords() {
       else          { conRegular++; turnLabel = ` · ${conRegular} / 3 턴`; }
     }
 
+    const isCurrent = (secIdx === currentSecIdx);
     html += `
-      <div style="text-align:center;margin:${secIdx > 0 ? '14px' : '4px'} 0 14px;">
+      <div ${isCurrent ? 'id="record-current-section"' : ''} style="text-align:center;margin:${secIdx > 0 ? '14px' : '4px'} 0 14px;">
         <span style="display:inline-block;background:#eef3ee;color:#6b756e;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">📌 ${_esc(stageLabel + turnLabel)}</span>
       </div>`;
 
@@ -1917,9 +2055,8 @@ function _renderRecords() {
         const targetName = m.target === 'pro' ? '찬이' : '반이';
         html += `
           <div style="display:flex;justify-content:center;margin-bottom:14px;">
-            <div style="background:#eef0fb;border:1px solid #c8d0f0;border-radius:12px;padding:9px 14px;max-width:88%;">
-              <div style="font-size:12px;font-weight:700;color:#4a5bbf;margin-bottom:5px;">💬 ${_esc(targetName)}에게 질문</div>
-              <div style="font-size:13px;line-height:1.65;color:#3a463f;">${_esc(m.text)}</div>
+            <div style="background:#eef0fb;border:1px solid #c8d0f0;border-radius:12px;padding:8px 14px;max-width:88%;font-size:13px;color:#4a5bbf;">
+              💬 ${_esc(targetName)}에게 질문 — ${_esc(m.text)}
             </div>
           </div>`;
         return;
@@ -1928,8 +2065,8 @@ function _renderRecords() {
       // ── AI 발언 카드 ──────────────────────────────────────────
       const isRight   = m.side === 'right';
       const avBorder  = isRight ? '#f3d4d0' : '#cfe9d8';
-      const bubbleBg  = isRight ? '#fbf3f2' : '#f2f8f3';
-      const bubbleBdr = isRight ? '#f0d6d3' : '#d6ead9';
+      const bubbleBg  = m.isAnswer ? '#fff9ec' : (isRight ? '#fbf3f2' : '#f2f8f3');
+      const bubbleBdr = m.isAnswer ? '#f0d87a' : (isRight ? '#f0d6d3' : '#d6ead9');
       const bubbleR   = isRight ? '14px 0 14px 14px' : '0 14px 14px 14px';
       const nameColor = isRight ? '#c0392b' : '#1f7a52';
       const flexDir   = isRight ? 'flex-direction:row-reverse;' : '';
@@ -1955,7 +2092,23 @@ function _renderRecords() {
   });
 
   el.innerHTML = html;
-  el.scrollTop = el.scrollHeight;
+  // 모달이 이미 열려있을 때만 즉시 스크롤 — 닫혀있으면 shown.bs.modal에서 처리
+  _scrollRecordToCurrent(el);
+}
+
+/* recordModalBody를 현재 단계 섹션으로 스크롤 (맨 아래가 기본) */
+function _scrollRecordToCurrent(el) {
+  el = el || document.getElementById('recordModalBody');
+  if (!el) return;
+  const cur = el.querySelector('#record-current-section');
+  if (cur) {
+    // getBoundingClientRect 기준으로 스크롤 — offsetTop보다 정확 (모달 내 스크롤에서 신뢰성 높음)
+    const elRect  = el.getBoundingClientRect();
+    const curRect = cur.getBoundingClientRect();
+    el.scrollTop += curRect.top - elRect.top;
+  } else {
+    el.scrollTop = el.scrollHeight;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════

@@ -59,13 +59,13 @@
         <div class="stage-bubble stage-bubble-left pop" id="leftBubble">
           <div class="bubble-content" id="leftContent">
             <div class="bubble-loading">
-              <div class="bubble-spinner"></div> AI 발언 생성 중...
+              <div class="bubble-spinner"></div> 찬성측 주제 제시 중...
             </div>
           </div>
           <div class="bubble-footer">
             <button type="button" class="btn-debate-source" id="leftSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
-                    style="display:none;" onclick="openSource('pro')">원문 보기 ↗</button>
+                    style="display:none;" onclick="openSource('pro')">참고 출처 ↗</button>
           </div>
         </div>
 
@@ -73,13 +73,13 @@
         <div class="stage-bubble stage-bubble-right pop" id="rightBubble">
           <div class="bubble-content" id="rightContent">
             <div class="bubble-loading">
-              <div class="bubble-spinner"></div> AI 발언 생성 중...
+              <div class="bubble-spinner"></div> 반대측 주제 제시 중...
             </div>
           </div>
           <div class="bubble-footer">
             <button type="button" class="btn-debate-source-con" id="rightSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
-                    style="display:none;" onclick="openSource('con')">원문 보기 ↗</button>
+                    style="display:none;" onclick="openSource('con')">참고 출처 ↗</button>
           </div>
         </div>
 
@@ -286,7 +286,7 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header modal-header-pro">
-        <h5 class="modal-title jua" style="font-size:20px;">📄 원문 보기 · 출처</h5>
+        <h5 class="modal-title jua" style="font-size:20px;">📄 참고 출처  ↗</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="sourceModalBody" style="padding:24px 26px; color:#3a463f; line-height:1.75;">
@@ -427,6 +427,12 @@ function startWithDifficulty(diff) {
 
 let _sse = null;
 const _messages = [];   // 대화 기록 { side, name, label, av, text }
+
+/* ── Typewriter 설정 ─────────────────────────────────────────── */
+const TW_CHUNK = 2;   // 한 번에 찍는 글자 수
+const TW_MS    = 80;  // 찍는 간격(ms)
+const _twTimer = { left: null, right: null };
+const _skipFn  = { left: null, right: null };
 
 /* ── Round label map ───────────────────────────────────────── */
 const ROUND_MAP = {
@@ -589,20 +595,65 @@ function _charInfo(side) {
   }
 }
 
-function _fillBubble(side, text, _sources) {
-  const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
-  const ps = text.split('\n').filter(l => l.trim());
-  el.innerHTML = ps.map(p => `<p>${_esc(p)}</p>`).join('');
+function _fillBubble(side, text, _sources, onDone) {
+  // 이전 타이핑 취소
+  if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
 
-  // 대화 기록 저장
+  // 대화 기록 즉시 저장 (애니메이션 완료 전)
   const info = _charInfo(side);
   _messages.push({ side, name: info.name, emoji: info.emoji, label: info.label, av: info.av, text, round: S.round });
   _renderRecords();
+
+  const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  const ps  = text.split('\n').filter(l => l.trim());
+  el.innerHTML = '';
+  const pEls = ps.map(() => {
+    const p = document.createElement('p');
+    el.appendChild(p);
+    return p;
+  });
+
+  let pIdx = 0, cIdx = 0;
+
+  function tick() {
+    if (pIdx >= ps.length) {
+      _twTimer[side] = null;
+      _skipFn[side]  = null;
+      const skipBtn = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+      if (skipBtn) skipBtn.style.display = 'none';
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    const para = ps[pIdx];
+    const end  = Math.min(cIdx + TW_CHUNK, para.length);
+    pEls[pIdx].textContent = para.substring(0, end);
+    if (end >= para.length) { pIdx++; cIdx = 0; }
+    else                    { cIdx = end; }
+    el.scrollTop = el.scrollHeight;
+    _twTimer[side] = setTimeout(tick, TW_MS);
+  }
+
+  // 빨리감기 버튼 표시
+  const skipBtnEl = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+  if (skipBtnEl) skipBtnEl.style.display = 'flex';
+  _skipFn[side] = () => {
+    if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
+    pEls.forEach((p, i) => { p.textContent = ps[i]; });
+    el.scrollTop = el.scrollHeight;
+    pIdx = ps.length;
+    _skipFn[side] = null;
+    if (skipBtnEl) skipBtnEl.style.display = 'none';
+    if (typeof onDone === 'function') onDone();
+  };
+
+  tick();
 }
 
 function _loadingBubble(side) {
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
-  el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> AI 발언 생성 중...</div>';
+  el.innerHTML = side === 'left'
+    ? '<div class="bubble-loading"><div class="bubble-spinner"></div> 찬성측 주제 제시 중...</div>'
+    : '<div class="bubble-loading"><div class="bubble-spinner"></div> 반대측 주제 제시 중...</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
   if (srcBtn) srcBtn.style.display = 'none';
 }
