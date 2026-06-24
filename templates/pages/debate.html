@@ -6,7 +6,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="{% static 'css/debate.css' %}?v=82">
+<link rel="stylesheet" href="{% static 'css/debate.css' %}?v=87">
 {% endblock %}
 
 {% block content %}
@@ -99,7 +99,7 @@
         <div class="stage-bubble stage-bubble-left pop" id="leftBubble">
           <div class="bubble-content" id="leftContent">
             <div class="bubble-loading">
-              <div class="bubble-spinner"></div> AI 발언 생성 중...
+              <div class="bubble-spinner"></div> 찬성측 주제 제시 중...
             </div>
           </div>
           <div class="bubble-footer">
@@ -107,7 +107,7 @@
                     style="display:none;" onclick="skipTyping('left')" title="빨리감기">⏩</button>
             <button type="button" class="btn-debate-source" id="leftSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
-                    style="display:none;" onclick="openSource('pro')">원문 보기 ↗</button>
+                    style="display:none;" onclick="openSource('pro')">참고 출처 ↗</button>
           </div>
         </div>
 
@@ -115,7 +115,7 @@
         <div class="stage-bubble stage-bubble-right pop" id="rightBubble">
           <div class="bubble-content" id="rightContent">
             <div class="bubble-loading">
-              <div class="bubble-spinner"></div> AI 발언 생성 중...
+              <div class="bubble-spinner"></div> 반대측 주제 제시 중...
             </div>
           </div>
           <div class="bubble-footer">
@@ -123,7 +123,7 @@
                     style="display:none;" onclick="skipTyping('right')" title="빨리감기">⏩</button>
             <button type="button" class="btn-debate-source-con" id="rightSourceBtn"
                     data-bs-toggle="modal" data-bs-target="#sourceModal"
-                    style="display:none;" onclick="openSource('con')">원문 보기 ↗</button>
+                    style="display:none;" onclick="openSource('con')">참고 출처 ↗</button>
           </div>
         </div>
 
@@ -175,63 +175,69 @@
       <!-- ======== FINAL SUMMARY VIEW ======== -->
       <div id="finalView" style="display:none;">
 
-        <!-- 캐릭터 (보드 양옆, 비겹침) -->
-        <img src="{% static 'assets/images/chani.png' %}" class="stage-char-final stage-char-chani-final" id="leftCharFinal"  alt="">
-        <img src="{% static 'assets/images/bani.png' %}"  class="stage-char-final stage-char-right-final" id="rightCharFinal" alt="">
+        <!-- 블러 배경 -->
+        <div class="final-blur-backdrop"></div>
 
-        <!-- 폴리 새 자세 -->
-        <img src="{% static 'assets/images/poli_debate.png' %}" class="stage-poli-debate" id="poliDebate" alt="폴리">
+        <!-- 캐릭터 숨김 -->
+        <img src="{% static 'assets/images/chani.png' %}" class="stage-char-final stage-char-chani-final" id="leftCharFinal"  alt="" style="display:none;">
+        <img src="{% static 'assets/images/bani.png' %}"  class="stage-char-final stage-char-right-final" id="rightCharFinal" alt="" style="display:none;">
+        <img src="{% static 'assets/images/poli_debate.png' %}" class="stage-poli-debate" id="poliDebate" alt="폴리" style="display:none;">
 
-        <!-- 주장 다지기 보드 이미지 + 내용 오버레이 -->
-        <div class="final-board-wrap">
-          <img src="{% static 'assets/images/debate_final.png' %}" class="final-board-img" alt="">
-          <div class="fb-content">
+        <!-- 중앙 컬럼: 보드 + 버튼 -->
+        <div class="final-center-col">
 
-            <!-- 찬이의 핵심 주장 (좌상) -->
-            <div class="fb-sec fb-tl">
-              <span id="finalLeftTitle" style="display:none;">찬이의 핵심 주장</span>
-              <ul class="f4-list" id="finalProKey"></ul>
-            </div>
+          <!-- 주장 다지기 보드 이미지 + 내용 오버레이 -->
+          <div class="final-board-wrap">
+            <img src="{% static 'assets/images/debate_final.png' %}" class="final-board-img" alt="">
+            <div class="fb-content">
 
-            <!-- 반이의 핵심 주장 (우상) -->
-            <div class="fb-sec fb-tr">
-              <span id="finalRightTitle" style="display:none;">반이의 핵심 주장</span>
-              <ul class="f4-list" id="finalConKey"></ul>
-            </div>
+              <!-- 찬이의 핵심 주장 (좌상) -->
+              <div class="fb-sec fb-tl">
+                <span id="finalLeftTitle" style="display:none;">찬이의 핵심 주장</span>
+                <ul class="f4-list" id="finalProKey"></ul>
+              </div>
 
-            <!-- 주요 반박 (좌하) -->
-            <div class="fb-sec fb-bl">
-              <div id="finalRebuttalArea">
-                <div class="f4-rebuttal">
-                  <span class="f4-rb-tag f4-rb-pro">찬이 → 반이</span>
-                  <p id="finalGoodRebuttal">재정 부담은 단계적·선별적 지원으로 관리 가능하며, 소비·지역경제 활성화 효과가 더 큽니다.</p>
-                </div>
-                <div class="f4-rebuttal">
-                  <span class="f4-rb-tag f4-rb-con">반이 → 찬이</span>
-                  <p id="finalNeedImprove">단기 효과에 그칠 수 있으며, 구조적 해결 없이는 근본적인 주거 문제 완화가 어렵습니다.</p>
+              <!-- 반이의 핵심 주장 (우상) -->
+              <div class="fb-sec fb-tr">
+                <span id="finalRightTitle" style="display:none;">반이의 핵심 주장</span>
+                <ul class="f4-list" id="finalConKey"></ul>
+              </div>
+
+              <!-- 주요 반박 (좌하) -->
+              <div class="fb-sec fb-bl">
+                <div id="finalRebuttalArea">
+                  <div class="f4-rebuttal">
+                    <span class="f4-rb-tag f4-rb-pro">찬이 → 반이</span>
+                    <p id="finalGoodRebuttal">재정 부담은 단계적·선별적 지원으로 관리 가능하며, 소비·지역경제 활성화 효과가 더 큽니다.</p>
+                  </div>
+                  <div class="f4-rebuttal">
+                    <span class="f4-rb-tag f4-rb-con">반이 → 찬이</span>
+                    <p id="finalNeedImprove">단기 효과에 그칠 수 있으며, 구조적 해결 없이는 근본적인 주거 문제 완화가 어렵습니다.</p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- 핵심 쟁점 정리 (우하) -->
-            <div class="fb-sec fb-br">
-              <div id="finalIssuesArea">
-                <div class="f4-issue"><span class="f4-issue-tag">재정 지속성</span><span>확대 시 재정 부담 vs 단계적 설계 가능성</span></div>
-                <div class="f4-issue"><span class="f4-issue-tag">효과 범위</span><span>단기 지원 vs 장기적 지역·경제 효과</span></div>
-                <div class="f4-issue"><span class="f4-issue-tag">우선순위</span><span>임시 지원 vs 구조적 주거 문제 해결</span></div>
-                <div class="f4-issue"><span class="f4-issue-tag">형평성</span><span>정책 간 형평성 및 지원 대상의 공정성</span></div>
+              <!-- 핵심 쟁점 정리 (우하) -->
+              <div class="fb-sec fb-br">
+                <div id="finalIssuesArea">
+                  <div class="f4-issue"><span class="f4-issue-tag">재정 지속성</span><span>확대 시 재정 부담 vs 단계적 설계 가능성</span></div>
+                  <div class="f4-issue"><span class="f4-issue-tag">효과 범위</span><span>단기 지원 vs 장기적 지역·경제 효과</span></div>
+                  <div class="f4-issue"><span class="f4-issue-tag">우선순위</span><span>임시 지원 vs 구조적 주거 문제 해결</span></div>
+                  <div class="f4-issue"><span class="f4-issue-tag">형평성</span><span>정책 간 형평성 및 지원 대상의 공정성</span></div>
+                </div>
               </div>
-            </div>
 
+            </div>
           </div>
-        </div>
 
-        <div class="final-action-bar">
-          <button type="button" class="btn-debate-primary" onclick="restartDebate()">↻ 같은 주제로 다시 토론하기</button>
-          <button type="button" class="btn-debate-secondary"
-                  data-bs-toggle="modal" data-bs-target="#recordModal">📄 토론 기록 보기</button>
-          <button type="button" class="btn-debate-organize" onclick="openMemo()">✏️ 메모</button>
-        </div>
+          <div class="final-action-bar">
+            <button type="button" class="btn-debate-primary" onclick="restartDebate()">↻ 같은 주제로 다시 토론하기</button>
+            <button type="button" class="btn-debate-secondary"
+                    data-bs-toggle="modal" data-bs-target="#recordModal">📄 토론 기록 보기</button>
+            <button type="button" class="btn-debate-organize" onclick="openMemo()">✏️ 메모</button>
+          </div>
+
+        </div><!-- /.final-center-col -->
 
       </div><!-- /#finalView -->
 
@@ -336,7 +342,7 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header modal-header-pro">
-        <h5 class="modal-title jua" style="font-size:20px;">📄 원문 보기 · 출처</h5>
+        <h5 class="modal-title jua" style="font-size:20px;">📄 참고 출처 ↗</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="sourceModalBody" style="padding:24px 26px; color:#3a463f; line-height:1.75;">
@@ -427,6 +433,10 @@
 </script>
 {% include "components/profanity_modal.html" %}
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
-<script src="{% static 'js/debate.js' %}?v=49"></script>
+<script src="{% static 'js/debate.js' %}?v=67"></script>
+<script>
+  document.getElementById('recordModal').addEventListener('shown.bs.modal', function () {
+    _scrollRecordToCurrent();
+  });
+</script>
 {% endblock %}
-

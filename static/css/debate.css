@@ -9,6 +9,9 @@
 .site-header { z-index: 300 !important; }
 .nav-dropdown .nav-menu { z-index: 1000 !important; }
 
+/* ── Bootstrap modal 열릴 때 body padding-right 추가로 배경 밀림 방지 ─── */
+body.modal-open { padding-right: 0 !important; overflow: hidden; }
+
 /* ── 전체 폰트 Pretendard 통일 ───────────────────── */
 .debate-page-wrap, .debate-page-wrap * {
   font-family: 'Pretendard';
@@ -252,9 +255,26 @@
 .btn-stage-next:hover { background: #277a5b; }
 .feed-msg.left  .feed-who { color: #1f7a52; }
 .feed-msg.right .feed-who { color: #c0392b; }
+/* Bootstrap 모달이 body에 padding-right 추가해 배경 밀리는 현상 방지 */
+body.modal-open { padding-right: 0 !important; }
+
 .feed-q {
   align-self: center; max-width: 80%; background: #eef0fb; border: 1px solid #c8d0f0;
   border-radius: 12px; padding: 8px 14px; font-size: 13px; color: #4a5bbf;
+}
+
+/* 질문 답변 말풍선 — 일반 발언과 다른 색으로 구분 */
+.feed-msg.left  .feed-bubble.feed-bubble-answer {
+  background: #fff9ec; border-color: #f0d87a; border-bottom-left-radius: 5px;
+}
+.feed-msg.right .feed-bubble.feed-bubble-answer {
+  background: #fff9ec; border-color: #f0d87a; border-bottom-right-radius: 5px;
+}
+.feed-ans-label {
+  display: inline-block; margin-bottom: 5px;
+  font-size: 10px; font-weight: 700; color: #a07a00;
+  background: #fef3c7; border: 1px solid #f0d87a;
+  padding: 1px 8px; border-radius: 10px; letter-spacing: 0.02em;
 }
 .stage-round-badge--lg {
   padding: 5px 14px;
@@ -515,15 +535,15 @@
 
 .stage-char-final {
   position: absolute;
-  top: 53%;  /* 일반 뷰와 동일 위치 */
-  width: 23%;
-  z-index: 8;  /* final-card(7) 위에 렌더 → 캐릭터가 카드 앞에 보임 */
+  top: 50%;   /* fixed 뷰포트 기준 세로 중앙 부근 */
+  width: 18%;
+  z-index: 54;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
 }
-.stage-char-left-final      { left: 2.5%;  width: 19%; }  /* me_o final */
-.stage-char-chani-final     { left: 2.5%;  width: 25%; }  /* chani final */
-.stage-char-right-final     { right: 2.5%; }               /* bani final: 23% 기본값 */
-.stage-char-right-mex-final { right: 2.5%; width: 24%; top: 46%; }
+.stage-char-left-final      { left: 2%;  width: 16%; }  /* me_o final */
+.stage-char-chani-final     { left: 2%;  width: 20%; }  /* chani final */
+.stage-char-right-final     { right: 2%; }               /* bani final */
+.stage-char-right-mex-final { right: 2%; width: 18%; top: 44%; }
 
 /* ── Poli Summary Card (mid-debate) ──────────────── */
 .stage-summary-card {
@@ -638,12 +658,14 @@
 .final-list li { margin-bottom: 4px; }
 
 .final-action-bar {
-  position: absolute;
-  bottom: 2.5%; left: 50%;
-  transform: translateX(-50%);
-  z-index: 9;
+  position: relative;
+  z-index: 55;
   display: flex;
   gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+  flex-shrink: 0;
 }
 
 /* ── Final view 캐릭터 요약 버블 ─────────────────── */
@@ -695,20 +717,59 @@
 }
 .f4-issue span:last-child { font-size: clamp(10px, .95vw, 11.5px); }
 
-/* ── 주장 다지기 보드 이미지 레이아웃 ──────────────── */
-.stage-poli-debate {
-  position: absolute;
-  top: 25%; left: 50%;
-  transform: translateX(-50%);
-  width: 25%; z-index: 4;  /* z-index:4 → 게시판(6) 뒤로 */
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.13));
+/* ── 주장 다지기: 뷰포트 전체를 덮는 오버레이 ───────── */
+#finalView {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* backdrop-filter가 안 먹히는 환경을 위한 폴백 배경 */
+  background: rgba(20, 38, 25, 0.82);
 }
-.final-board-wrap {
+#finalView > * { pointer-events: auto; }
+
+.final-blur-backdrop {
   position: absolute;
-  top: 45%; left: 50%;
-  transform: translateX(-50%);
-  width: 42%; z-index: 6;
-  /* PNG 자체가 투명 배경이므로 clip-path 불필요 */
+  inset: 0;
+  z-index: 1;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  /* backdrop-filter 지원 시 배경을 약간 투명하게 — 지원 안 하면 부모 배경이 폴백 */
+  background: transparent;
+  pointer-events: none;
+}
+
+/* ── 중앙 컬럼: 폴리 + 보드 + 버튼을 세로로 ──────── */
+.final-center-col {
+  position: relative;
+  z-index: 52;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(560px, 56vw);
+  max-height: 96vh;
+  /* flex 부모(#finalView)가 center align 처리하므로 여백 불필요 */
+}
+
+/* ── 폴리 (보드 위에 겹쳐서 살짝 올라탐) ────────── */
+.stage-poli-debate {
+  position: relative;
+  width: 26%;
+  margin-bottom: -6%;   /* 보드 상단에 겹침 */
+  z-index: 3;
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.13));
+  flex-shrink: 0;
+}
+
+/* ── 보드 이미지 ──────────────────────────────────── */
+.final-board-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 2;
+  flex-shrink: 1;
 }
 .final-board-img { width: 100%; display: block; }
 .fb-content { position: absolute; inset: 0; }
@@ -1118,8 +1179,8 @@
 
 /* ── 폴리 질문 알림 말풍선 ──────────────────────── */
 .polly-q-bubble {
-  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
-  width: 34%; z-index: 9;
+  position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
+  width: 34%; z-index: 11;
   background: #f0f9f4; border: 2px solid #a8dbbe;
   border-radius: 16px; padding: 10px 14px 12px;
   box-shadow: 0 6px 18px rgba(30,90,60,.13);
