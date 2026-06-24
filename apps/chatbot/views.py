@@ -707,15 +707,15 @@ class ChatView(APIView):
                         if cid in reco_card_map
                     ])
 
-            # is_memory=1  → card_inquiry (kept in long-term context)
-            # is_memory=0  → daily_life / recommend (ephemeral)
-            is_memory = 1 if routing == "card_inquiry" else 0
-
+            # A new message has never been folded into a summary yet, so it
+            # always starts as is_memory=0 (사용). The compression step below
+            # is the only place that flips a message to is_memory=1 (미사용)
+            # once it's been absorbed into a ChatSummary.
             msg = ChatMessage.objects.create(
                 chat_session=session,
                 input=user_query,
                 output=answer,
-                is_memory=is_memory,
+                is_memory=0,
             )
 
             # Save the card being discussed (from card_id param) into CHAT_MSG_CARDS
@@ -1050,9 +1050,9 @@ def _persist_chat(
                     .values("card_id", "chat_msg_card_id")
                 }
 
-        is_memory = 1 if routing == "card_inquiry" else 0
+        # See ChatView.post — new messages always start unsummarized.
         msg = ChatMessage.objects.create(
-            chat_session=session, input=user_query, output=answer, is_memory=is_memory
+            chat_session=session, input=user_query, output=answer, is_memory=0
         )
 
         if card_id:
