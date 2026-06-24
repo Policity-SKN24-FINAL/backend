@@ -395,10 +395,10 @@
       if (title)   pvTitle.textContent = title.textContent;
       if (desc)    pvDesc.textContent  = desc.textContent;
 
-      // 채팅 버튼 활성화
+      // 카드 확인하기 버튼 활성화
       btnChat.style.pointerEvents = '';
       btnChat.style.opacity = '1';
-      btnChat.href = '/chat/?card=' + selectedCardId;
+      btnChat.href = '/cards/?type=' + (selectedCardType || 'policy') + '&open=' + selectedCardId;
 
       // 카드 상세 클릭 시 해당 카드 페이지로 이동 (더블클릭)
       list.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('previewing'); });
