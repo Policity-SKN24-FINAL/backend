@@ -329,9 +329,9 @@
     if (!val) { removeError(this); updateSubmitBtn(); return; }
 
     if (!PW_PATTERN.test(val)) {
-      showError(this, "영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
+      showError(this, "영문, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
     } else {
-      removeError(this);
+      showSuccess(this, "사용 가능한 비밀번호입니다.");
     }
 
     // 확인란도 같이 체크
@@ -339,7 +339,7 @@
       if (this.value !== pwConfirmInput.value) {
         showError(pwConfirmInput, "비밀번호가 일치하지 않습니다.");
       } else {
-        removeError(pwConfirmInput);
+        showSuccess(pwConfirmInput, "비밀번호가 일치합니다.");
       }
     }
     updateSubmitBtn();
@@ -352,10 +352,15 @@
     if (passwordInput.value !== val) {
       showError(this, "비밀번호가 일치하지 않습니다.");
     } else {
-      removeError(this);
+      showSuccess(this, "비밀번호가 일치합니다.");
     }
     updateSubmitBtn();
   });
+  passwordInput.addEventListener("blur", function () {
+    removeError(this);
+  });
+
+
 
   /* ══════════════════════════════════════════════
      생년월일 유효성
