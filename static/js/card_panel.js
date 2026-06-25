@@ -344,6 +344,9 @@
           thumbBtn.querySelector('i').className = 'bi bi-bookmark';
         }
       }
+      if (typeof window.loadBookmarks === 'function') {
+        window.loadBookmarks();
+      }
     }
 
     setBookmarked(!!isBookmarked);

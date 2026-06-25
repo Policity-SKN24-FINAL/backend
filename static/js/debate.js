@@ -288,6 +288,8 @@ let _selectedStance = null;
 function showDifficulty(stance) {
   _selectedStance = stance;
   document.getElementById('diffTitle').textContent = stance === 'pro' ? '찬성으로 참여하기' : '반대로 참여하기';
+  const easyHint = document.getElementById('easyDiffHint');
+  if (easyHint) easyHint.textContent = stance === 'pro' ? '입장 제시를 찬이가 도와줘요.' : '입장 제시를 반이가 도와줘요.';
   document.getElementById('introStep1').style.display = 'none';
   document.getElementById('introStep2').style.display = 'flex';
 }
@@ -354,6 +356,8 @@ let _skipStateRestore        = false;
 // 추가 토론(extra) 진행 중 플래그. extra는 같은 stage로 round_update가 오므로 일반 '다음 턴'과
 // 구분해야 한다(턴 번호 증가 금지 + 선공이 리더가 아니라 상대측).
 let _pendingExtra            = false;
+// 주제 이탈·경고 표시 중 플래그. true인 동안 B-type 입력 유도 프롬프트가 경고를 덮어쓰지 않도록.
+let _warningActive           = false;
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -585,7 +589,7 @@ function _drainEv() {
       _applyError(ev);
       break;
     default:                              // generation_start 등
-      if (ev.type === 'generation_start' && _expectingAI) { _feedGenerating = true; renderFeed(); }
+      if (ev.type === 'generation_start' && _expectingAI && _displayStage !== 'summary') { _feedGenerating = true; renderFeed(); }
       _drainEv();
   }
 }
@@ -884,7 +888,7 @@ function _onState(ev) {
     else           _clearBubble('right');
 
     if (_sse) { _sse.close(); _sse = null; }
-    if (stage === 'done') {
+    if (stage === 'done' || S._readonly) {
       const summaryMsg = messages.find(m => m.msg_type === 'summary');
       let finalData = {};
       if (summaryMsg && summaryMsg.content) {
@@ -1189,6 +1193,7 @@ function _showPollyIntro(stage) {
 }
 
 function _hidePollyIntro() {
+  _warningActive = false;
   if (_introTimer) { clearTimeout(_introTimer); _introTimer = null; }
   const el = document.getElementById('pollyIntroBubble');
   if (el) el.style.display = 'none';
@@ -1275,6 +1280,7 @@ function _computeInputPrompt() {
 
 /* ── 주제 이탈·금칙어 경고 (서버 warning SSE) ──────────────── */
 function _showUserWarning(msg) {
+  _warningActive = true;
   document.getElementById('pollyIntroHeader').textContent = '⚠️ 입력 내용을 확인해주세요';
   document.getElementById('pollyIntroText').textContent   =
     msg || '토론 주제와 관련된 내용을 입력해주세요.';
@@ -1326,8 +1332,8 @@ function _showActionBar(ev) {
         if (_twTimer[aiSide]) {
           // AI 애니메이션 진행 중 → 완료 후 표시 (tick() 완료 시점에서 처리)
           _pendingInputPrompt = promptData;
-        } else {
-          // 애니메이션 없음 (유저가 선공) → 즉시 표시
+        } else if (!_warningActive) {
+          // 경고 표시 중이 아닐 때만 B-type 프롬프트 표시 (경고 덮어쓰기 방지)
           _showPollyMessage(promptData.header, promptData.text);
         }
       }
@@ -1467,9 +1473,9 @@ async function sendAction(action) {
     // ── 피드에 새 단계 섹션 즉시 표시 (메시지 도착 전 예비 헤더 + 로딩) ──
     _pendingSection = { stage: _nSt, turn: _nTn };
     renderFeed();                              // 예비 섹션 헤더를 피드에 즉시 삽입
-    // 새 단계 첫 발언 측 로딩 표시 (pro_round/same stage → 왼쪽, con_round → 오른쪽, summary → 왼쪽)
+    // 새 단계 첫 발언 측 로딩 표시 (pro_round/same stage → 왼쪽, con_round → 오른쪽, summary → 바로 최종카드)
     const _firstSide = (_nSt === 'con_round') ? 'right' : 'left';
-    _loadingBubble(_firstSide);
+    if (_nSt !== 'summary') _loadingBubble(_firstSide);
   } else if (action === 'extra') {
     // 추가 토론: 배지(턴 번호)는 그대로. 상대측(opp)이 먼저 반박하므로 그쪽에 로딩 표시.
     if (S.currentStage === 'pro_round' || S.currentStage === 'con_round') {
@@ -1740,9 +1746,15 @@ function _renderSourceModal(sources) {
    FINAL VIEW
 ══════════════════════════════════════════════════════════════ */
 function _showFinal(data) {
+  // 로딩 버블/타이핑 상태 완전 제거
+  _feedGenerating = false;
+  _expectingAI = false;
+  _setFeedLive(null);
   // debateView는 블러 배경으로 유지 — 숨기지 않음
   // (interactive 요소는 이미 _hideActionBar로 숨겨짐)
   document.getElementById('finalView').style.display = 'flex';
+  const _cfBtn2 = document.getElementById('closeFinalBtn2');
+  if (_cfBtn2) _cfBtn2.style.display = '';
 
   // Titles
   if (S.mode === 'aiuser') {
@@ -1986,9 +1998,8 @@ function renderFeed() {
   if (_feedLiveEl) feed.appendChild(_feedLiveEl);
   // 자동 추적 중일 때만 최신 턴을 맨 위로 스크롤. 사용자가 이전 단계를 보고 있으면 건드리지 않음.
   if (_feedAutoScroll) {
-    const last = feed.lastElementChild;
     _progScroll = true;
-    feed.scrollTop = last ? Math.max(0, last.offsetTop - 6) : feed.scrollHeight;
+    feed.scrollTop = feed.scrollHeight;
     requestAnimationFrame(() => { _progScroll = false; });
   }
 }
@@ -2174,6 +2185,14 @@ function _getCsrf() {
 function skipTyping(side) {
   if (_skipFn[side]) _skipFn[side]();
 }
+function closeFinal() {
+  if (S._readonly) {
+    window.location.href = '/history/';
+  } else {
+    document.getElementById('finalView').style.display = 'none';
+  }
+}
+window.closeFinal = closeFinal;
 function skipAll() { skipTyping('left'); skipTyping('right'); }
 window.skipAll = skipAll;
 

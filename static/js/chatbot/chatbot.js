@@ -380,9 +380,9 @@ var recoMessage = '';
 var dailyLifeCount = 0;
 
 // Build a single .reco-item element from card data
-function buildRecoItemEl(card, isSelected, isSeen) {
+function buildRecoItemEl(card, isSelected, isOpen, isSeen) {
     var item = document.createElement('div');
-    item.className = 'reco-item' + (isSelected ? ' is-selected' : '') + (isSeen ? ' is-seen' : '');
+    item.className = 'reco-item' + (isSelected ? ' past-selected' : '') + (isOpen ? ' is-selected' : '');
     item.setAttribute('data-card-id', card.card_id);
     item.setAttribute('data-chat-msg-card-id', card.chat_msg_card_id || '');
     item.setAttribute('data-policy', card.card_title || '');
@@ -399,28 +399,45 @@ function buildRecoItemEl(card, isSelected, isSeen) {
     return item;
 }
 
-// Bind click → mark is-selected, PATCH if chatMsgCardId exists, open card panel
+// Persist is-selected state to DB for every currently selected reco-item.
+// Called at message-send time (not click time) so the DB only reflects
+// selections the user actually acted on.
+function persistSelectedRecoCards() {
+    document.querySelectorAll('.reco-item.is-selected').forEach(function (item) {
+        var chatMsgCardId = item.getAttribute('data-chat-msg-card-id');
+        if (!chatMsgCardId) return;
+        fetch('/api/chatbot/cards/' + chatMsgCardId + '/select/', {
+            method: 'PATCH',
+            headers: {
+                'X-CSRFToken': getCsrfToken(),
+                'Authorization': 'Bearer ' + getAuthToken()
+            },
+        }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
+    });
+}
+
+// Bind click → toggle is-selected locally, open card panel.
+// DB persistence is deferred to persistSelectedRecoCards(), fired on send.
 function bindRecoItem(item) {
     item.addEventListener('click', function () {
-        var wrap = item.closest('.reco-cards-wrap');
-        (wrap || document).querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('is-selected'); });
-        item.classList.add('is-selected');
-
         var cardId = item.getAttribute('data-card-id');
         var card = RECO_CARD_STORE[cardId];
         if (!card) return;
 
-        var chatMsgCardId = item.getAttribute('data-chat-msg-card-id');
-        if (chatMsgCardId) {
-            fetch('/api/chatbot/cards/' + chatMsgCardId + '/select/', {
-                method: 'PATCH',
-                headers: {
-                    'X-CSRFToken': getCsrfToken(),
-                    'Authorization': 'Bearer ' + getAuthToken()
-                },
-            }).catch(function (err) { console.error('카드 선택을 저장하지 못했어요.', err); });
+        var alreadySelected = item.classList.contains('is-selected');
+        var wrap = item.closest('.reco-cards-wrap');
+        (wrap || document).querySelectorAll('.reco-item').forEach(function (x) { x.classList.remove('is-selected'); });
+
+        if (alreadySelected) {
+            // Clicking an already-selected card deselects it and closes the detail panel.
+            cardIdParam = null;
+            CardPanel.close();
+            detailCol.classList.add('d-none');
+            updateLayout();
+            return;
         }
 
+        item.classList.add('is-selected');
         cardIdParam = cardId;
         CardPanel.open(cardId, getAuthToken());
         detailCol.classList.remove('d-none');
@@ -652,6 +669,7 @@ function appendChatRecoMsg(cardIds, chatMsgCardMap) {
 // ---- detail close ----
 document.getElementById('detailClose').addEventListener('click', function () {
     cardIdParam = null;
+    document.querySelectorAll('.reco-item.is-selected').forEach(function (x) { x.classList.remove('is-selected'); });
     detailCol.classList.add('d-none');
     updateLayout();
 });
@@ -853,6 +871,9 @@ function sendMsg() {
     var userMsgEl = appendUserMsg(text, currentQuote);
     showTypingIndicator();
     setSendDisabled(true);
+
+    // Persist any reco-item selection to chat_msg_cards only now, at send time.
+    persistSelectedRecoCards();
 
     var messageBody = currentQuote
         ? '[인용: ' + currentQuote + ']\n' + text
@@ -1101,7 +1122,7 @@ if (sessionIdParam) {
             msg.querySelector('.bubble').textContent = ctxMessage;
 
             var wrap = msg.querySelector('.reco-cards-wrap');
-            var item = buildRecoItemEl(card, true); // pre-selected
+            var item = buildRecoItemEl(card, false, true); // pre-selected
             bindRecoItem(item);
             wrap.appendChild(item);
 
