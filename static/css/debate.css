@@ -189,9 +189,7 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 /* ── 라운드 이동 바 (프로토타입) — 기존 "입장 제시 / —" 배지 줄 제거 ── */
 .stage-topic-meta-row2 { display: none !important; }
 .stage-round-nav {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
-  margin-top: 6px; background: rgba(233,245,252,.78); padding: 6px 10px; border-radius: 30px;
-  box-shadow: 0 4px 14px rgba(30,80,120,.15); border: 1px solid #bfe0ef; max-width: 96vw;
+  display: none !important;
 }
 .stage-round-nav .round-btn {
   border: 0; cursor: pointer; font-weight: 600; font-size: 12px; padding: 5px 11px;
@@ -233,7 +231,7 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 }
 .feed-msg { display: flex; }
 .feed-msg.left  { justify-content: flex-start; }
-.feed-msg.right { justify-content: flex-end; margin-top: -20px; }
+.feed-msg.right { justify-content: flex-end; margin-top: 6px; }
 .feed-bubble {
   max-width: min(46%, 500px); padding: 10px 14px; border-radius: 14px;
   font-size: 13px; line-height: 1.45; color: #2a3a32; background: #fff;
