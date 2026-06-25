@@ -417,7 +417,7 @@ class DebateHistoryView(View):
             DebateSession.objects
             .filter(user_id=user_id)
             .select_related("card")
-            .order_by("-created_at")
+            .order_by("-updated_at")
         )
 
         result = []
@@ -428,6 +428,7 @@ class DebateHistoryView(View):
                 "debate_topic":      s.card.debate_topic or "",
                 "card_title":        s.card.card_title,
                 "created_at":        s.created_at.isoformat(),
+                "updated_at":        s.updated_at.isoformat(),
                 "is_done":           s.current_round == "4",
                 "current_round":     int(s.current_round),
             })
