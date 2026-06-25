@@ -1244,13 +1244,14 @@ body {
 .page-wrap {
     flex: 1 1 auto;
     padding-bottom: 24px !important;
+    max-width: 13000px;
 }
 
 /* ---- stage height ---- */
 .chat-stage {
     height: calc(100vh - 64px - 38px - 90px);
     /* viewport - header - page-top-pad - footer */
-    min-height: 700px;
+    min-height: 800px;
 }
 
 @media (max-width: 991px) {
