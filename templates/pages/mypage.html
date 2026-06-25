@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block styles %}<link rel="stylesheet" href="{% static 'css/mypage.css' %}">{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/mypage.css' %}">
+<link rel="stylesheet" href="{% static 'css/cards/card_list.css' %}"
+{% endblock %}
 {% block content %}
 <!-- ===== scenery ===== -->
 <div class="scenery"><div class="sky-clouds"></div></div>
@@ -284,10 +287,14 @@
 <div class="ground">
   <img class="plaza" src="{% static 'assets/plaza_trim.png' %}" alt="">
 </div>
+
+<div id="detailOverlay"></div>
+{% include 'components/card.html' %}
 {% endblock %}
 
 {% block script %}
 <!-- 스크립트 에셋 로드 및 자바스크립트 본문 -->
 <script src="{% static 'js/regions.js' %}"></script>
 <script src="{% static 'js/mypage.js' %}?v=3"></script>
+<script src="{% static 'js/card_panel.js' %}"></script>
 {% endblock %}
