@@ -238,7 +238,6 @@ function makeBmItem(bm) {
     '<div class="bm-desc">' + card.intro + '</div>' +
     '<div class="bm-date"><i class="bi bi-calendar3"></i>' + fmtDate(bm.created_at) + '</div>' +
     '</div>' +
-    '<span class="bm-mark on"><i class="bi bi-bookmark-fill"></i></span>' +
     '</label>';
 }
 
@@ -303,6 +302,10 @@ function renderGrid(type) {
     return;
   }
   grid.innerHTML = allBookmarks[type].map(makeBmItem).join('');
+  if (typeof selectedCardId !== 'undefined' && selectedCardId) {
+    var activeItem = grid.querySelector('.bm-item[data-card-id="' + selectedCardId + '"]');
+    if (activeItem) activeItem.classList.add('previewing');
+  }
   paginate(list);
 }
 
@@ -396,10 +399,15 @@ document.querySelectorAll('.bm-list').forEach(function (list) {
     if (title) pvTitle.textContent = title.textContent;
     if (desc) pvDesc.textContent = desc.textContent;
 
-    // 카드 확인하기 버튼 활성화
     btnChat.style.pointerEvents = '';
     btnChat.style.opacity = '1';
-    btnChat.href = '/cards/?type=' + (selectedCardType || 'policy') + '&open=' + selectedCardId;
+    btnChat.href = '#';
+    btnChat.onclick = function(e) {
+      e.preventDefault();
+      if (window.CardPanel) {
+        CardPanel.open(selectedCardId);
+      }
+    };
 
     // 카드 상세 클릭 시 해당 카드 페이지로 이동 (더블클릭)
     list.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('previewing'); });
@@ -869,3 +877,31 @@ function showAlertModal(title, msg, onOk) {
 loadProfile();
 // 안전장치: 로드가 늦어도 콘텐츠가 계속 숨겨지지 않도록 1.2초 후 강제 표시
 setTimeout(function () { document.querySelector('.mp-content')?.classList.add('loaded'); }, 1200);
+
+document.addEventListener('DOMContentLoaded', function() {
+  var btnClose = document.getElementById('detailClose');
+  var overlay = document.getElementById('detailOverlay');
+  
+  if (btnClose) btnClose.addEventListener('click', CardPanel.close);
+  if (overlay) overlay.addEventListener('click', CardPanel.close);
+
+  // 탭 클릭 이벤트
+  document.querySelectorAll('#tabs .tab').forEach(function (tab, i) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      var panel = document.getElementById('tabPanel' + i);
+      if (panel) { panel.style.display = ''; panel.classList.add('active'); }
+    });
+  });
+
+  // 연락처 토글 이벤트
+  var contactToggle = document.getElementById('contactToggle');
+  if (contactToggle) {
+    contactToggle.addEventListener('click', function () {
+      this.classList.toggle('open');
+      document.getElementById('contactList').classList.toggle('open');
+    });
+  }
+});
