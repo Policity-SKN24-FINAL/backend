@@ -25,6 +25,7 @@ urlpatterns = [
     path("signup/",              views.SignupView.as_view(),          name="signup"),
     path("email/send-code/",     views.SendEmailCodeView.as_view(),   name="email-send-code"),
     path("email/verify-code/",   views.VerifyEmailCodeView.as_view(), name="email-verify-code"),
+    path("nickname-check/",      views.NicknameCheckView.as_view(),   name="nickname-check"),  # 닉네임 금칙어 사전 검사
     path("login/", views.LoginView.as_view(), name="login"),
     path("password/send-code/",   views.SendPasswordFindCodeView.as_view(),   name="password-send-code"),
     path("password/verify-code/", views.VerifyPasswordFindCodeView.as_view(),  name="password-verify-code"),
