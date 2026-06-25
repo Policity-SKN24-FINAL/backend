@@ -354,6 +354,8 @@ let _skipStateRestore        = false;
 // 추가 토론(extra) 진행 중 플래그. extra는 같은 stage로 round_update가 오므로 일반 '다음 턴'과
 // 구분해야 한다(턴 번호 증가 금지 + 선공이 리더가 아니라 상대측).
 let _pendingExtra            = false;
+// 주제 이탈·경고 표시 중 플래그. true인 동안 B-type 입력 유도 프롬프트가 경고를 덮어쓰지 않도록.
+let _warningActive           = false;
 
 /* ── Static image paths (window._DEBATE_IMG은 debate.html 인라인 <script>에서 주입) ── */
 const IMG = window._DEBATE_IMG;
@@ -1189,6 +1191,7 @@ function _showPollyIntro(stage) {
 }
 
 function _hidePollyIntro() {
+  _warningActive = false;
   if (_introTimer) { clearTimeout(_introTimer); _introTimer = null; }
   const el = document.getElementById('pollyIntroBubble');
   if (el) el.style.display = 'none';
@@ -1275,6 +1278,7 @@ function _computeInputPrompt() {
 
 /* ── 주제 이탈·금칙어 경고 (서버 warning SSE) ──────────────── */
 function _showUserWarning(msg) {
+  _warningActive = true;
   document.getElementById('pollyIntroHeader').textContent = '⚠️ 입력 내용을 확인해주세요';
   document.getElementById('pollyIntroText').textContent   =
     msg || '토론 주제와 관련된 내용을 입력해주세요.';
@@ -1326,8 +1330,8 @@ function _showActionBar(ev) {
         if (_twTimer[aiSide]) {
           // AI 애니메이션 진행 중 → 완료 후 표시 (tick() 완료 시점에서 처리)
           _pendingInputPrompt = promptData;
-        } else {
-          // 애니메이션 없음 (유저가 선공) → 즉시 표시
+        } else if (!_warningActive) {
+          // 경고 표시 중이 아닐 때만 B-type 프롬프트 표시 (경고 덮어쓰기 방지)
           _showPollyMessage(promptData.header, promptData.text);
         }
       }
