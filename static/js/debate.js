@@ -917,8 +917,8 @@ function _charInfo(side) {
 function _clearBubble(side) {
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   _skipFn[side] = null;
-  const skipBtn = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
-  if (skipBtn) skipBtn.style.display = 'none';
+  const skipBtn = document.getElementById('skipAllBtn');
+  if (skipBtn && !_skipFn.left && !_skipFn.right) skipBtn.style.display = 'none';
   const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   el.innerHTML = '';
   const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
@@ -1026,12 +1026,12 @@ function _fillBubble(side, text, sources, onDone, opts) {
   }
 
   // 빨리감기 훅 등록
-  const skipBtnEl = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
+  const skipBtnEl = document.getElementById('skipAllBtn');
   if (skipBtnEl) skipBtnEl.style.display = 'flex';
   _skipFn[side] = () => {
     if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
     _skipFn[side] = null;
-    if (skipBtnEl) skipBtnEl.style.display = 'none';
+    if (skipBtnEl && !_skipFn.left && !_skipFn.right) skipBtnEl.style.display = 'none';
     _done();
   };
 
@@ -1044,8 +1044,8 @@ function _finishBubble(side, sources, btnId, onDone) {
   _twTimer[side] = null;
   _skipFn[side]  = null;
   // 스킵 버튼 숨기기
-  const skipBtn = document.getElementById(side === 'left' ? 'leftSkipBtn' : 'rightSkipBtn');
-  if (skipBtn) skipBtn.style.display = 'none';
+  const skipBtn = document.getElementById('skipAllBtn');
+  if (skipBtn && !_skipFn.left && !_skipFn.right) skipBtn.style.display = 'none';
   // 출처 버튼 표시
   if (sources && sources.length) {
     if (side === 'left')  S.proSources = sources;
@@ -2101,19 +2101,11 @@ function _renderRecords() {
   _scrollRecordToCurrent(el);
 }
 
-/* recordModalBody를 현재 단계 섹션으로 스크롤 (맨 아래가 기본) */
+/* recordModalBody를 맨 아래(최신 섹션)로 스크롤 */
 function _scrollRecordToCurrent(el) {
   el = el || document.getElementById('recordModalBody');
   if (!el) return;
-  const cur = el.querySelector('#record-current-section');
-  if (cur) {
-    // getBoundingClientRect 기준으로 스크롤 — offsetTop보다 정확 (모달 내 스크롤에서 신뢰성 높음)
-    const elRect  = el.getBoundingClientRect();
-    const curRect = cur.getBoundingClientRect();
-    el.scrollTop += curRect.top - elRect.top;
-  } else {
-    el.scrollTop = el.scrollHeight;
-  }
+  el.scrollTop = el.scrollHeight;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2182,6 +2174,8 @@ function _getCsrf() {
 function skipTyping(side) {
   if (_skipFn[side]) _skipFn[side]();
 }
+function skipAll() { skipTyping('left'); skipTyping('right'); }
+window.skipAll = skipAll;
 
 window.startDebate         = startDebate;
 window.showDifficulty      = showDifficulty;

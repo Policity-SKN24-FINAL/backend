@@ -56,7 +56,7 @@
     .then(function(res) { return res.json(); })
     .then(function(data) {
       if (!data) return;
-      debateSessions = data.sessions || [];
+      debateSessions = (data.sessions || []).slice().sort(function(a, b) { return new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at); });
       var tbody = document.getElementById('debateTbody');
       if (!debateSessions.length) {
         tbody.innerHTML = '<tr class="empty-row"><td colspan="5" class="text-center" style="padding:28px;color:var(--text-muted);">토론 히스토리가 없습니다.</td></tr>';
@@ -152,7 +152,7 @@
     })
     .then(function(data) {
       if (!data) return;
-      chatSessions = data.sessions || data;
+      chatSessions = (data.sessions || data).slice().sort(function(a, b) { return new Date(b.updated_at) - new Date(a.updated_at); });
       var tbody = document.getElementById('chatTbody');
       if (!chatSessions.length) {
         tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center" style="padding:28px;color:var(--text-muted);">채팅 히스토리가 없습니다.</td></tr>';
