@@ -365,9 +365,9 @@ class RecommendationsView(APIView):
     POST /chat/recommendations/
 
     Called when the user opens a new chat session before sending any message.
-    Builds a personalized user-profile document from declared interests,
-    previously clicked cards, and bookmarks, then asks FastAPI to vector-search
-    Qdrant for the best matching InfoCards.
+    Sends only the user's declared interest categories to FastAPI to
+    vector-search Qdrant for the best matching InfoCards (kept minimal —
+    the full profile-text version was too slow).
 
     No ChatSession or ChatMessage is written here — those are created by
     ChatView when the user sends their first real message.
@@ -381,32 +381,25 @@ class RecommendationsView(APIView):
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        # ── 1. Build personalized profile + exclusion list ────────────────────
-        user_profile_text = _build_user_profile_text(user)
-        print("user_profile_text: ", user_profile_text)
-        if not user_profile_text:
+        # ── 1. Declared interest categories ────────────────────────────────
+        category_names = list(
+            UserInterest.objects.filter(user=user)
+            .values_list("category__category_name", flat=True)
+        )
+        if not category_names:
             return Response(
                 {"detail": "No interests found for this user."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        seen_card_ids: list[int] = list(
-            ChatMsgCard.objects.filter(
-                chat_message__chat_session__user=user
-            )
-            .values_list("card_id", flat=True)
-            .distinct()
-        )
 
         # ── 2. Call FastAPI /chat/recommendations ─────────────────────────────
         try:
             llm_resp = _post_llm(
                 "/chat/recommendations",
                 {
-                    "user_id":           user.pk,
-                    "user_profile_text": user_profile_text,
-                    "seen_card_ids":     seen_card_ids,
-                    "top_k":             3,
+                    "user_id":        user.pk,
+                    "category_names": category_names,
+                    "top_k":          3,
                 },
             )
         except httpx.HTTPStatusError as exc:
