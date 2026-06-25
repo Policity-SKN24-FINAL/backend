@@ -288,6 +288,8 @@ let _selectedStance = null;
 function showDifficulty(stance) {
   _selectedStance = stance;
   document.getElementById('diffTitle').textContent = stance === 'pro' ? '찬성으로 참여하기' : '반대로 참여하기';
+  const easyHint = document.getElementById('easyDiffHint');
+  if (easyHint) easyHint.textContent = stance === 'pro' ? '입장 제시를 찬이가 도와줘요.' : '입장 제시를 반이가 도와줘요.';
   document.getElementById('introStep1').style.display = 'none';
   document.getElementById('introStep2').style.display = 'flex';
 }
@@ -587,7 +589,7 @@ function _drainEv() {
       _applyError(ev);
       break;
     default:                              // generation_start 등
-      if (ev.type === 'generation_start' && _expectingAI) { _feedGenerating = true; renderFeed(); }
+      if (ev.type === 'generation_start' && _expectingAI && _displayStage !== 'summary') { _feedGenerating = true; renderFeed(); }
       _drainEv();
   }
 }
@@ -886,7 +888,7 @@ function _onState(ev) {
     else           _clearBubble('right');
 
     if (_sse) { _sse.close(); _sse = null; }
-    if (stage === 'done') {
+    if (stage === 'done' || S._readonly) {
       const summaryMsg = messages.find(m => m.msg_type === 'summary');
       let finalData = {};
       if (summaryMsg && summaryMsg.content) {
@@ -1471,9 +1473,9 @@ async function sendAction(action) {
     // ── 피드에 새 단계 섹션 즉시 표시 (메시지 도착 전 예비 헤더 + 로딩) ──
     _pendingSection = { stage: _nSt, turn: _nTn };
     renderFeed();                              // 예비 섹션 헤더를 피드에 즉시 삽입
-    // 새 단계 첫 발언 측 로딩 표시 (pro_round/same stage → 왼쪽, con_round → 오른쪽, summary → 왼쪽)
+    // 새 단계 첫 발언 측 로딩 표시 (pro_round/same stage → 왼쪽, con_round → 오른쪽, summary → 바로 최종카드)
     const _firstSide = (_nSt === 'con_round') ? 'right' : 'left';
-    _loadingBubble(_firstSide);
+    if (_nSt !== 'summary') _loadingBubble(_firstSide);
   } else if (action === 'extra') {
     // 추가 토론: 배지(턴 번호)는 그대로. 상대측(opp)이 먼저 반박하므로 그쪽에 로딩 표시.
     if (S.currentStage === 'pro_round' || S.currentStage === 'con_round') {
@@ -1744,9 +1746,15 @@ function _renderSourceModal(sources) {
    FINAL VIEW
 ══════════════════════════════════════════════════════════════ */
 function _showFinal(data) {
+  // 로딩 버블/타이핑 상태 완전 제거
+  _feedGenerating = false;
+  _expectingAI = false;
+  _setFeedLive(null);
   // debateView는 블러 배경으로 유지 — 숨기지 않음
   // (interactive 요소는 이미 _hideActionBar로 숨겨짐)
   document.getElementById('finalView').style.display = 'flex';
+  const _cfBtn2 = document.getElementById('closeFinalBtn2');
+  if (_cfBtn2) _cfBtn2.style.display = '';
 
   // Titles
   if (S.mode === 'aiuser') {
@@ -1990,9 +1998,8 @@ function renderFeed() {
   if (_feedLiveEl) feed.appendChild(_feedLiveEl);
   // 자동 추적 중일 때만 최신 턴을 맨 위로 스크롤. 사용자가 이전 단계를 보고 있으면 건드리지 않음.
   if (_feedAutoScroll) {
-    const last = feed.lastElementChild;
     _progScroll = true;
-    feed.scrollTop = last ? Math.max(0, last.offsetTop - 6) : feed.scrollHeight;
+    feed.scrollTop = feed.scrollHeight;
     requestAnimationFrame(() => { _progScroll = false; });
   }
 }
@@ -2178,6 +2185,14 @@ function _getCsrf() {
 function skipTyping(side) {
   if (_skipFn[side]) _skipFn[side]();
 }
+function closeFinal() {
+  if (S._readonly) {
+    window.location.href = '/history/';
+  } else {
+    document.getElementById('finalView').style.display = 'none';
+  }
+}
+window.closeFinal = closeFinal;
 function skipAll() { skipTyping('left'); skipTyping('right'); }
 window.skipAll = skipAll;
 

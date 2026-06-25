@@ -80,10 +80,37 @@ function hasBanned(v) { return false; }
     text.classList.remove('d-none'); input.classList.add('d-none');
     icon.className = 'bi bi-pencil';
   }
-  function save() {
+
+  // 닉네임 금칙어 서버 검증
+  async function checkBanned(nick) {
+    try {
+      const res = await fetch('/member/nickname-check/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nickname: nick })
+      });
+      const data = await res.json();
+      if (!data.available) {
+        wrap.classList.add('invalid');
+        err.textContent = data.error || '사용할 수 없는 닉네임입니다.';
+        return false;
+      }
+      return true;
+    } catch (e) { return true; }
+  }
+
+  input.addEventListener('blur', async function () {
+    const val = this.value.trim();
+    if (!val || validate(val)) return;
+    await checkBanned(val);
+  });
+
+  async function save() {
     var msg = validate(input.value);
     if (msg) { wrap.classList.add('invalid'); err.textContent = msg; input.focus(); return; }
     var nick = input.value.trim();
+    var ok = await checkBanned(nick);
+    if (!ok) { input.focus(); return; }
     text.textContent = nick;
     try { localStorage.setItem('policity_nickname', nick); localStorage.setItem('nickname', nick); } catch (e) { }
     stop();
