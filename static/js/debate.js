@@ -826,13 +826,18 @@ function _onState(ev) {
   // (서버 메시지엔 단계 정보가 없어 클라이언트가 추론 → 라운드 바로 이전 단계 클릭 열람 가능)
   let lastLeft = null, lastRight = null;
   let _rStage = 'position', _pt = 0, _ct = 0, _sec = _sectionId, _prevKey = null;
-  messages.forEach(msg => {
+  messages.forEach((msg, _idx) => {
     const { participant, content, sources = [], msg_type } = msg;
     if (msg_type === 'summary') return;   // 요약은 피드 말풍선으로 그리지 않음
 
-    // 유저 질문 → 질문 카드로 복원 (히스토리 모달에서 파란 카드로 표시)
-    if (msg_type === 'QUESTION' || msg_type === 'question') {
-      const qTarget = S.stance === 'pro' ? 'con' : 'pro';
+    // 유저 질문 → 질문 카드로 복원
+    // msg_type='question' (신규) 또는 participant='user'+다음이 question_ans (구형 저장)
+    const _nextMsg    = messages[_idx + 1] || {};
+    const _isQuestion = msg_type === 'QUESTION' || msg_type === 'question' ||
+                        (participant === 'user' && _nextMsg.msg_type === 'question_ans');
+    if (_isQuestion) {
+      const qTarget = (_nextMsg.msg_type === 'question_ans' && _nextMsg.participant)
+                      || (S.stance === 'pro' ? 'con' : 'pro');
       _messages.push({ type: 'question', target: qTarget, text: content,
                        stage: _rStage, sectionId: _sec });
       return;

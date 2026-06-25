@@ -186,20 +186,24 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 }
 
 /* ── 라운드 이동 바 (프로토타입) — 기존 "입장 제시 / —" 배지 줄 제거 ── */
+/* ── 라운드 이동 바 (프로토타입) — 기존 "입장 제시 / —" 배지 줄 제거 ── */
 .stage-topic-meta-row2 { display: none !important; }
 .stage-round-nav {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
-  margin-top: 6px; background: rgba(255,255,255,.85); padding: 6px 10px; border-radius: 30px;
-  box-shadow: 0 4px 14px rgba(40,80,60,.15); max-width: 96vw;
+  margin-top: 6px; background: rgba(233,245,252,.78); padding: 6px 10px; border-radius: 30px;
+  box-shadow: 0 4px 14px rgba(30,80,120,.15); border: 1px solid #bfe0ef; max-width: 96vw;
 }
 .stage-round-nav .round-btn {
   border: 0; cursor: pointer; font-weight: 600; font-size: 12px; padding: 5px 11px;
-  border-radius: 20px; background: transparent; color: #4a5a52; white-space: nowrap; font-family: 'Pretendard';
+  border-radius: 20px; background: transparent; color: #2b6f93; white-space: nowrap; font-family: 'Pretendard';
   transition: background .15s, color .15s;
 }
-.stage-round-nav .round-btn:hover { background: #eaf4fb; }
-.stage-round-nav .round-btn.active { background: #2f8f6b; color: #fff; }
-.stage-round-nav .rdiv { color: #c2d2ca; font-size: 13px; user-select: none; }
+.stage-round-nav .round-btn:hover { background: #d4edf8; }
+.stage-round-nav .round-btn.active { background: #2b6f93; color: #fff; }
+.stage-round-nav .rdiv { color: #9acce0; font-size: 13px; user-select: none; }
+
+/* 난이도/내 입장 배지 — 더 이상 사용 안 함 (AI vs AI, User 모두 숨김) */
+.stage-user-badges { display: none !important; }
 
 /* 난이도/내 입장 배지 — 더 이상 사용 안 함 (AI vs AI, User 모두 숨김) */
 .stage-user-badges { display: none !important; }
@@ -216,9 +220,9 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 }
 
 .debate-feed {
-  position: absolute; top: 22%; bottom: 40%; left: 13%; right: 13%;
+  position: absolute; top: 23%; bottom: 40%; left: 15%; right: 15%;
   overflow-y: auto; padding: 6px 1.2%; z-index: 8;
-  display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth;
+  display: flex; flex-direction: column; gap: 4px; scroll-behavior: smooth;
 }
 .debate-feed::-webkit-scrollbar { width: 8px; }
 .debate-feed::-webkit-scrollbar-thumb { background: rgba(120,150,140,.5); border-radius: 4px; }
@@ -229,21 +233,22 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 }
 .feed-msg { display: flex; }
 .feed-msg.left  { justify-content: flex-start; }
-.feed-msg.right { justify-content: flex-end; }
+.feed-msg.right { justify-content: flex-end; margin-top: -20px; }
 .feed-bubble {
-  max-width: min(86%, 900px); padding: 8px 13px; border-radius: 14px;
-  font-size: 12px; line-height: 1.45; color: #2a3a32; background: #fff;
+  max-width: min(46%, 500px); padding: 10px 14px; border-radius: 14px;
+  font-size: 13px; line-height: 1.45; color: #2a3a32; background: #fff;
   box-shadow: 0 6px 16px rgba(40,80,60,.12); font-family: 'Pretendard';
 }
-.feed-msg.left  .feed-bubble { border: 2px solid #bfe3cf; border-bottom-left-radius: 5px; }
-.feed-msg.right .feed-bubble { border: 2px solid #f1cdc9; border-bottom-right-radius: 5px; }
+.feed-msg.left  .feed-bubble { background: rgba(231, 255, 242, 0.78); border: 2px solid #bbf6cf; border-bottom-left-radius: 5px; }
+.feed-msg.right .feed-bubble { background: rgba(255, 231, 230, 0.78); border: 2px solid #fcbcb6; border-bottom-right-radius: 5px; }
 .feed-who { display: none; }   /* 나 / 찬이 / 반이 이름 줄 숨김 (말풍선 색으로 구분) */
 .feed-src-btn {
-  display: inline-block; margin-top: 7px; border: 0; cursor: pointer;
-  background: #eaf4fb; color: #2b6f93; font-weight: 600; font-size: 11px;
+  display: inline-block; margin-top: 7px; border: 1.5px solid #222; cursor: pointer;
+  background: #e8e8e8; color: #111; font-weight: 600; font-size: 11px;
   padding: 3px 10px; border-radius: 14px; font-family: 'Pretendard';
 }
-.feed-src-btn:hover { background: #d8ecf8; }
+
+.feed-src-btn:hover { background: #d4d4d4; }
 .feed-loading {
   align-self: center; font-size: 12px; font-weight: 600; color: #2b6f93;
   background: rgba(255,255,255,.9); padding: 6px 16px; border-radius: 16px;
@@ -349,29 +354,29 @@ body.modal-open { padding-right: 0 !important; }
 }
 .stage-topic-pro,
 .stage-topic-con {
-  flex: 0 0 40%;        /* 말풍선(폭 27.5%)과 동일 폭·위치로 정렬 */
-  max-width: 40%;
-  display: flex;          /* 텍스트 세로 가운데 정렬 (높이 동일해도 균형) */
+  flex: 0 0 44%;
+  max-width: 44%;
+  display: flex;
   align-items: center;
   justify-content: center;
   font-size: clamp(12px, 1.25vw, 16px);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.3;
   text-align: center;
-  white-space: nowrap;     /* 주제 무조건 한 줄 */
+  white-space: normal;
   padding: 12px 18px;
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(40, 80, 60, .18);
 }
 .stage-topic-pro {
   color: #0f3320;
-  background: rgba(200, 240, 218, 0.97);
-  border: 1.5px solid #b0ddc0;
+  background: rgba(227, 252, 239, 0.75);
+  border: 1.5px solid #c2f6d4;
 }
 .stage-topic-con {
   color: #4a1008;
-  background: rgba(253, 220, 215, 0.97);
-  border: 1.5px solid #eabdb8;
+  background: rgba(255, 231, 227, 0.75);
+  border: 1.5px solid #fccac5;
 }
 .stage-topic-vs {
   flex-shrink: 0;
@@ -382,7 +387,7 @@ body.modal-open { padding-right: 0 !important; }
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #e9f5fc;     /* 연한 하늘색 */
+  background: rgba(233, 245, 252, 0.78);     /* 연한 하늘색 */
   border: 2.5px solid #bfe0ef;
   color: #2b6f93;
   font-size: clamp(16px, 1.7vw, 22px);
@@ -499,7 +504,7 @@ body.modal-open { padding-right: 0 !important; }
 /* ── Poli ────────────────────────────────────────── */
 .stage-poli {
   position: absolute;
-  top: 55%; left: 50%;   /* 피드(끝 53%) 아래로 내려 글 안 가리게 */
+  top: 56%; left: 50%;   /* 피드(끝 53%) 아래로 내려 글 안 가리게 */
   width: 12%;
   z-index: 9;            /* 블러(7)·피드(8)보다 앞 — 폴리 완전 전면 */
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .16));
@@ -517,7 +522,7 @@ body.modal-open { padding-right: 0 !important; }
 /* ── Side Characters ─────────────────────────────── */
 .stage-char {
   position: absolute;
-  top: 60%;            /* 피드(한 턴) 공간 확보 위해 보도 쪽으로 더 내림 */
+  top: 59%;            /* 피드(한 턴) 공간 확보 위해 보도 쪽으로 더 내림 */
   width: 23%;
   z-index: 5;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .14));
@@ -530,7 +535,7 @@ body.modal-open { padding-right: 0 !important; }
 */
 .stage-char-left    { left: 11%;  width: 14%; }   /* me_o — 보도 쪽 안으로 */
 .stage-char-chani   { left: 11%;  width: 14%; }   /* chani */
-.stage-char-right   { right: 11%; width: 14%; }   /* bani */
+.stage-char-right   { right: 8%; width: 14%; }   /* bani */
 .stage-char-right-mex { right: 11%; width: 14%; top: 56%; }
 
 .stage-char-final {
@@ -689,12 +694,12 @@ body.modal-open { padding-right: 0 !important; }
 .final-card-body-4 { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
 .f4-sec {
   padding: 10px 13px;
-  font-size: clamp(10px, 1.05vw, 12.5px); line-height: 1.5; color: #3a463f;
+  font-size: clamp(12px, 1.2vw, 14px); line-height: 1.5; color: #3a463f;
 }
 .f4-sec-pro      { border-right: 1px solid #e6ece8; border-bottom: 1px solid #e6ece8; }
 .f4-sec-con      { border-bottom: 1px solid #e6ece8; }
 .f4-sec-rebuttal { border-right: 1px solid #e6ece8; }
-.f4-title { font-size: clamp(11px, 1.2vw, 13.5px); margin-bottom: 6px; font-weight: 700; }
+.f4-title { font-size: clamp(13px, 1.4vw, 15px); margin-bottom: 6px; font-weight: 700; }
 .f4-sec-pro      .f4-title { color: #1f7a52; }
 .f4-sec-con      .f4-title { color: #c0392b; }
 .f4-sec-rebuttal .f4-title { color: #2e6e52; }
@@ -704,18 +709,18 @@ body.modal-open { padding-right: 0 !important; }
 .f4-rebuttal { margin-bottom: 7px; }
 .f4-rb-tag {
   display: inline-block; border-radius: 8px;
-  padding: 2px 7px; font-size: 10px; font-weight: 700; margin-bottom: 3px;
+  padding: 2px 7px; font-size: 11px; font-weight: 700; margin-bottom: 3px;
 }
 .f4-rb-pro { background: #eef8f0; color: #1f7a52; border: 1px solid #bfe3cf; }
 .f4-rb-con { background: #fef2f0; color: #c0392b; border: 1px solid #f3cbc7; }
-.f4-rebuttal p { margin: 0; font-size: clamp(10px, 1vw, 12px); }
+.f4-rebuttal p { margin: 0; font-size: clamp(11px, 1.1vw, 13px); }
 .f4-issue { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 5px; }
 .f4-issue-tag {
   flex-shrink: 0; background: #f3f8f2; border: 1px solid #d2e4d6;
   color: #3a6b50; border-radius: 7px; padding: 2px 6px;
-  font-size: 10px; font-weight: 600; white-space: nowrap;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
 }
-.f4-issue span:last-child { font-size: clamp(10px, .95vw, 11.5px); }
+.f4-issue span:last-child { font-size: clamp(11px, 1.1vw, 13px); }
 
 /* ── 주장 다지기: 뷰포트 전체를 덮는 오버레이 ───────── */
 #finalView {
