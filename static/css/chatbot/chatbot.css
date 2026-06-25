@@ -477,7 +477,7 @@ chatbot.html style
 
 .reco-item-selected-badge {
     display: inline-block;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     color: var(--color-primary);
     margin-top: 4px;
@@ -487,6 +487,12 @@ chatbot.html style
 .reco-item.active .num,
 .reco-item.is-selected .num {
     background: var(--color-primary-hover);
+}
+
+/* HEREEE */
+.reco-item.past-selected {
+    border: solid 2px var(--color-primary-light);
+    /* transform: translateY(-1px); */
 }
 
 /* ---- seen (previously shown) reco card ---- */

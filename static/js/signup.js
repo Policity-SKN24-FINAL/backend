@@ -139,6 +139,27 @@
     }
     updateSubmitBtn();
   });
+  
+// ── 닉네임 금칙어 검사 (포커스 아웃 시 서버에 요청, 결과를 필드에 즉시 표시)
+// ── 형식 오류(input 이벤트)와 별개로 동작하며, 형식 통과한 경우에만 호출됨
+  nicknameInput.addEventListener("blur", async function () {
+    const val = this.value.trim();
+    if (!val || !/^[가-힣a-zA-Z0-9]{2,12}$/.test(val)) return;
+
+    try {
+        const res = await fetch("/member/nickname-check/", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ nickname: val })
+        });
+        const data = await res.json();
+        if (!data.available) {
+            showError(nicknameInput, data.error);
+        } else {
+            removeError(nicknameInput);
+        }
+    } catch (e) {}
+  });
 
   /* ══════════════════════════════════════════════
      이메일 입력 → 인증코드 발송 버튼 활성화

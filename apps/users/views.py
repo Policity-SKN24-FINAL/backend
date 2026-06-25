@@ -848,12 +848,62 @@ from rest_framework.permissions import AllowAny
 
 # ── 금칙어 목록 ────────────────────────────────────────────────────────────────
 FORBIDDEN_WORDS = [
-    "씨발", "개새끼", "병신", "지랄", "짱깨", "쪽바리",
+    # [범주 1] 성적 비하 및 범용 비속어
+    "씨발", "씨팔", "씨빨", "씨바", "시발", "ㅅㅂ", "ㅆㅂ",
+    "개새끼", "개새", "개색기", "ㄱㅅㄲ",
+    "병신", "ㅂㅅ", "븅신", "벙신",
+    "느금마", "니애미", "엠창",
+    "창녀", "창년", "갈보", "보지", "자지",
+    "씹", "좆", "조까", "지랄", "개지랄",
+    "미친놈", "미친년", "미친새끼",
+
+    # [범주 2] 특정 정치인 비하
+    "찢재명", "이재앙", "쥐명", "드럼통",
+    "굥", "윤틀러", "윤가", "멍윤",
+    "닭그네", "닭근혜",
+    "문재앙", "달창", "달빠",
+    "쥐박", "쥐박이",
+    "놈현", "고무현", "운지",
+    "한가발", "한뚜껑",
+
+    # [범주 3] 특정 정당 비하
+    "국짐", "국짐당", "국개당",
+    "만주당", "더불어만진당", "더듬어만진당",
+
+    # [범주 4] 인종/성별/지역/종교 혐오
+    "짱깨", "쪽바리",
+    "홍어", "홍어충",
+    "절라디언", "절라도",
+    "과메기", "개쌍도", "경상도개",
+    "서울충", "수도충",
+    "틀딱", "틀딱충",
+    "좌빨", "빨갱이", "종북",
+    "일베", "일베충",
+    "대깨문", "개딸", "명빠",
+]
+
+_NICKNAME_SUFFIX_PATTERNS = [
+    r"[가-힣a-zA-Z]{1,6}충",
+    r"[가-힣a-zA-Z]{1,4}새끼",
+    r"[가-힣]{1,4}년",
+    r"[가-힣a-zA-Z]{1,4}놈",
+]
+
+_NICKNAME_SUFFIX_WHITELIST = [
+    "청년", "소년", "노년", "중년", "장년", "유년",
+    "충분", "충성", "충고", "충남", "충북", "충청", "보충",
 ]
 
 def _contains_forbidden(word: str) -> bool:
-    low = word.lower()
-    return any(fw in low for fw in FORBIDDEN_WORDS)
+    text = word.lower()
+    if any(fw in text for fw in FORBIDDEN_WORDS):
+        return True
+    for pat in _NICKNAME_SUFFIX_PATTERNS:
+        for m in re.finditer(pat, word):
+            matched = m.group()
+            if not any(w in matched or matched in w for w in _NICKNAME_SUFFIX_WHITELIST):
+                return True
+    return False
 
 def _send_code_cache_key(email): return f"email_code:{email}"
 def _send_count_cache_key(email): return f"email_send_count:{email}"
@@ -979,6 +1029,19 @@ class VerifyEmailCodeView(APIView):
 
         return Response({"message": "이메일 인증에 성공하였습니다."}, status=status.HTTP_200_OK)
 
+# ── 닉네임 금칙어 사전 검사 API (회원가입 blur 시점 호출용) ──────────────────
+class NicknameCheckView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        nickname = request.data.get("nickname", "").strip()
+        if not nickname:
+            return Response({"available": False, "error": "닉네임을 입력해 주세요."})
+        if not re.match(r"^[가-힣a-zA-Z0-9]{2,12}$", nickname):
+            return Response({"available": False, "error": "닉네임은 한글, 영문 대소문자, 숫자만 입력할 수 있습니다."})
+        if _contains_forbidden(nickname):
+            return Response({"available": False, "error": "사용할 수 없는 닉네임입니다."})
+        return Response({"available": True})
 
 # ── 회원가입 ──────────────────────────────────────────────────────────────────
 
