@@ -765,7 +765,7 @@ body.modal-open { padding-right: 0 !important; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(560px, 56vw);
+  width: min(880px, 80vw);
   max-height: 96vh;
   /* flex 부모(#finalView)가 center align 처리하므로 여백 불필요 */
 }
@@ -786,27 +786,31 @@ body.modal-open { padding-right: 0 !important; }
   width: 100%;
   z-index: 2;
   flex-shrink: 1;
+  min-height: 0;
+  max-height: calc(96vh - 90px);
+  overflow: hidden;
 }
 .final-board-img { width: 100%; display: block; }
 .fb-content { position: absolute; inset: 0; }
 .fb-sec {
   position: absolute; overflow: hidden;
-  font-size: clamp(7.5px, 0.72vw, 9.5px);
+  font-size: clamp(15px, 1.5vw, 18px);
+  padding: 6px 10px;
   line-height: 1.4; color: #3a463f;
   padding: 2px 4px;
 }
-.fb-tl { left: 5.5%;  top: 25%; width: 42%; height: 26%; }
-.fb-tr { left: 51%;   top: 25%; width: 42%; height: 26%; }
-.fb-bl { left: 5.5%;  top: 63%; width: 42%; height: 26%; }
-.fb-br { left: 51%;   top: 63%; width: 42%; height: 26%; }
+.fb-tl { left: 5.5%;  top: 25%; width: 42%; height: 26%; overflow-y: auto; }
+.fb-tr { left: 51%;   top: 25%; width: 42%; height: 26%; overflow-y: auto; }
+.fb-bl { left: 5.5%;  top: 63%; width: 42%; height: 26%; overflow-y: auto; }
+.fb-br { left: 51%;   top: 63%; width: 42%; height: 26%; overflow-y: auto; }
 .fb-sec .f4-list     { margin: 0; padding-left: 10px; }
-.fb-sec .f4-list li  { margin-bottom: 1px; }
+.fb-sec .f4-list li  { margin-bottom: 5px; font-size: 19px; }
 .fb-sec .f4-rebuttal { margin-bottom: 4px; }
-.fb-sec .f4-rebuttal p { margin: 1px 0 2px; font-size: inherit; }
-.fb-sec .f4-rb-tag   { font-size: 8px; padding: 1px 5px; margin-bottom: 1px; }
-.fb-sec .f4-issue    { margin-bottom: 2px; gap: 4px; }
-.fb-sec .f4-issue-tag { font-size: 8px; padding: 1px 4px; }
-.fb-sec .f4-issue span:last-child { font-size: inherit; }
+.fb-sec .f4-rebuttal p { margin: 1px 0 2px; font-size: 17px; line-height: 1.6; padding-left: 14px; }
+.fb-sec .f4-rb-tag   { font-size: 14px; padding: 2px 7px; margin-bottom: 3px; }
+.fb-sec .f4-issue    { display: flex; flex-direction: column; margin-bottom: 7px; gap: 2px; }
+.fb-sec .f4-issue-tag { font-size: 13px; padding: 2px 6px; }
+.fb-sec .f4-issue span:last-child { font-size: 16px; padding-left: 4px; line-height: 1.4; }
 .fb-sec .f4-title    { display: none; }
 
 /* ── Intro Overlay ───────────────────────────────── */
@@ -1284,4 +1288,4 @@ body.modal-open { padding-right: 0 !important; }
 .memo-char-count {
   font-size: 11px; color: #a0aaa4; text-align: right; margin-top: 2px;
 }
-.memo-char-count.over { color: #c0392b; font-weight: 700; }
+.memo-char-count.over { color: #c0392b; font-weight: 700}
