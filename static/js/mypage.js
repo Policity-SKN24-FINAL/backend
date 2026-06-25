@@ -48,6 +48,7 @@ function autoSaveRegion() {
 }
 
 // inline nickname edit on the profile name (click name or pencil)
+function hasBanned(v) { return false; }
 (function () {
   var wrap = document.getElementById('nameEdit');
   if (!wrap) return;

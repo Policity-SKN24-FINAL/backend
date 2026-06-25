@@ -233,7 +233,7 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 }
 .feed-msg { display: flex; }
 .feed-msg.left  { justify-content: flex-start; }
-.feed-msg.right { justify-content: flex-end; margin-top: -20px; }
+.feed-msg.right { justify-content: flex-end; margin-top: 6px; }
 .feed-bubble {
   max-width: min(46%, 500px); padding: 10px 14px; border-radius: 14px;
   font-size: 13px; line-height: 1.45; color: #2a3a32; background: #fff;
@@ -1273,4 +1273,4 @@ body.modal-open { padding-right: 0 !important; }
 .memo-char-count {
   font-size: 11px; color: #a0aaa4; text-align: right; margin-top: 2px;
 }
-.memo-char-count.over { color: #c0392b; font-weight: 700; }
+.memo-char-count.over { color: #c0392b; font-weight: 700; }  

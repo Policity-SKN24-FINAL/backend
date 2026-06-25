@@ -2101,19 +2101,11 @@ function _renderRecords() {
   _scrollRecordToCurrent(el);
 }
 
-/* recordModalBody를 현재 단계 섹션으로 스크롤 (맨 아래가 기본) */
+/* recordModalBody를 맨 아래(최신 섹션)로 스크롤 */
 function _scrollRecordToCurrent(el) {
   el = el || document.getElementById('recordModalBody');
   if (!el) return;
-  const cur = el.querySelector('#record-current-section');
-  if (cur) {
-    // getBoundingClientRect 기준으로 스크롤 — offsetTop보다 정확 (모달 내 스크롤에서 신뢰성 높음)
-    const elRect  = el.getBoundingClientRect();
-    const curRect = cur.getBoundingClientRect();
-    el.scrollTop += curRect.top - elRect.top;
-  } else {
-    el.scrollTop = el.scrollHeight;
-  }
+  el.scrollTop = el.scrollHeight;
 }
 
 /* ══════════════════════════════════════════════════════════════
