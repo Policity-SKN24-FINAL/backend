@@ -688,6 +688,7 @@ function appendInlineCardGroup(cards) {
 // ---- Fetch personalized recommendations (welcome phase) ----
 async function fetchRecommendations() {
     showWelcomeSkeleton();
+    setSendDisabled(true);
     var gen = recoGeneration;
     try {
         var res = await fetch('/api/chatbot/recommendations/', {
@@ -710,6 +711,8 @@ async function fetchRecommendations() {
         var existing = document.getElementById('welcomeMsg');
         if (existing) existing.remove();
         appendBotMsg('추천 카드를 불러오지 못했어요. 다시 시도해줘! 😅');
+    } finally {
+        if (gen === recoGeneration) setSendDisabled(false);
     }
 }
 
