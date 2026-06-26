@@ -318,6 +318,33 @@ class ChatMsgCardSelectView(APIView):
 #  POST /chat/recommendations
 # ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+def _build_card_data(card: InfoCard) -> dict[str, Any]:
+    """Deserialize an InfoCard row into the nested structure the FastAPI
+    chatbot expects, so it can build purpose-specific context slices
+    (light summary vs. full content) instead of one flat blob."""
+    def _safe_json(raw, default):
+        try:
+            return json.loads(raw) if raw else default
+        except (TypeError, ValueError):
+            return default
+
+    return {
+        "card_id":      card.pk,
+        "type":         card.type,
+        "category_id":  card.category_id,
+        "category_name": card.category.category_name,
+        "title":        card.card_title,
+        "intro":        card.intro,
+        "summary":      _safe_json(card.summary, {}),
+        "core_content": card.core_content,
+        "perspectives": _safe_json(card.perspectives, []),
+        "debate_topic": card.debate_topic,
+        "source_urls":  _safe_json(card.source_urls, []),
+        "created_at":   card.created_at.isoformat() if card.created_at else None,
+        "updated_at":   card.updated_at.isoformat() if card.updated_at else None,
+    }
+
+
 def _build_user_profile_text(user) -> str:
     parts = []
 
@@ -564,6 +591,7 @@ class ChatView(APIView):
             chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
         daily_life_count: int = int(data.get("daily_life_count", 0) or 0)
+        clarifying_question_count: int = int(data.get("clarifying_question_count", 0) or 0)
 
         # ── 5. Call FastAPI /chat/message ─────────────────────────────────────────────
         llm_payload = {
@@ -575,6 +603,7 @@ class ChatView(APIView):
             "chat_summary":                   chat_summary,
             "foul_count":                     user.foul_count,
             "daily_life_count":               daily_life_count,
+            "clarifying_question_count":      clarifying_question_count,
             "request_summary":                request_summary,
             "recent_msg_ids":                 recent_msg_ids,
             "user_profile_text":              user_profile_text,
@@ -662,6 +691,7 @@ class ChatView(APIView):
         new_summary:              str       = llm_resp.get("new_summary", "")
         resp_foul_count:          int | None = llm_resp.get("foul_count")
         resp_daily_life_count:    int        = llm_resp.get("daily_life_count", daily_life_count)
+        resp_clarifying_question_count: int  = llm_resp.get("clarifying_question_count", clarifying_question_count)
         resp_recent_msg_ids:      list[int]  = llm_resp.get("recent_msg_ids") or []
 
         # ── 6. Persist results ────────────────────────────────────────────────
@@ -770,6 +800,7 @@ class ChatView(APIView):
             "routing":          routing,
             "foul_count":       user.foul_count,
             "daily_life_count": resp_daily_life_count,
+            "clarifying_question_count": resp_clarifying_question_count,
         }
 
         if routing in ("daily_life", "card_inquiry", "recommend", "recommend_reason"):
@@ -880,16 +911,31 @@ class ChatStreamView(APIView):
             chat_summary = latest_summary_obj.chat_summary if latest_summary_obj else ""
 
         daily_life_count: int = int(data.get("daily_life_count", 0) or 0)
+        clarifying_question_count: int = int(data.get("clarifying_question_count", 0) or 0)
+
+        # Resolve full card data from MySQL up front — Qdrant's policity_cards
+        # collection only embeds `intro`, so the FastAPI side can no longer get
+        # full content from there. card_id is a direct PK lookup, not a search,
+        # so it belongs here rather than round-tripping through Qdrant.
+        card_data: dict[str, Any] | None = None
+        if card_id:
+            try:
+                card_obj = InfoCard.objects.select_related("category").get(pk=int(card_id))
+                card_data = _build_card_data(card_obj)
+            except (InfoCard.DoesNotExist, TypeError, ValueError):
+                logger.warning("card_id %s not found or invalid — sending no card_data", card_id)
 
         llm_payload = {
             "user_id":           str(user.pk),
             "user_query":        user_query,
             "card_id":           card_id,
+            "card_data":         card_data,
             "chat_session_id":   str(session.chat_session_id) if session else "",
             "chat_history":      chat_history,
             "chat_summary":      chat_summary,
             "foul_count":        user.foul_count,
             "daily_life_count":  daily_life_count,
+            "clarifying_question_count": clarifying_question_count,
             "request_summary":   request_summary,
             "recent_msg_ids":    recent_msg_ids,
             "user_profile_text": user_profile_text,
