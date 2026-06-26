@@ -14,7 +14,6 @@
 
     <nav class="main-nav">
       <a class="nav-link nav-recommend" href="{% url 'page-chatbot' %}">
-        <!-- <i class="bi bi-robot"></i>폴리와 대화하기 -->
         <i class="bi bi-chat-dots-fill"></i>폴리와 대화하기
       </a>
       <a class="nav-link nav-tour" href="{% url 'page-bus-stop' %}">
@@ -57,7 +56,6 @@
 
     <nav class="main-nav">
       <a class="nav-link nav-recommend" href="{% url 'page-chatbot' %}">
-        <!-- <i class="bi bi-robot"></i>폴리와 대화하기 -->
         <i class="bi bi-chat-dots-fill"></i>폴리와 대화하기
       </a>
       <a class="nav-link nav-tour" href="{% url 'page-bus-stop' %}">
@@ -79,11 +77,26 @@
     </nav>
 
     <div class="header-actions header-actions-login">
-      <a class="header-user-link" href="{% url 'page-mypage-profile' %}">
-        <span id="header-nickname"></span>
-      </a>
-      <div class="header-logout-form">
-        <button class="header-logout-text" type="button" id="logout-btn">로그아웃</button>
+      <div class="nav-dropdown user-dropdown">
+        <a class="header-user-link nav-link" href="#">
+          <span id="header-nickname"></span>
+          <i class="bi bi-chevron-down caret"></i>
+        </a>
+        <div class="nav-menu user-menu">
+          <a href="{% url 'page-mypage-profile' %}">
+            <i class="bi bi-person"></i>프로필 수정
+          </a>
+          <a href="{% url 'page-mypage-bookmark' %}">
+            <i class="bi bi-bookmark-fill"></i>북마크
+          </a>
+          <a href="{% url 'page-mypage-withdraw' %}" class="user-menu-danger">
+            <i class="bi bi-person-x"></i>회원 탈퇴
+          </a>
+          <div class="user-menu-divider"></div>
+          <button type="button" id="logout-btn" class="user-menu-logout">
+            <i class="bi bi-box-arrow-right"></i>로그아웃
+          </button>
+        </div>
       </div>
     </div>
 
