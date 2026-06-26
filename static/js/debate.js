@@ -498,8 +498,10 @@ function _resumeDebate(sessionId) {
   S._readonly  = params.get('readonly') === 'true';
 
   document.getElementById('introOverlay').style.display = 'none';
-  _loadingBubble('left');
-  _loadingBubble('right');
+  if (!S._readonly) {
+    _loadingBubble('left');
+    _loadingBubble('right');
+  }
 
   _startSSE();
 }
@@ -922,7 +924,6 @@ function _clearBubble(side) {
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   _skipFn[side] = null;
   const skipBtn = document.getElementById('skipAllBtn');
-  if (skipBtn && !_skipFn.left && !_skipFn.right) skipBtn.style.display = 'none';
   const el  = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
   el.innerHTML = '';
   const btn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
@@ -1031,7 +1032,6 @@ function _fillBubble(side, text, sources, onDone, opts) {
 
   // 빨리감기 훅 등록
   const skipBtnEl = document.getElementById('skipAllBtn');
-  if (skipBtnEl) skipBtnEl.style.display = 'flex';
   _skipFn[side] = () => {
     if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
     _skipFn[side] = null;
@@ -1049,7 +1049,6 @@ function _finishBubble(side, sources, btnId, onDone) {
   _skipFn[side]  = null;
   // 스킵 버튼 숨기기
   const skipBtn = document.getElementById('skipAllBtn');
-  if (skipBtn && !_skipFn.left && !_skipFn.right) skipBtn.style.display = 'none';
   // 출처 버튼 표시
   if (sources && sources.length) {
     if (side === 'left')  S.proSources = sources;
@@ -1098,7 +1097,9 @@ function _loadingBubble(side, opts) {
   // 진행 중 타이핑 취소 후 로딩 표시
   if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
   const el = document.getElementById(side === 'left' ? 'leftContent' : 'rightContent');
+  const _isPosition = _displayStage === 'position';
   const loadingText = _isAnswerLoading ? '답변 작성 중...'
+                    : _isPosition ? (side === 'left' ? '찬성 입장 제시 중...' : '반대 입장 제시 중...')
                     : (side === 'left' ? '찬성측 주장 제시 중...' : '반대측 주장 제시 중...');
   el.innerHTML = '<div class="bubble-loading"><div class="bubble-spinner"></div> ' + loadingText + '</div>';
   const srcBtn = document.getElementById(side === 'left' ? 'leftSourceBtn' : 'rightSourceBtn');
@@ -1145,7 +1146,11 @@ function _updateStageDisplay() {
   const _ridx = _rmap[_displayStage];
   // question_ans 등 매핑 없는 stage는 nav 업데이트 스킵 (이전 상태 유지)
   if (_ridx != null) {
-    document.querySelectorAll('#roundNav .round-btn').forEach((b, i) => b.classList.toggle('active', i === _ridx));
+    document.querySelectorAll('#roundNav .round-btn').forEach((b, i) => {
+      b.classList.toggle('active',  i === _ridx);
+      b.classList.toggle('visited', i <  _ridx);
+      b.classList.toggle('future',  i >  _ridx);
+    });
   }
 }
 
@@ -1865,6 +1870,7 @@ function restartDebate() {
    MEMO PANEL
 ══════════════════════════════════════════════════════════════ */
 function openMemo() {
+  if (S.memoOpen) { closeMemo(); return; }
   S.memoOpen = true;
   document.getElementById('memoPanel').classList.add('open');
   document.getElementById('debateApp')?.classList.add('memo-open');  // 스테이지를 패널만큼 왼쪽으로 비킴
@@ -1966,7 +1972,10 @@ function renderFeed() {
         return;
       }
       const side = m.side === 'right' ? 'right' : 'left';
-      const body = m.text.split('\n').filter(l => l.trim()).map(l => _esc(l)).join('<br>');
+      const body = m.text.split('\n\n').map(para => {
+        const lines = para.split('\n').filter(l => l.trim()).map(l => _esc(l)).join('<br>');
+        return lines ? '<p style="margin:0 0 10px;padding:0;">' + lines + '</p>' : '';
+      }).filter(Boolean).join('');
       let srcBtn = '';
       if (m.sources && m.sources.length) {
         _feedSrc.push(m.sources);
