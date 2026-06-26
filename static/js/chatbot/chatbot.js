@@ -844,6 +844,11 @@ function appendBotErrorMsg(userMsgEl) {
     body.scrollTop = body.scrollHeight;
 }
 
+var TYPING_STAGE_MESSAGES = ['질문을 분석하고 있어요', '관련 카드를 찾고 있어요', '답변을 정리하고 있어요'];
+var TYPING_STAGE_DELAY_MS = 4000;
+var TYPING_STAGE_INTERVAL_MS = 2500;
+var typingStageTimer = null;
+
 function showTypingIndicator() {
     var body = document.getElementById('chatBody');
     var el = document.createElement('div');
@@ -857,13 +862,26 @@ function showTypingIndicator() {
         '<div class="name">폴리</div>' +
         '<div class="typing-bubble">' +
         '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>' +
+        '<span class="typing-stage-text" id="typingStageText"></span>' +
         '</div>' +
         '</div>';
     body.appendChild(el);
     body.scrollTop = body.scrollHeight;
+
+    clearTimeout(typingStageTimer);
+    typingStageTimer = setTimeout(function cycleStage(i) {
+        i = i || 0;
+        var stageEl = document.getElementById('typingStageText');
+        if (!stageEl) return;
+        stageEl.textContent = TYPING_STAGE_MESSAGES[i % TYPING_STAGE_MESSAGES.length];
+        body.scrollTop = body.scrollHeight;
+        typingStageTimer = setTimeout(cycleStage, TYPING_STAGE_INTERVAL_MS, i + 1);
+    }, TYPING_STAGE_DELAY_MS);
 }
 
 function hideTypingIndicator() {
+    clearTimeout(typingStageTimer);
+    typingStageTimer = null;
     var el = document.getElementById('typingIndicator');
     if (el) el.remove();
 }
