@@ -394,6 +394,8 @@ chatbot.html style
     font-size: var(--font-size-base);
     line-height: 1.6;
     color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .msg.me {
@@ -428,7 +430,52 @@ chatbot.html style
 }
 
 .reco-in {
+    position: relative;
     padding: 16px 16px 18px;
+}
+
+.reco-refresh-btn {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    z-index: 1;
+}
+
+.reco-refresh-btn:hover {
+    border-color: var(--color-secondary);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.reco-refresh-btn:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.reco-refresh-btn.spinning i {
+    animation: reco-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes reco-refresh-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .reco-title {
