@@ -955,6 +955,7 @@ class ChatStreamView(APIView):
                                     latest_summary_obj=latest_summary_obj,
                                 )
                                 out = dict(done_data)
+                                out.pop("chat_history", None)  # internal-only; Django rebuilds history from DB
                                 out["chat_session_id"] = session.chat_session_id
                                 if reco_chat_msg_card_map:
                                     out["reco_card_map"] = reco_chat_msg_card_map
