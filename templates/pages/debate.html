@@ -60,7 +60,7 @@
             <span class="rdiv">|</span>
             <button class="round-btn" type="button" onclick="_jumpToRound('con_round',3)">반대 세부주장 3</button>
             <span class="rdiv">|</span>
-            <button class="round-btn" type="button" onclick="_jumpToRound('summary')">주장 다지기</button>
+            <button class="round-btn" type="button" onclick="reopenFinal()">주장 다지기</button>
           </div>
         </div>
       </div>
@@ -133,6 +133,7 @@
         <!-- 스테이지 내 버튼 (폴리 아래) -->
         <div class="stage-side-btns" id="stageSideBtns">
           <button type="button" class="btn-stage-side" onclick="openMemo()">✏️ 메모</button>
+          <button type="button" class="btn-stage-side" id="reopenFinalBtn" onclick="reopenFinal()" style="display:none;">📋 주장 다지기</button>
         </div>
 
         <!-- Poli summary card -->
@@ -232,8 +233,6 @@
 
           <div class="final-action-bar">
             <button type="button" class="btn-debate-primary" onclick="restartDebate()">↻ 같은 주제로 다시 토론하기</button>
-            <button type="button" class="btn-debate-secondary"
-                    data-bs-toggle="modal" data-bs-target="#recordModal">📄 토론 기록 보기</button>
             <button type="button" class="btn-debate-organize" onclick="closeFinal()">← 뒤로 가기</button>
           </div>
 
@@ -434,7 +433,7 @@
 </script>
 {% include "components/profanity_modal.html" %}
 <script src="{% static 'js/chatbot/profanity_modal.js' %}"></script>
-<script src="{% static 'js/debate.js' %}?v=125"></script>
+<script src="{% static 'js/debate.js' %}?v=126"></script>
 <script>
   document.getElementById('recordModal').addEventListener('shown.bs.modal', function () {
     _scrollRecordToCurrent();
