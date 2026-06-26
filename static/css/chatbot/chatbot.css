@@ -1478,6 +1478,13 @@ body {
     }
 }
 
+.typing-stage-text {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    margin-left: 4px;
+    white-space: nowrap;
+}
+
 /* ---- skeleton loading for reco items ---- */
 .reco-skeleton {
     display: flex;
