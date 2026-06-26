@@ -15,7 +15,14 @@
     <a href="?type=policy" class="type-tab {% if card_type == 'policy' %}active{% endif %}">정책 카드</a>
     <a href="?type=news"   class="type-tab {% if card_type == 'news'   %}active{% endif %}">뉴스 카드</a>
   </div>
-
+  <!-- ── 검색창 ── -->
+  <div class="search-bar">
+    <i class="bi bi-search search-icon"></i>
+    <input type="text" id="searchInput" placeholder="카드 제목 또는 내용 검색...">
+    <button class="search-clear" id="searchClear" style="display:none;">
+      <i class="bi bi-x"></i>
+    </button>
+  </div>
   <!-- ── 카테고리 필터 ── -->
   <div class="filter-bar" id="filterBar">
     <button class="filter-chip active" data-cat-id="all">전체</button>
@@ -31,7 +38,10 @@
       <p style="margin-top: 10px; color: #666;">해당 카테고리에 등록된 카드가 없습니다.</p>
     </div>
     {% for card in cards %}
-    <div class="card-item" data-cat-id="{{ card.category.category_id }}">
+    <div class="card-item" data-cat-id="{{ card.category.category_id }}"
+        data-cat-id="{{ card.category.category_id }}"
+        data-title="{{ card.card_title }}"
+        data-intro="{{ card.intro }}">
       <div class="policy-card" data-card-id="{{ card.card_id }}">
         <img
           class="card-thumb"
@@ -95,9 +105,30 @@
     });
   });
 
+  var searchQuery = '';
+
+  document.getElementById('searchInput').addEventListener('input', function () {
+    searchQuery = this.value.trim().toLowerCase();
+    document.getElementById('searchClear').style.display = searchQuery ? '' : 'none';
+    currentPage = 1;
+    render();
+  });
+
+  document.getElementById('searchClear').addEventListener('click', function () {
+    document.getElementById('searchInput').value = '';
+    searchQuery = '';
+    this.style.display = 'none';
+    currentPage = 1;
+    render();
+  });
+
   function getVisible() {
     return allItems.filter(function (item) {
-      return activeCatId === 'all' || item.dataset.catId === activeCatId;
+      var catMatch  = activeCatId === 'all' || item.dataset.catId === activeCatId;
+      var textMatch = !searchQuery
+        || (item.dataset.title || '').toLowerCase().includes(searchQuery)
+        || (item.dataset.intro || '').toLowerCase().includes(searchQuery);
+      return catMatch && textMatch;
     });
   }
 
@@ -105,12 +136,19 @@
     var visible = getVisible();
     var total   = visible.length;
     var pages   = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
+  
     var jsEmptyState = document.getElementById('jsEmptyState');
     if (jsEmptyState) {
-      jsEmptyState.style.display = (total === 0) ? 'flex' : 'none';
+      if (total === 0) {
+        jsEmptyState.style.display = 'flex';
+        jsEmptyState.querySelector('p').textContent = searchQuery
+          ? '"' + searchQuery + '" 검색 결과가 없습니다.'
+          : '해당 카테고리에 등록된 카드가 없습니다.';
+      } else {
+        jsEmptyState.style.display = 'none';
+      }
     }
-
+  
     if (currentPage > pages) currentPage = 1;
     var start = (currentPage - 1) * PAGE_SIZE;
     var end   = start + PAGE_SIZE;
