@@ -356,7 +356,7 @@
     }
 
     // 확인란도 같이 체크
-    if (pwConfirmInput.value) {
+    if (pwConfirmInput.value && PW_PATTERN.test(this.value)) {
       if (this.value !== pwConfirmInput.value) {
         showError(pwConfirmInput, "비밀번호가 일치하지 않습니다.");
       } else {
@@ -377,8 +377,20 @@
     }
     updateSubmitBtn();
   });
+
+  pwConfirmInput.addEventListener("blur", function () {
+    const pwVal = passwordInput.value;
+    if (pwVal && !PW_PATTERN.test(pwVal)) {
+      showError(passwordInput, "영문, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
+    }
+  });
+
   passwordInput.addEventListener("blur", function () {
-    removeError(this);
+    const val = this.value;
+    if (!val) { removeError(this); return; }
+    if (!PW_PATTERN.test(val)) {
+      showError(this, "영문, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
+    }
   });
 
 
