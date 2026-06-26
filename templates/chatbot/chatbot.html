@@ -43,6 +43,10 @@
             <div class="imgslot"><img src="/static/assets/poli_profile.png" alt=""></div>
           </div>
           <div class="ch-title">폴리와 이야기 중이에요!</div>
+          <span class="ch-card-badge" id="chCardBadge">
+            <i class="bi bi-paperclip"></i>
+            <span id="chCardBadgeTitle"></span>
+          </span>
         </div>
 
         <div class="chat-body" id="chatBody">
@@ -50,6 +54,11 @@
         </div>
 
         <div class="chat-input">
+          <div class="card-context-bar" id="cardContextBar">
+            <div class="card-context-stripe"></div>
+            <div class="card-context-text"><i class="bi bi-paperclip"></i> <span id="cardContextTitle"></span> 카드에 대한 질문으로 전달돼요</div>
+            <button class="card-context-dismiss" id="cardContextDismiss" aria-label="카드 컨텍스트 해제" title="해제">✕</button>
+          </div>
           <div class="quote-bar" id="quoteBar">
             <div class="quote-bar-stripe"></div>
             <div class="quote-bar-text" id="quoteBarText"></div>

@@ -59,6 +59,54 @@ document.getElementById('quoteBarDismiss').addEventListener('click', function ()
     quoteBar.classList.remove('visible');
 });
 
+// ---- card context indicator (chip above input + badge in chat header) ----
+var cardContextBar = document.getElementById('cardContextBar');
+var cardContextTitle = document.getElementById('cardContextTitle');
+var cardContextDismissBtn = document.getElementById('cardContextDismiss');
+var chCardBadge = document.getElementById('chCardBadge');
+var chCardBadgeTitle = document.getElementById('chCardBadgeTitle');
+var cardContextDismissed = false;
+var lastCardContextId = null;
+
+function updateCardContextUI() {
+    var col = document.getElementById('detailCol');
+    var activeId = col ? col.getAttribute('data-card-id') : null;
+    var isOpen = !!(col && activeId && !col.classList.contains('d-none'));
+
+    if (activeId !== lastCardContextId) {
+        cardContextDismissed = false;
+        lastCardContextId = activeId;
+    }
+
+    if (isOpen && !cardContextDismissed) {
+        var detailTitle = document.getElementById('detailTitle');
+        var titleText = detailTitle ? (detailTitle.firstChild ? detailTitle.firstChild.textContent.trim() : '') : '';
+        cardContextTitle.textContent = titleText;
+        cardContextBar.classList.add('visible');
+        chCardBadgeTitle.textContent = titleText;
+        chCardBadge.classList.add('visible');
+    } else {
+        cardContextBar.classList.remove('visible');
+        chCardBadge.classList.remove('visible');
+        quotedText = '';
+        quoteBarText.textContent = '';
+        quoteBar.classList.remove('visible');
+    }
+}
+
+cardContextDismissBtn.addEventListener('click', function () {
+    cardContextDismissed = true;
+    updateCardContextUI();
+});
+
+new MutationObserver(updateCardContextUI).observe(document.getElementById('detailCol'), {
+    attributes: true,
+    attributeFilter: ['class', 'data-card-id']
+});
+new MutationObserver(updateCardContextUI).observe(document.getElementById('detailTitle'), {
+    childList: true, characterData: true, subtree: true
+});
+
 
 // ---- shared new-chat reset ----
 async function startNewChat() {
@@ -74,6 +122,7 @@ async function startNewChat() {
     recoCardIds = [];
     recoMessage = '';
     dailyLifeCount = 0;
+    clarifyingQuestionCount = 0;
     recoGeneration++;
     await fetchRecommendations();
 }
@@ -382,6 +431,7 @@ var RECO_CARD_STORE = {};
 var recoCardIds = [];
 var recoMessage = '';
 var dailyLifeCount = 0;
+var clarifyingQuestionCount = 0;
 
 // Build a single .reco-item element from card data
 function buildRecoItemEl(card, isSelected, isOpen, isSeen) {
@@ -910,11 +960,11 @@ async function sendMsg() {
         ? '[인용: ' + currentQuote + ']\n' + text
         : text;
 
-    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId, daily_life_count: dailyLifeCount };
+    var chatPayload = { user_query: messageBody, chat_session_id: currentSessionId, daily_life_count: dailyLifeCount, clarifying_question_count: clarifyingQuestionCount };
     var activeCardId = (document.getElementById('detailCol') || {}).getAttribute
         ? document.getElementById('detailCol').getAttribute('data-card-id')
         : null;
-    if (activeCardId) chatPayload.card_id = activeCardId;
+    if (activeCardId && !cardContextDismissed) chatPayload.card_id = activeCardId;
 
     if (wasNewChat && recoCardIds.length) {
         chatPayload.reco_card_ids = recoCardIds;
@@ -1010,6 +1060,7 @@ async function sendMsg() {
                     } else if (event.type === 'done') {
                         if (event.chat_session_id) currentSessionId = event.chat_session_id;
                         if (event.daily_life_count != null) dailyLifeCount = event.daily_life_count;
+                        if (event.clarifying_question_count != null) clarifyingQuestionCount = event.clarifying_question_count;
                         // Backfill chat_msg_card_id on welcome reco items so later clicks PATCH correctly
                         if (event.reco_card_map) {
                             document.querySelectorAll('#welcomeMsg .reco-item').forEach(function (el) {
