@@ -1035,7 +1035,6 @@ function _fillBubble(side, text, sources, onDone, opts) {
   _skipFn[side] = () => {
     if (_twTimer[side]) { clearTimeout(_twTimer[side]); _twTimer[side] = null; }
     _skipFn[side] = null;
-    if (skipBtnEl && !_skipFn.left && !_skipFn.right) skipBtnEl.style.display = 'none';
     _done();
   };
 
