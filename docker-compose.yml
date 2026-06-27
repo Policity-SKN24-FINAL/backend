@@ -11,8 +11,6 @@ services:
     restart: always
     env_file: .env
     volumes:
-      # (requirements.txt 변경 시에만 --build 필요)
-      # - .:/app    # 소스 bind-mount: 호스트 코드 수정 → restart 만으로 반영(재빌드 불필요)
       - static_volume:/app/staticfiles
       - media_volume:/app/media
     expose:
@@ -42,3 +40,5 @@ volumes:
   static_volume:
   media_volume:
   redis_volume:    # ← 추가
+
+

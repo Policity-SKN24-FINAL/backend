@@ -1,5 +1,47 @@
 function getAuthToken() { return localStorage.getItem('access_token') || ''; }
 
+// Refreshes the access token using the stored refresh token.
+// Returns the new access token on success, or null if there is no
+// refresh token or the refresh request itself fails (expired/invalid).
+async function refreshAuthToken() {
+    var refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) return null;
+    try {
+        var res = await fetch('/api/token/refresh/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh: refreshToken }),
+        });
+        if (!res.ok) return null;
+        var data = await res.json();
+        if (!data.access) return null;
+        localStorage.setItem('access_token', data.access);
+        return data.access;
+    } catch (_) {
+        return null;
+    }
+}
+
+// Wraps fetch() with automatic access-token refresh on 401.
+// `buildHeaders(token)` must return the headers object for a given token,
+// so the Authorization header can be rebuilt with the refreshed token on retry.
+async function authFetch(url, options, buildHeaders) {
+    options = options || {};
+    options.headers = buildHeaders(getAuthToken());
+    var res = await fetch(url, options);
+    if (res.status !== 401) return res;
+
+    var newToken = await refreshAuthToken();
+    if (!newToken) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/member/login/?next=' + encodeURIComponent(window.location.pathname);
+        throw new Error('session_expired');
+    }
+    options.headers = buildHeaders(newToken);
+    return fetch(url, options);
+}
+
 function getUserId() {
     var token = getAuthToken();
     if (!token) return null;
@@ -198,9 +240,8 @@ function renderHistoryList(sessions) {
 
 async function fetchHistoryList() {
     try {
-        var res = await fetch('/api/chatbot/history/', {
-            method: 'GET',
-            headers: { 'Authorization': 'Bearer ' + getAuthToken() },
+        var res = await authFetch('/api/chatbot/history/', { method: 'GET' }, function (token) {
+            return { 'Authorization': 'Bearer ' + token };
         });
         var data = await res.json();
         renderHistoryList(data.sessions || []);
@@ -214,9 +255,8 @@ async function loadSessionMessages(sessionId, user_id) {
     var url = '/api/chatbot/history/' + sessionId + '/';
     if (user_id) url += '?user_id=' + encodeURIComponent(user_id);
     try {
-        var res = await fetch(url, {
-            method: 'GET',
-            headers: { 'Authorization': 'Bearer ' + getAuthToken() },
+        var res = await authFetch(url, { method: 'GET' }, function (token) {
+            return { 'Authorization': 'Bearer ' + token };
         });
         if (!res.ok) throw new Error('session_not_found');
         var data = await res.json();
@@ -691,13 +731,12 @@ async function fetchRecommendations() {
     setSendDisabled(true);
     var gen = recoGeneration;
     try {
-        var res = await fetch('/api/chatbot/recommendations/', {
-            method: 'POST',
-            headers: {
+        var res = await authFetch('/api/chatbot/recommendations/', { method: 'POST' }, function (token) {
+            return {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': getCsrfToken(),
-                'Authorization': 'Bearer ' + getAuthToken()
-            },
+                'Authorization': 'Bearer ' + token
+            };
         });
         var data = await res.json();
         if (gen !== recoGeneration) return; // user navigated away; discard stale result
@@ -1000,14 +1039,15 @@ async function sendMsg() {
     (async function () {
         var res;
         try {
-            res = await fetch('/api/chatbot/stream/', {
+            res = await authFetch('/api/chatbot/stream/', {
                 method: 'POST',
-                headers: {
+                body: JSON.stringify(chatPayload),
+            }, function (token) {
+                return {
                     'Content-Type': 'application/json',
                     'X-CSRFToken': getCsrfToken(),
-                    'Authorization': 'Bearer ' + getAuthToken()
-                },
-                body: JSON.stringify(chatPayload),
+                    'Authorization': 'Bearer ' + token
+                };
             });
             if (!res.ok) throw new Error('server_error');
         } catch (e) {
