@@ -30,6 +30,15 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 # ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS")
 ALLOWED_HOSTS = ["3.37.200.246", "localhost", "127.0.0.1", "policity.kro.kr", "www.policity.kro.kr"]
 
+# HTTPS 리버스 프록시(nginx) 뒤에 있으므로, X-Forwarded-Proto 헤더로 보안 연결 인식
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# HTTPS 도메인에서의 POST 요청에 대한 CSRF Origin 검증 허용
+CSRF_TRUSTED_ORIGINS = [
+    "https://policity.kro.kr",
+    "https://www.policity.kro.kr",
+]
+
 # Application definition
 
 INSTALLED_APPS = [
