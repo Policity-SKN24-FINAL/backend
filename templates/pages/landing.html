@@ -29,10 +29,17 @@
             대화와 토론을 통해 생각을 넓혀가는 공간입니다.
           </p>
 
-          <a href="{% url 'page-login' %}" class="landing-start-btn">
+          <a id="landing-start-btn" href="{% url 'page-login' %}" class="landing-start-btn">
             폴리시티 시작하기
             <i class="bi bi-play-fill"></i>
           </a>
+          <script>
+            (function () {
+              if (localStorage.getItem('access_token')) {
+                document.getElementById('landing-start-btn').href = "{% url 'page-chatbot' %}";
+              }
+            })();
+          </script>
 
         </section>
       </div>
