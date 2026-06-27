@@ -116,6 +116,13 @@ class ChangePasswordView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        pw_pattern = r"^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]).{8,16}$"
+        if not re.match(pw_pattern, new_pw):
+            return Response(
+                {"detail": "새 비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         user.password = make_password(new_pw)
         user.save(update_fields=["password"])
         return Response({"detail": "비밀번호가 변경되었습니다."}, status=status.HTTP_200_OK)

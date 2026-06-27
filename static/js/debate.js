@@ -1750,14 +1750,18 @@ function _renderSourceModal(sources) {
 /* ══════════════════════════════════════════════════════════════
    FINAL VIEW
 ══════════════════════════════════════════════════════════════ */
+let _finalShown = false;   // 주장 다지기(요약) 화면이 한 번이라도 떴는지 — 재열기 버튼 활성 조건
 function _showFinal(data) {
   // 로딩 버블/타이핑 상태 완전 제거
   _feedGenerating = false;
   _expectingAI = false;
   _setFeedLive(null);
+  _finalShown = true;
   // debateView는 블러 배경으로 유지 — 숨기지 않음
   // (interactive 요소는 이미 _hideActionBar로 숨겨짐)
   document.getElementById('finalView').style.display = 'flex';
+  const _rfBtn = document.getElementById('reopenFinalBtn');
+  if (_rfBtn) _rfBtn.style.display = 'none';   // 오버레이가 떠 있으면 재열기 버튼 숨김
   const _cfBtn2 = document.getElementById('closeFinalBtn2');
   if (_cfBtn2) _cfBtn2.style.display = '';
 
@@ -1839,6 +1843,9 @@ function restartDebate() {
   _renderRecords();
 
   // Reset UI
+  _finalShown = false;
+  const _rfBtn = document.getElementById('reopenFinalBtn');
+  if (_rfBtn) _rfBtn.style.display = 'none';
   document.getElementById('finalView').style.display  = 'none';
   document.getElementById('debateView').style.display = 'block';
   document.getElementById('userBadges').style.display = 'none';
@@ -2195,13 +2202,23 @@ function skipTyping(side) {
   if (_skipFn[side]) _skipFn[side]();
 }
 function closeFinal() {
-  if (S._readonly) {
-    window.location.href = '/history/';
-  } else {
-    document.getElementById('finalView').style.display = 'none';
-  }
+  // 오버레이만 닫고 뒤의 토론 기록(피드)을 노출. (readonly/done 공통)
+  renderFeed();   // 뒤에 깔리는 토론 기록 보장
+  document.getElementById('finalView').style.display = 'none';
+  // 다시 주장 다지기로 돌아올 수 있는 재열기 버튼 노출
+  const _rfBtn = document.getElementById('reopenFinalBtn');
+  if (_rfBtn && _finalShown) _rfBtn.style.display = '';
 }
 window.closeFinal = closeFinal;
+
+/* 닫았던 주장 다지기(요약) 오버레이를 다시 표시 */
+function reopenFinal() {
+  if (!_finalShown) return;   // 아직 요약이 생성되지 않았으면 무시
+  document.getElementById('finalView').style.display = 'flex';
+  const _rfBtn = document.getElementById('reopenFinalBtn');
+  if (_rfBtn) _rfBtn.style.display = 'none';
+}
+window.reopenFinal = reopenFinal;
 function skipAll() { skipTyping('left'); skipTyping('right'); }
 window.skipAll = skipAll;
 

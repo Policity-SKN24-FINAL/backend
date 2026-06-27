@@ -664,6 +664,14 @@ btnSave.addEventListener('click', function () {
       return;
     }
 
+    var pwFormatOk = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]).{8,16}$/.test(pwNew);
+    if (!pwFormatOk) {
+      pwError.textContent = '새 비밀번호는 8~16자이며, 영문/숫자/특수문자를 포함해야 합니다.';
+      pwError.style.display = 'block';
+      pwSuccess.style.display = 'none';
+      return;
+    }
+
     // 추가: 기존 비밀번호와 새 비밀번호 동일
     if (pwCurrent === pwNew) {
       pwError.textContent = '기존 비밀번호와 새 비밀번호가 동일합니다.';
