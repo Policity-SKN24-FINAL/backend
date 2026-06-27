@@ -39,9 +39,8 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
   --stage-wash: 0.4;            /* ← 흰 오버레이 투명도 (0 = 없음, 1 = 완전 흰색) */
   position: relative;            /* ← 내부 absolute 요소들의 기준. 없으면 헤더 밑으로 깔림 */
   height: calc(100vh - var(--header-height, 82px));  /* 헤더 아래 화면에 전체가 다 보이게 */
-  width: auto;
+  width: 100%;
   max-width: 100%;               /* 가로가 화면을 넘으면 줄여 잘리지 않게 */
-  aspect-ratio: 1808 / 870;      /* 새 배경 이미지 비율 (2.078) */
   border-radius: 0;              /* 프레임 제거 (풀블리드) */
   overflow: hidden;
   background: #87ceeb;           /* 배경 이미지 뒤 하늘색 (이미지에 가려 안 보임) */
@@ -199,7 +198,9 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
   transition: background .15s, color .15s;
 }
 .stage-round-nav .round-btn:hover { background: #d4edf8; }
-.stage-round-nav .round-btn.active { background: #2b6f93; color: #fff; }
+.stage-round-nav .round-btn.active  { background: #2b6f93; color: #fff; }
+.stage-round-nav .round-btn.visited { background: transparent; color: #2b6f93; font-weight: 700; }
+.stage-round-nav .round-btn.future  { background: transparent; color: #aaa; cursor: default; }
 .stage-round-nav .rdiv { color: #9acce0; font-size: 13px; user-select: none; }
 
 /* 난이도/내 입장 배지 — 더 이상 사용 안 함 (AI vs AI, User 모두 숨김) */
@@ -246,17 +247,26 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 .feed-msg.left  { justify-content: flex-start; }
 .feed-msg.right { justify-content: flex-end; margin-top: 6px; }
 .feed-bubble {
-  max-width: min(46%, 500px); padding: 10px 14px; border-radius: 14px;
-  font-size: 13px; line-height: 1.45; color: #2a3a32; background: #fff;
+  max-width: min(62%, 680px); padding: 12px 16px; border-radius: 14px;
+  font-size: 15px; line-height: 1.65; color: #2a3a32; background: #fff; word-break: keep-all;
   box-shadow: 0 6px 16px rgba(40,80,60,.12); font-family: 'Pretendard';
 }
 .feed-msg.left  .feed-bubble { background: rgba(231, 255, 242, 0.78); border: 2px solid #bbf6cf; border-bottom-left-radius: 5px; }
 .feed-msg.right .feed-bubble { background: rgba(255, 231, 230, 0.78); border: 2px solid #fcbcb6; border-bottom-right-radius: 5px; }
 .feed-who { display: none; }   /* 나 / 찬이 / 반이 이름 줄 숨김 (말풍선 색으로 구분) */
+
 .feed-src-btn {
-  display: inline-block; margin-top: 7px; border: 1.5px solid #222; cursor: pointer;
+  display: inline-block; margin-top: 7px; border: none; cursor: pointer;
   background: #e8e8e8; color: #111; font-weight: 600; font-size: 11px;
-  padding: 3px 10px; border-radius: 14px; font-family: 'Pretendard';
+  padding: 3px 10px; border-radius: 6px; font-family: 'Pretendard';
+}
+.feed-msg.left .feed-src-btn {
+  /* 찬성 스타일 */
+  background: #278052; color: #ffffff;
+}
+.feed-msg.right .feed-src-btn {
+  /* 반대 스타일 */
+  background: #ff0000; color: #ffffff;
 }
 
 .feed-src-btn:hover { background: #d4d4d4; }
@@ -1051,6 +1061,10 @@ body.modal-open { padding-right: 0 !important; }
   font-family: 'Pretendard', sans-serif;
   transition: background .15s, box-shadow .15s;
 }
+.btn-stage-side.btn-skip {
+  background: #e0e0e0; color: #444; border-color: #bbb;
+}
+.btn-stage-side.btn-skip:hover { background: #d0d0d0; }
 .btn-stage-side:hover {
   background: #f3f8f4;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
