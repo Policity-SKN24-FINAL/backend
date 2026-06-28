@@ -100,6 +100,15 @@ class DebateStartView(View):
             card=card, user=user, current_round="1"
         )
 
+        # 모드 판별용 마커: aiuser 세션 생성 시 즉시 저장
+        if vd.get("mode") == "ai_vs_user":
+            DebateMessage.objects.create(
+                debate_session=session,
+                role="USER",
+                content="__mode_aiuser__",
+                message_type="PRO",
+            )
+
         policy_card = {
             "id":             card.card_id,
             "title":          card.card_title,
@@ -165,6 +174,11 @@ class DebateStreamView(View):
             )
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        from django.utils import timezone
+        await sync_to_async(
+            lambda: DebateSession.objects.filter(pk=session.pk).update(updated_at=timezone.now())
+        )()
 
         @sync_to_async
         def _bump_foul_count():
@@ -258,15 +272,25 @@ class DebateInputView(View):
             return JsonResponse(serializer.errors, status=400)
 
         try:
-            DebateSession.objects.get(debate_session_id=debate_session_id)
+            session = DebateSession.objects.get(debate_session_id=debate_session_id)
         except DebateSession.DoesNotExist:
             return JsonResponse({"error": "세션을 찾을 수 없습니다."}, status=404)
+
+        user_input = serializer.validated_data["user_input"]
+
+        # AI vs User 모드 판별용: 유저 발언 저장 (AI agent 성공 여부와 무관)
+        DebateMessage.objects.create(
+            debate_session=session,
+            role="USER",
+            content=user_input,
+            message_type="PRO",
+        )
 
         try:
             with httpx.Client(timeout=30) as client:
                 resp = client.post(
                     f"{AI_AGENT_URL}/debate/sessions/{debate_session_id}",
-                    json={"action": "input", "user_input": serializer.validated_data["user_input"]},
+                    json={"action": "input", "user_input": user_input},
                 )
                 resp.raise_for_status()
                 result = resp.json()
@@ -414,10 +438,19 @@ class DebateHistoryView(View):
         if not user_id:
             return JsonResponse({"error": "user_id required"}, status=400)
 
+        from django.db.models import Exists, OuterRef
         sessions = (
             DebateSession.objects
             .filter(user_id=user_id)
             .select_related("card")
+            .annotate(
+                has_user_msg=Exists(
+                    DebateMessage.objects.filter(
+                        debate_session=OuterRef("pk"), role="USER",
+                        message_type__in=["PRO", "CON"]
+                    )
+                )
+            )
             .order_by("-updated_at")
         )
 
@@ -432,6 +465,7 @@ class DebateHistoryView(View):
                 "updated_at":        s.updated_at.isoformat(),
                 "is_done":           s.current_round == "4",
                 "current_round":     int(s.current_round),
+                "mode":              "aiuser" if s.has_user_msg else "aiai",
             })
 
         return JsonResponse({"sessions": result})
