@@ -346,6 +346,15 @@ function renderGrid(type) {
     var t = b.dataset.tab;
     tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
     document.querySelectorAll('.bm-list').forEach(function (l) { l.classList.toggle('d-none', l.dataset.tab !== t); });
+    // 탭 전환 시 선택 모드 초기화
+    var selectBtn = document.getElementById('bmSelectBtn');
+    var actions = document.getElementById('bmSelectActions');
+    var countEl = document.getElementById('bmSelCount');
+    if (actions && !actions.classList.contains('d-none')) {
+      document.querySelectorAll('.bm-check').forEach(function (c) { c.checked = false; });
+      document.querySelectorAll('.bm-item').forEach(function (it) { it.classList.remove('checked'); });
+      if (countEl) countEl.textContent = '0';
+    }
   });
 })();
 
@@ -483,6 +492,8 @@ document.querySelectorAll('.bm-list').forEach(function (list) {
   function visibleList() {
     return document.querySelector('.bm-list:not(.d-none)');
   }
+
+  // 한 쪽 카드만 체크돼도 양쪽 모두 체크되는 것 없이 하기 위함
   function updateCount() {
     var n = document.querySelectorAll('.bm-list:not(.d-none) .bm-check:checked').length;
     countEl.textContent = n;

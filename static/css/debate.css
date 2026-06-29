@@ -636,6 +636,7 @@ body.modal-open { padding-right: 0 !important; }
   background: transparent;
   font-family: 'Pretendard', sans-serif;
   outline: none;
+  padding: 11px 0;
 }
 .stage-input::placeholder { color: #b0bcb5; }
 

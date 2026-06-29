@@ -41,10 +41,15 @@
     var actionBtn = s.is_done
       ? '<button class="btn-poli-outline btn-replay-debate"><i class="bi bi-eye"></i>다시 보기</button>'
       : '<button class="btn-poli-outline btn-resume-debate"><i class="bi bi-play-fill"></i>이어하기</button>';
-    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '" data-card-id="' + (s.card_id || '') + '" data-current-round="' + (s.current_round || 0) + '">' +
+    var modeHtml = s.mode === 'aiuser'
+      ? '<span style="font-size:0.8em;color:var(--color-primary);background:var(--bg-tag);white-space:nowrap;font-weight:700;padding:3px 8px;border-radius:999px;">AI vs User</span>'
+      : '<span style="font-size:0.8em;color:var(--text-muted);background:#f0f0f0;white-space:nowrap;font-weight:700;padding:3px 8px;border-radius:999px;">AI vs AI</span>';
+    return '<tr data-session-id="' + s.debate_session_id + '" data-is-done="' + s.is_done + '" data-card-id="' + (s.card_id || '') + '" data-current-round="' + (s.current_round || 0) + '" data-mode="' + (s.mode || 'aiai') + '">' +
       '<td class="sel-col"><input type="checkbox" class="row-check"></td>' +
       '<td><span class="topic">' + (s.debate_topic || s.card_title) + '</span></td>' +
-      '<td class="when">' + fmtDate(s.created_at) + '</td>' +
+      '<td class="text-center" style="white-space:nowrap;font-weight:700;color:var(--text-secondary);">' + (s.current_round || 1) + ' / 4</td>' +
+      '<td class="text-center">' + modeHtml + '</td>' +
+      '<td class="when">' + fmtDate(s.updated_at) + '</td>' +
       '<td class="text-center">' + statusHtml + '</td>' +
       '<td><div class="actions">' + actionBtn +
       '</div></td>' +
@@ -59,7 +64,7 @@
       debateSessions = (data.sessions || []).slice().sort(function(a, b) { return new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at); });
       var tbody = document.getElementById('debateTbody');
       if (!debateSessions.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="5" class="text-center" style="padding:28px;color:var(--text-muted);">토론 히스토리가 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7" class="text-center" style="padding:28px;color:var(--text-muted);">토론 히스토리가 없습니다.</td></tr>';
       } else {
         tbody.innerHTML = debateSessions.map(renderDebateRow).join('');
       }
@@ -70,6 +75,7 @@
   }
 
   // 토론 행 클릭
+
   document.getElementById('debateTbody').addEventListener('click', function(e) {
     var tr = e.target.closest('tr');
     if (!tr || tr.classList.contains('empty-row')) return;
@@ -123,6 +129,7 @@
       dpStatus.innerHTML = '<i class="bi bi-hourglass-split"></i>진행중';
     }
     dpRound.textContent = '라운드 ' + s.current_round + ' / 4';
+    document.getElementById('dpStatusRow').style.display = 'flex';
   });
 
 
