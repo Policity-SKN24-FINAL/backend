@@ -102,6 +102,7 @@
 
 .main-nav {
   justify-self: center;
+  align-self: stretch;
 
   display: flex;
   align-items: center;
@@ -180,9 +181,14 @@
 ================================ */
 
 .nav-dropdown {
-  position: relative;
+  position: static;
   display: inline-flex;
   align-items: center;
+  align-self: stretch;
+}
+
+.nav-dropdown .nav-link {
+  height: 100%;
 }
 
 .nav-dropdown .caret {
@@ -198,11 +204,13 @@
 
 .nav-dropdown .nav-menu {
   position: absolute;
-  top: 100%;
-  left: 0;
+  /* nav-dropdown의 상대 위치가 아니라, site-header의 실측 높이/x좌표(JS가 채워주는
+     --header-h, --dropdown-x)를 기준으로 잡아서 폰트/로고 크기와 무관하게 항상 헤더 밑선에 정확히 붙음 */
+  top: var(--header-h, 100%);
+  left: var(--dropdown-x, 0);
 
   min-width: 190px;
-  margin-top: 6px;
+  margin-top: 0ch;
   padding: 7px;
 
   display: flex;
@@ -483,6 +491,143 @@
   line-height: 1;
 }
 
+@media (max-width: 1300px) {
+  .site-header .nav-inner {
+    grid-template-columns: auto auto;
+  }
+
+  .brand-logo {
+    justify-self: start;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    /* nav-inner의 max-width(1200px) 제약과 무관하게
+       항상 브라우저(헤더) 진짜 오른쪽 끝에 붙도록 분리 고정 */
+    position: fixed;
+    top: 0;
+    right: var(--page-padding-x, 40px);
+    bottom: 0;
+    margin: auto 0;
+    height: fit-content;
+    z-index: 1000;
+  }
+
+  .main-nav {
+    display: none;
+  }
+
+  .header-actions {
+    display: none;
+  }
+
+  /* ← 이거 추가 */
+  .main-nav.open {
+    position: fixed;
+    top: 64px;
+    right: 0;
+    left: auto;
+    width: 220px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+
+    padding: 8px;
+
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #c8dfd1);
+    border-radius: var(--border-radius-md, 12px);
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.09));
+    z-index: 999;
+  }
+
+  .main-nav.open .nav-link {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 17px;
+  }
+
+  .main-nav.open .header-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+
+    width: 100%;
+    margin: 8px 0 0;
+    padding-top: 12px;
+
+    border-top: 1px solid var(--border-color, #c8dfd1);
+  }
+
+  .main-nav.open .header-actions .header-btn {
+    width: 100%;
+  }
+
+  /* 로그인 상태: 닉네임/로그아웃 글씨 크기를 다른 메뉴 항목(17px)과 동일하게 */
+  .main-nav.open .header-actions.header-actions-login {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .main-nav.open .header-user-link {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 17px;
+  }
+
+  .main-nav.open .header-logout-form {
+    padding-left: 0;
+  }
+
+  .main-nav.open .header-logout-form::before {
+    display: none;
+  }
+
+  .main-nav.open .header-logout-text {
+    width: 100%;
+    padding: 14px 16px !important;
+    justify-content: flex-start;
+    font-size: 17px;
+  }
+
+  .nav-dropdown {
+    display: block;
+    position: relative;
+  }
+
+  .nav-dropdown .nav-menu {
+      position: absolute;
+      top: 0;
+      right: 210px;
+      left: auto;
+      margin: 0;
+      min-width: 160px;
+
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border-color, #c8dfd1);
+      box-shadow: var(--shadow-card, 0 2px 12px rgba(30, 92, 50, 0.08));
+      border-radius: var(--border-radius-md, 12px);
+
+      display: none;
+    }
+
+  .nav-dropdown:hover .nav-menu,
+  .nav-dropdown.open .nav-menu {
+    display: flex;
+  }
+}
+
 @media (max-width: 1100px) {
   .site-header .nav-inner {
     grid-template-columns: 200px 1fr 200px;
@@ -524,78 +669,8 @@
 }
 
 @media (max-width: 991px) {
-  .site-header .nav-inner {
-    grid-template-columns: auto auto;
-  }
-
-  .brand-logo {
-    justify-self: start;
-  }
-
   .brand-logo img {
     height: 42px;
-  }
-
-  .nav-toggle {
-    display: inline-flex;
-    justify-self: end;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .main-nav {
-    display: none;
-  }
-
-  .header-actions {
-    display: none;
-  }
-
-  .main-nav.open {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-
-    padding: 8px;
-
-    background: var(--bg-card, #ffffff);
-    border-bottom: 1px solid var(--border-color, #c8dfd1);
-    box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.09));
-  }
-
-  .main-nav.open .nav-link {
-    width: 100%;
-    padding: 14px 16px;
-    font-size: 17px;
-  }
-
-  .nav-dropdown {
-    display: block;
-  }
-
-  .nav-dropdown .nav-menu {
-    position: static;
-
-    display: none;
-    margin: 0 0 8px 20px;
-
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-
-    box-shadow: none;
-    border-radius: var(--border-radius-sm, 8px);
-  }
-
-  .nav-dropdown:hover .nav-menu,
-  .nav-dropdown.open .nav-menu {
-    display: flex;
   }
 }
 

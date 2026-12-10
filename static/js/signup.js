@@ -30,29 +30,29 @@
   let emailVerified   = false;   // 이메일 인증 완료 여부
   let cooldownTimer   = null;    // 재발송 30초 쿨다운 interval
   let cooldownLeft    = 0;
+  let codeTimerInterval = null;  // 인증코드 3분 유효시간 interval
 
   /* ══════════════════════════════════════════════
      에러 메시지 헬퍼
   ══════════════════════════════════════════════ */
   function showError(input, msg) {
-    removeError(input);
-    const el = document.createElement("p");
-    el.className = "signup-error-msg";
-    el.style.cssText = "margin:3px 0 0 0; color:#e53935; font-size:12px; font-weight:500; grid-column:2;";
-    el.textContent = msg;
+      removeError(input);
+      const el = document.createElement("p");
+      el.className = "signup-error-msg";
+      el.style.cssText = "color:#e53935; font-size:12px; font-weight:500;";
+      el.textContent = msg;
 
-    // .signup-field 안이면 grid 2열에 붙이기
-    const field = input.closest(".signup-field");
-    if (field) {
-      field.appendChild(el);
-    } else {
-      input.closest(".signup-password-wrap")
-        ? input.closest(".signup-password-wrap").after(el)
-        : input.after(el);
+      const field = input.closest(".signup-field");
+      if (field) {
+        field.appendChild(el);
+      } else {
+        input.closest(".signup-password-wrap")
+          ? input.closest(".signup-password-wrap").after(el)
+          : input.after(el);
+      }
+
+      input.style.borderColor = "#e53935";
     }
-
-    input.style.borderColor = "#e53935";
-  }
 
   function removeError(input) {
     const field = input.closest(".signup-field");
@@ -87,16 +87,16 @@
   }
 
   function showSuccess(input, msg) {
-    removeError(input);
-    const field = input.closest(".signup-field");
-    if (!field) return;
-    const el = document.createElement("p");
-    el.className = "signup-error-msg";
-    el.style.cssText = "margin:3px 0 0 0; color:#2e7d32; font-size:12px; font-weight:500; grid-column:2;";
-    el.textContent = msg;
-    field.appendChild(el);
-    input.style.borderColor = "#2e7d32";
-  }
+      removeError(input);
+      const field = input.closest(".signup-field");
+      if (!field) return;
+      const el = document.createElement("p");
+      el.className = "signup-error-msg";
+      el.style.cssText = "color:#2e7d32; font-size:12px; font-weight:500;";
+      el.textContent = msg;
+      field.appendChild(el);
+      input.style.borderColor = "#2e7d32";
+    }
 
   /* ══════════════════════════════════════════════
      제출 버튼 활성화 조건 확인
@@ -155,10 +155,10 @@
 
     if (val && !valid) {
       showError(this, "이메일 형식이 맞지 않습니다.");
-      sendBtn.disabled = true;
+      if (cooldownLeft <= 0) sendBtn.disabled = true; // 쿨다운 중엔 버튼 상태 건드리지 않음 (깜빡임 방지)
     } else {
       removeError(this);
-      sendBtn.disabled = !valid;
+      if (cooldownLeft <= 0) sendBtn.disabled = !valid;  // 쿨다운 중엔 버튼 상태 건드리지 않음 (깜빡임 방지)
     }
     updateSubmitBtn();
   });
@@ -175,7 +175,6 @@
     }
 
     sendBtn.disabled = true;
-    sendBtn.textContent = "발송 중...";
 
     try {
       const res = await fetch("/member/email/send-code/", {
@@ -192,6 +191,7 @@
         emailCodeInput.value = "";
         emailCodeInput.focus();
         startCooldown();
+        startCodeTimer();
       } else {
         showError(emailInput, data.error || "인증코드 발송에 실패했습니다.");
         sendBtn.disabled = false;
@@ -223,33 +223,41 @@
     }, 1000);
   }
 
-  /* 3분 유효시간 타이머 */
-  let codeTimerInterval = null;
+/* 3분 유효시간 타이머 (인증코드 입력칸의 placeholder로 표시) */
+  let codeTimeLeft = 0;
+  const ORIGINAL_CODE_PLACEHOLDER = "인증코드를 입력하세요";
+
+  function fmtCodeTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+
+  function refreshCodeTimerVisibility() {
+    if (!codeTimerInterval) return;
+    const clamped = Math.max(codeTimeLeft, 0);
+    emailCodeInput.placeholder = "남은시간 " + fmtCodeTime(clamped);
+  }
+
   function startCodeTimer() {
-    const infoEl = document.getElementById("email-send-info");
-    if (!infoEl) return;
-    let timeLeft = 180;
+    codeTimeLeft = 180;
     clearInterval(codeTimerInterval);
 
-    function fmt(s) {
-      const m = Math.floor(s / 60);
-      const sec = s % 60;
-      return m + ":" + (sec < 10 ? "0" : "") + sec;
-    }
-
-    infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
-    infoEl.style.color = "var(--color-success)";
-
     codeTimerInterval = setInterval(function () {
-      timeLeft--;
-      if (timeLeft <= 0) {
+      codeTimeLeft--;
+      if (codeTimeLeft <= 0) {
         clearInterval(codeTimerInterval);
-        infoEl.textContent = "인증코드가 만료되었습니다. 다시 발송해 주세요.";
-        infoEl.style.color = "#e53935";
-      } else {
-        infoEl.textContent = "인증코드가 발송되었습니다. (" + fmt(timeLeft) + ")";
       }
+      refreshCodeTimerVisibility();
     }, 1000);
+
+    refreshCodeTimerVisibility();
+  }
+
+  function stopCodeTimer() {
+    clearInterval(codeTimerInterval);
+    codeTimerInterval = null;
+    emailCodeInput.placeholder = ORIGINAL_CODE_PLACEHOLDER;
   }
 
   /* ══════════════════════════════════════════════
@@ -271,11 +279,12 @@
     const email = emailInput.value.trim();
     const code  = emailCodeInput.value.trim();
 
+    // stopCodeTimer(); ← 이 줄 삭제
+
     if (!code) {
       showError(emailCodeInput, "인증코드를 입력해 주세요.");
       return;
     }
-
     try {
       const res = await fetch("/member/email/verify-code/", {
         method: "POST",
@@ -285,14 +294,24 @@
       const data = await res.json();
 
       if (res.ok) {
+        stopCodeTimer();  // ← 성공했을 때만 여기로 이동
+        clearInterval(cooldownTimer);  // 추가
+        cooldownLeft = 0;              // 추가
         emailVerified = true;
         showSuccess(emailCodeInput, "이메일 인증에 성공하였습니다.");
         checkBtn.classList.remove("is-active");
         checkBtn.disabled = true;
+        sendBtn.disabled = true; // 추가: 인증 성공 후 재발송 방지
+        sendBtn.textContent = "인증완료";  // 추가
+        emailInput.disabled = true; // 추가: 이메일 변경 방지
         emailCodeInput.disabled = true;
+        emailInput.style.color =  " #aabfb2"; // 추가: 이메일 입력창 비활성화 시 색상 변경
       } else {
         emailVerified = false;
         showError(emailCodeInput, data.error || "인증번호가 올바르지 않습니다.");
+        emailCodeInput.value = "";
+        checkBtn.classList.remove("is-active");
+        refreshCodeTimerVisibility(); // ← placeholder 타이머 다시 표시
       }
     } catch {
       showError(emailCodeInput, "네트워크 오류가 발생했습니다. 다시 시도해 주세요.");
@@ -310,7 +329,7 @@
     if (!val) { removeError(this); updateSubmitBtn(); return; }
 
     if (!PW_PATTERN.test(val)) {
-      showError(this, "비밀번호는 영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
+      showError(this, "영문 대소문자, 숫자, 특수문자를 포함한 8~16자로 입력해 주세요.");
     } else {
       removeError(this);
     }
@@ -365,12 +384,51 @@
     }
   });
 
-  birthDay.addEventListener("blur", function () {
+birthDay.addEventListener("blur", function () {
     const d = parseInt(this.value);
-    if (this.value && (d < 1 || d > 31)) {
+    const year = parseInt(birthYear.value);
+    const month = parseInt(birthMonth.value);
+    
+    if (!this.value) { removeError(this); return; }
+    
+    if (d < 1 || d > 31) {
       showError(this, "1~31 사이의 일을 입력해 주세요.");
-    } else {
-      removeError(this);
+      return;
+    }
+    
+    if (year && month >= 1 && month <= 12) {
+      const max = new Date(year, month, 0).getDate();
+      if (d > max) {
+        showError(this, `${month}월은 최대 ${max}일까지 입력할 수 있습니다.`);
+        return;
+      }
+    }
+    
+    removeError(this);
+  });
+
+  // ↓ 여기 추가
+  function getMaxDay(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  birthMonth.addEventListener("input", function () {
+    const year = parseInt(birthYear.value) || new Date().getFullYear();
+    const month = parseInt(this.value);
+    if (month >= 1 && month <= 12) {
+      const max = getMaxDay(year, month);
+      birthDay.max = max;
+      if (parseInt(birthDay.value) > max) birthDay.value = max;
+    }
+  });
+
+  birthYear.addEventListener("input", function () {
+    const year = parseInt(this.value);
+    const month = parseInt(birthMonth.value);
+    if (year && month >= 1 && month <= 12) {
+      const max = getMaxDay(year, month);
+      birthDay.max = max;
+      if (parseInt(birthDay.value) > max) birthDay.value = max;
     }
   });
 
@@ -499,7 +557,6 @@
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = "처리 중...";
 
     try {
       const res = await fetch("/member/signup/", {
@@ -553,3 +610,26 @@
   }
 
 })();
+
+// 약관 모달
+const termsOverlay = document.getElementById("terms-modal");
+const termsIframe  = termsOverlay.querySelector(".terms-modal-iframe");
+
+document.querySelectorAll(".terms-modal-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    termsIframe.src = btn.dataset.src + "?modal=1";
+    termsOverlay.style.display = "flex";
+  });
+});
+
+termsOverlay.addEventListener("click", (e) => {
+  if (e.target === termsOverlay) {
+    termsOverlay.style.display = "none";
+    termsIframe.src = "";
+  }
+});
+
+termsOverlay.querySelector(".terms-modal-close").addEventListener("click", () => {
+  termsOverlay.style.display = "none";
+  termsIframe.src = "";
+});

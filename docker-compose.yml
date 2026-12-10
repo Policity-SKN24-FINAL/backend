@@ -1,5 +1,11 @@
 services:
 
+  redis:
+    image: redis:7-alpine       # ← 추가
+    restart: always             # ← 추가
+    volumes:         # ← 추가
+      - redis_volume:/data    # ← 추가
+
   web:
     build: .
     restart: always
@@ -9,11 +15,14 @@ services:
       - media_volume:/app/media
     expose:
       - "8000"
+    depends_on:                 # ← 추가
+      - redis                   # ← 추가
     # command: >
     #   sh -c "python manage.py migrate --fake-initial &&
     #      gunicorn config.wsgi:application --config gunicorn.conf.py"
     command: >
-      sh -c "python manage.py migrate --fake-initial &&
+      sh -c "python manage.py collectstatic --noinput &&
+         python manage.py migrate --fake-initial &&
          gunicorn config.asgi:application --config gunicorn.conf.py"
   nginx:
     image: nginx:1.25-alpine
@@ -30,3 +39,4 @@ services:
 volumes:
   static_volume:
   media_volume:
+  redis_volume:    # ← 추가

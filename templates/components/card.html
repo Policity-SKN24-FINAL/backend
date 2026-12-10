@@ -1,73 +1,211 @@
 {% load static %}
 <style>
-    .debate-shortcut-btn {
+    /* 상단 고정 및 하단 스크롤을 위한 Flexbox 설정 */
+    .detail-panel {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden; /* 패널 전체 스크롤 방지 */
+    }
+    .detail-header-wrap {
+        flex-shrink: 0; /* 상단 영역 크기 고정 */
+    }
+    .detail-content-wrap {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 4px 24px 24px 24px; 
+    }
+    .detail-pad-top {
+        padding: 24px 24px 0 24px; /* 상단 고정 영역의 여백 */
+    }
+
+    /* 카테고리 배지 스타일 */
+    .detail-category-badge {
+        display: inline-block;
+        background-color: #1e5c32;
+        color: #fff;
+        font-size: var(--font-size-xs, 12px);
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        margin-bottom: 8px; /* 제목과의 간격 */
+    }
+
+    /* 액션 버튼 그룹 (토론/채팅) */
+    .detail-action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+        margin-bottom: 20px;
+    }
+
+    .detail-action-buttons a {
+        flex: 1;
+        text-decoration: none;
+        display: flex; /* a 태그 안의 button이 꽉 차도록 설정 */
+    }
+
+    /* 💬 채팅하기 버튼 (지정해주신 다크 그린) */
+    .btn-action-chat {
+        width: 100%;
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        padding: 5px 12px;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 0;
         border: none;
-        border-radius: var(--border-radius-full);
+        border-radius: 8px;
+        background: #1e5c32; /* 요청하신 색상 */
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    
+    .btn-action-chat:hover {
+        background: #154224; /* 호버 시 살짝 어둡게 */
+    }
+
+    /* 🗣️ 토론하기 버튼 (솔리드 레드) */
+    .btn-action-debate {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 0;
+        border: none;
+        border-radius: 8px;
         background: #d94f4f;
         color: #fff;
         font-family: inherit;
-        font-size: var(--font-size-xs);
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
-        transition: background .15s, transform .15s;
-        white-space: nowrap;
+        transition: background 0.15s;
+    }
+    
+    .btn-action-debate:hover {
+        background: #c03a3a;
     }
 
-    .debate-shortcut-btn:hover {
-        background: #c03a3a;
-        transform: translateY(-1px);
+    /* 💡 토론 주제 툴팁 (말풍선) 스타일 */
+    .tooltip-wrap {
+        position: relative;
+    }
+
+    /* 새로운 HTML 기반 툴팁 박스 */
+    .debate-tooltip {
+        position: absolute;
+        top: 125%; 
+        left: 0; /* 버튼의 왼쪽 끝에 맞춤 */
+        width: 100%; /* 버튼 너비와 정확히 100% 일치시킴 */
+        box-sizing: border-box; /* 패딩을 포함해서 100% 너비가 되도록 설정 */
+        background: rgba(40, 40, 40, 0.95);
+        color: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+        z-index: 100;
+        pointer-events: none; /* 툴팁이 마우스 클릭을 방해하지 않도록 처리 */
+    }
+
+    /* 말풍선 꼬리(삼각형) */
+    .debate-tooltip::before {
+        content: '';
+        position: absolute;
+        bottom: 100%; /* 툴팁 박스 상단에 딱 붙임 */
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 6px;
+        border-style: solid;
+        border-color: transparent transparent rgba(40, 40, 40, 0.95) transparent;
+    }
+
+    /* 마우스 호버 시 툴팁 표시 */
+    .tooltip-wrap:hover .debate-tooltip {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* 툴팁 내부 텍스트 디자인 */
+    .tooltip-side {
+        font-size: 12px;
+        line-height: 1.5;
+        word-break: keep-all;
+        text-align: center; /* 텍스트를 중앙 정렬하여 안정감 부여 */
+    }
+
+    .tooltip-vs {
+        font-size: 12px;
+        font-weight: 800;
+        color: #ff7676; /* 어두운 배경에 잘 띄는 밝은 레드(코랄)로 포인트 */
+        text-align: center;
+        margin: 6px 0;
     }
 </style>
-<!-- ===== detail column ===== -->
+
 <div class="col-lg-4 d-none" id="detailCol">
     <div class="panel-card h-100 p-0 detail-panel">
-        <div class="detail-head">
-            <div class="panel-title text-center" id="cardPanelTitle"><span class="spark">✦</span><span
-                    id="cardPanelTitleText">정책 카드</span><span class="spark">✦</span></div>
-            <div class="detail-close" id="detailClose" title="닫기">✕</div>
-        </div>
-
-        <div class="detail-hero">
-            <img id="detailHeroImg" src="{% static 'assets/category_cards/주거.png' %}" alt="카테고리 이미지"
-                style="width:100%;height:100%;object-fit:cover;">
-        </div>
-
-        <div class="detail-pad">
-            <div class="detail-title" id="detailTitle">청년 월세 지원 <button class="detail-bookmark" id="detailBookmark"
-                    type="button" aria-label="북마크" title="북마크에 추가"><i class="bi bi-bookmark"></i></button></div>
-            <div class="detail-sub">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:18px;">
-                <div class="sum-category m-0">주거</div>
-
-                <a id="debateShortcutLink" href="#">
-                    <button class="debate-shortcut-btn" type="button" id="debateShortcutBtn">🗣️
-                        토론하기</button>
-                </a>
-                <a id="chatAboutLink" href="#" style="display:none;">
-                    <button class="debate-shortcut-btn" type="button" id="chatAboutBtn" style="background:#4a7fd4;">💬
-                        채팅하기</button>
-                </a>
+        
+        <div class="detail-header-wrap">
+            <div class="detail-head">
+                <div class="panel-title text-center" id="cardPanelTitle"><span class="spark">✦</span><span
+                        id="cardPanelTitleText">정책 카드</span><span class="spark">✦</span></div>
+                <div class="detail-close" id="detailClose" title="닫기">✕</div>
             </div>
 
-            <div class="tabs" id="tabs">
-                <div class="tab active">요약</div>
-                <div class="tab">상세 정보</div>
-                <div class="tab">찬반의견</div>
-                <div class="tab news-tab" style="display:none;">언론사별 시각</div>
-                <div class="tab">출처 정보</div>
+            <div class="detail-hero">
+                <img id="detailHeroImg" src="{% static 'assets/category_cards/주거.png' %}" alt="카테고리 이미지"
+                    style="width:100%;height:100%;object-fit:cover;">
             </div>
 
-            <!-- 요약 -->
+            <div class="detail-pad-top">
+                <div class="detail-category-badge" id="detailCategory">🏷️주거</div>
+
+                <div class="detail-title" id="detailTitle">청년 월세 지원 <button class="detail-bookmark" id="detailBookmark"
+                        type="button" aria-label="북마크" title="북마크에 추가"><i class="bi bi-bookmark"></i></button></div>
+                
+                <div class="detail-sub" id="detailSub">청년의 주거비 부담을 덜어주는 월세 지원 정책이에요.</div>
+                
+                <div class="detail-action-buttons">
+                    <a id="chatAboutLink" href="#">
+                        <button class="btn-action-chat" type="button" id="chatAboutBtn">
+                            💬 채팅하기
+                        </button>
+                    </a>
+                    <a id="debateShortcutLink" href="#" class="tooltip-wrap" data-topic="청년 월세 지원은 주거비 부담 경감에 효과적이다 vs 예산 한계로 인한 형평성 문제와 임대료 상승 가능성이 크다.">
+                        <button class="btn-action-debate" type="button" id="debateShortcutBtn">
+                            🗣️ 토론하기
+                        </button>
+
+                        <div class="debate-tooltip">
+                            <div class="tooltip-side">청년 월세 지원은 주거비 부담 경감에 효과적이다</div>
+                            <div class="tooltip-vs">VS</div>
+                            <div class="tooltip-side">예산 한계로 인한 형평성 문제와 임대료 상승 가능성이 크다.</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="tabs" id="tabs">
+                    <div class="tab active">요약</div>
+                    <div class="tab">상세 정보</div>
+                    <div class="tab">찬반의견</div>
+                    <div class="tab news-tab" style="display:none;">언론사별 시각</div>
+                    <div class="tab">출처 정보</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-content-wrap">
+            
             <div class="tab-panel active" id="tabPanel0">
 
-                <!-- category badge -->
-                <div class="sum-category">🏷️ 생활복지</div>
-
-                <!-- quick-glance points -->
                 <div class="sum-points">
                     <div class="sum-point">
                         <div class="sum-point-dot">1</div>
@@ -91,14 +229,12 @@
                     </div>
                 </div>
 
-                <!-- youth connection -->
                 <div class="sum-youth">
                     <div class="sum-youth-label">✨ 청년에게 이런 점이 유용해요!</div>
                     <div class="sum-youth-text">이 제도는 직장 생활이나 학업 중에 질병으로 인한 입원이 필요한 청년들에게 경제적인 부담을 덜어줄 수 있는 실질적인 지원책입니다.
                         특히 자영업자나 프로젝트 기반으로 근무하는 청년들에게 유용할 수 있습니다.</div>
                 </div>
 
-                <!-- policy details -->
                 <div class="sum-detail-grid">
                     <div class="sum-detail-row">
                         <div class="sum-detail-icon">👤</div>
@@ -158,7 +294,6 @@
 
             </div>
 
-            <!-- 상세 정보 -->
             <div class="tab-panel" id="tabPanel1">
                 <div class="info-list">
 
@@ -232,7 +367,6 @@
                 </div>
             </div>
 
-            <!-- 찬반의견 -->
             <div class="tab-panel" id="tabPanel2">
 
                 <div
@@ -243,7 +377,6 @@
 
                 <div class="debate-list">
 
-                    <!-- 찬성 -->
                     <div class="debate-card for">
                         <div class="debate-card-head">
                             <span class="debate-badge">✔ 찬성</span>
@@ -261,7 +394,6 @@
                         </div>
                     </div>
 
-                    <!-- 반대 -->
                     <div class="debate-card against">
                         <div class="debate-card-head">
                             <span class="debate-badge">✖ 반대</span>
@@ -296,14 +428,11 @@
                 </div>
             </div>
 
-            <!-- 언론사별 시각 -->
             <div class="tab-panel news-panel" id="tabPanel3" style="display:none;">
                 <div class="info-list" id="perspectivesList">
-                    <!-- populated by JS when card type is "news" -->
-                </div>
+                    </div>
             </div>
 
-            <!-- 출처 정보 -->
             <div class="tab-panel" id="tabPanel4">
                 <div class="info-list">
                     <div class="info">
@@ -336,6 +465,7 @@
                     </div>
                 </div>
             </div>
+            
         </div>
     </div>
 </div>

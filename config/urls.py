@@ -27,16 +27,16 @@ urlpatterns = [
     path("mypage/profile/",     page("pages/mypage.html"),           name="page-mypage-profile"),
     path("mypage/bookmark/",    page("pages/mypage.html"),           name="page-mypage-bookmark"),
     path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
-    path("mypage/withdraw/",    page("pages/mypage.html"),           name="page-mypage-withdraw"),
-    path("chat/",              page("chatbot/card_chatbot.html"),   name="page-chatbot"),
+    path("chat/",              page("chatbot/chatbot.html"),        name="page-chatbot"),
     path("password/find/",  page("pages/password_find.html"),  name="page-password-find"),
     path("password/reset/", page("pages/password_reset.html"), name="page-password-reset"),
 
     # ── API routes ────────────────────────────────────────────────────────────
     path("cards/",          include("apps.cards.urls")),
     path("api/debates/",    include("apps.debates.urls")),
+    path("member/debates/", include("apps.debates.urls")),
     path("member/",         include("apps.users.urls")),
-    path("api/chatbots/",   include("apps.chatbots.urls")),
+    path("api/chatbot/",   include("apps.chatbot.urls")),
     path("api/token/",         TokenObtainPairView.as_view(), name="token_obtain"),
     path("api/token/refresh/", TokenRefreshView.as_view(),    name="token_refresh"),
 

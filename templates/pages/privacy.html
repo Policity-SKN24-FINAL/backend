@@ -1,6 +1,14 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block content %}
+{% if request.GET.modal %}
+<style>
+  .site-header, .site-footer, .ground, .scenery { display: none !important; }
+  .page-wrap { padding-top: 24px !important; }
+  body { background: #fff !important; }
+</style>
+{% endif %}
+
 <!-- ===== scenery ===== -->
 <div class="scenery"><div class="sky-clouds"></div></div>
 
@@ -177,7 +185,6 @@
 {% endblock %}
 
 {% block script %}
-<script src="{% static 'js/scenery.js' %}"></script>
 <script>
   // 페이지 로드 시 헤더의 상위 드롭다운 '정보 카드' 메뉴 활성화
   document.querySelector('.main-nav .nav-policy')?.classList.add('active');

@@ -29,5 +29,15 @@ urlpatterns = [
     path("password/send-code/",   views.SendPasswordFindCodeView.as_view(),   name="password-send-code"),
     path("password/verify-code/", views.VerifyPasswordFindCodeView.as_view(),  name="password-verify-code"),
     path("password/reset/",       views.PasswordResetView.as_view(),           name="password-reset"),
-]
 
+    # ── Bookmarks ─────────────────────────────────────────────────────────────
+    path("<int:user_id>/bookmarks/",                          views.BookmarkListCreateView.as_view(),  name="bookmark-list"),
+    path("<int:user_id>/bookmarks/cards/<int:card_id>/",      views.BookmarkDeleteView.as_view(),       name="bookmark-delete"),
+
+    # ── Chat History ──────────────────────────────────────────────────────────
+    path("chat-history/",                       views.ChatHistoryWithTypeView.as_view(),       name="chat-history-with-type"),
+    path("chat-history/<int:chat_session_id>/", views.ChatHistoryDetailWithTypeView.as_view(), name="chat-history-detail"),
+
+    # ── Me ────────────────────────────────────────────────────────────────────
+    path("me/", views.MeView.as_view(), name="member-me"),
+]

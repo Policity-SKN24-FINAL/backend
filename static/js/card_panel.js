@@ -35,7 +35,6 @@
     var p0 = document.getElementById('tabPanel0');
     if (!p0 || !summary) return;
 
-    // 더미 데이터: summary가 문자열인 경우 (단순 텍스트)
     if (typeof summary === 'string') {
       var pointsEl = p0.querySelector('.sum-points');
       if (pointsEl) {
@@ -47,9 +46,6 @@
       if (detailGrid) detailGrid.style.display = 'none';
       return;
     }
-
-    var catEl = p0.querySelector('.sum-category');
-    if (catEl) catEl.textContent = '🏷️ ' + (summary.category || '');
 
     var pointsEl = p0.querySelector('.sum-points');
     if (pointsEl && summary.summary_points) {
@@ -89,12 +85,11 @@
     var infoList = p1.querySelector('.info-list');
     if (!infoList) return;
 
-    // DB에서 \n이 실제 줄바꿈 또는 \\n 문자열로 올 수 있으므로 둘 다 처리
     var text = coreContent.replace(/\\n/g, '\n');
+    text = text.trim().replace(/^"|"$/g, '');
 
     var sections = text.split(/\n(?=■)/);
 
-    // core_content가 JSON 배열인 경우 (더미 데이터)
     if (Array.isArray(coreContent)) {
       infoList.innerHTML = coreContent.map(function (item) {
         return '<div class="info"><div class="ii">📌</div>'
@@ -103,7 +98,6 @@
       return;
     }
 
-    // ■ 로 시작하는 섹션이 없으면 통째로 표시
     if (sections.length === 1 && !text.includes('■')) {
       infoList.innerHTML = '<div class="info"><div class="ii">📋</div>'
         + '<div><div class="iv">' + text.replace(/\n/g, '<br>') + '</div></div></div>';
@@ -117,7 +111,7 @@
     };
 
     infoList.innerHTML = sections.filter(function (s) { return s.trim(); }).map(function (section) {
-      var lines = section.replace(/^■\s*/, '').split('\n');
+      var lines = section.replace(/^\s*■\s*/, '').split('\n');
       var title = lines[0].trim();
       var body = lines.slice(1).join('\n').trim().replace(/\n/g, '<br>');
       var icon = '📌';
@@ -135,7 +129,6 @@
     var list = p2.querySelector('.debate-list');
     if (!list) return;
 
-    // 더미 데이터: {"pro": "...", "con": "..."} 객체 형식
     if (!Array.isArray(perspectives) && typeof perspectives === 'object') {
       list.innerHTML = '';
       if (perspectives.pro) {
@@ -153,7 +146,6 @@
       return;
     }
 
-    // 정상 배열 형식
     if (!Array.isArray(perspectives)) return;
     list.innerHTML = perspectives.map(function (o) {
       var isPro = o.stance === '찬성';
@@ -167,16 +159,29 @@
   }
 
   /* ── 탭 3: 언론사별 시각 (뉴스 카드) ── */
-  function renderPerspectivesNews(perspectives) {
+  function renderPerspectivesNews(perspectives, sources) {
     var list = document.getElementById('perspectivesList');
     if (!list || !perspectives) return;
+
+    var pressToUrl = {};
+    (sources || []).forEach(function (s) {
+      if (s.press) pressToUrl[s.press] = s.source_url;
+    });
+
     list.innerHTML = perspectives.map(function (item) {
       var badge = detectStanceBadge(item.stance);
+      var url   = pressToUrl[item.media];
+      var mediaEl = url
+        ? '<a href="' + url + '" target="_blank" rel="noopener" '
+          + 'style="color:var(--color-primary);font-weight:700;text-decoration:underline;">'
+          + item.media + '</a>'
+        : '<span>' + item.media + '</span>';
+
       return '<div class="info" style="align-items:flex-start;">'
         + '<div class="ii">📰</div>'
         + '<div style="flex:1;min-width:0;">'
         + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
-        + '<div class="il" style="margin:0;">' + item.media + '</div>'
+        + '<div class="il" style="margin:0;">' + mediaEl + '</div>'
         + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;'
         + 'color:' + badge.color + ';background:' + badge.bg + ';">' + badge.label + '</span>'
         + '</div>'
@@ -211,36 +216,57 @@
   function renderPanel(card) {
     var isNews = card.type === 'news';
 
-    // 헤더 타이틀
     var titleText = document.getElementById('cardPanelTitleText');
     if (titleText) titleText.textContent = isNews ? '뉴스 카드' : '정책 카드';
 
-    // 히어로 이미지
     var heroImg = document.getElementById('detailHeroImg');
     if (heroImg && CATEGORY_IMAGES[card.category_name]) {
       heroImg.src = CATEGORY_IMAGES[card.category_name];
     }
 
-    // 카드 제목
     var detailTitle = document.getElementById('detailTitle');
     if (detailTitle) detailTitle.firstChild.textContent = card.card_title + ' ';
 
-    // 카테고리 뱃지 (detail-pad 최상단)
-    var sumCat = document.querySelector('.detail-pad > .sum-category');
-    if (sumCat) sumCat.textContent = card.category_name;
+    var  detailSub = document.getElementById('detailSub');
+    if (detailSub) detailSub.textContent = card.intro || '';
 
-    // 토론하기 버튼
-    // var debateBtn = document.getElementById('debateShortcutBtn');
-    // if (debateBtn) debateBtn.style.display = (!isNews || card.debate_topic) ? '' : 'none';
-    var debateLink = document.getElementById('debateShortcutLink');
-    if (debateLink) debateLink.href = '/debate/?card_id=' + card.card_id;
+    var sumCat = document.getElementById('detailCategory');
+    if (sumCat) sumCat.textContent = '🏷️ ' + card.category_name;
 
+    // 💬 채팅하기 버튼 링크
     var chatLink = document.getElementById('chatAboutLink');
-    // if (chatLink) chatLink.href = '/chat/?card_id=' + card.card_id;
     if (chatLink) chatLink.href = '/chat/?card=' + card.card_id;
 
+    // 🗣️ 토론하기 버튼 링크 및 툴팁 파싱 로직
+    var debateLink = document.getElementById('debateShortcutLink');
+    if (debateLink) {
+      debateLink.href = '/debate/?card_id=' + card.card_id;
 
-    // 탭 표시/숨김 제어
+      var tooltipBox = debateLink.querySelector('.debate-tooltip');
+      if (tooltipBox) {
+        if (card.debate_topic) {
+          // 정규식: 대소문자 구분 없이 'vs'를 기준으로 양옆 공백까지 자름
+          var parts = card.debate_topic.split(/\s*vs\.?\s*/i);
+          var sides = tooltipBox.querySelectorAll('.tooltip-side');
+          var vsText = tooltipBox.querySelector('.tooltip-vs');
+
+          if (sides.length >= 2) {
+            sides[0].textContent = parts[0] ? parts[0].trim() : '';
+            sides[1].textContent = parts[1] ? parts[1].trim() : '';
+          }
+
+          // 만약 데이터에 vs가 없어서 분할이 안 됐다면 중간의 'VS' 글자 숨김
+          if (vsText) {
+            vsText.style.display = parts.length > 1 ? 'block' : 'none';
+          }
+          tooltipBox.style.display = ''; // 툴팁 활성화
+        } else {
+          // debate_topic 데이터가 없으면 빈 박스가 뜨지 않도록 숨김 처리
+          tooltipBox.style.display = 'none';
+        }
+      }
+    }
+
     var newsTab = document.querySelector('#tabs .news-tab');
     var debateTab = document.querySelector('#tabs .tab:nth-child(3)');
     var newsPanel = document.getElementById('tabPanel3');
@@ -248,21 +274,18 @@
     if (debateTab) debateTab.style.display = isNews ? 'none' : '';
     if (newsPanel) newsPanel.style.display = 'none';
 
-    // 모든 탭/패널 초기화
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
     document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
 
-    // 항상 요약 탭 활성
     var firstTab = document.querySelector('#tabs .tab:first-child');
     var firstPanel = document.getElementById('tabPanel0');
     if (firstTab) firstTab.classList.add('active');
     if (firstPanel) firstPanel.classList.add('active');
 
-    // 각 탭 내용 채우기
     renderSummary(card.summary, card.type);
     renderCoreContent(card.core_content);
     if (isNews) {
-      renderPerspectivesNews(card.perspectives);
+      renderPerspectivesNews(card.perspectives, card.sources);
     } else {
       renderPerspectivesPolicy(card.perspectives);
     }
@@ -296,6 +319,16 @@
         icon.style.color = '';
       }
       newBtn._bookmarked = on;
+      var thumbBtn = document.querySelector('.card-bkmk[data-card-id="' + cardId + '"]');
+      if (thumbBtn) {
+        if (on) {
+          thumbBtn.classList.add('on');
+          thumbBtn.querySelector('i').className = 'bi bi-bookmark-fill';
+        } else {
+          thumbBtn.classList.remove('on');
+          thumbBtn.querySelector('i').className = 'bi bi-bookmark';
+        }
+      }
     }
 
     setBookmarked(!!isBookmarked);
@@ -348,10 +381,15 @@
       .then(function (card) {
         renderPanel(card);
         initBookmarkBtn(card.card_id, card.is_bookmarked);
-        // detailCol 슬라이드인
         var col = document.getElementById('detailCol');
-        if (col) { col.classList.remove('d-none'); col.classList.add('panel-open'); }
-        // 오버레이
+        if (col) {
+          col.classList.remove('d-none');
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              col.classList.add('panel-open');
+            });
+          });
+        }
         var overlay = document.getElementById('detailOverlay');
         if (overlay) overlay.classList.add('open');
       })
@@ -364,14 +402,20 @@
   /* ── 패널 닫기 ── */
   function closeCardPanel() {
     var col = document.getElementById('detailCol');
-    if (col) { col.classList.add('d-none'); col.classList.remove('panel-open'); }
+    if (col) {
+      col.classList.remove('panel-open');
+      col.addEventListener('transitionend', function handler() {
+        col.classList.add('d-none');
+        col.removeEventListener('transitionend', handler);
+      });
+    }
     var overlay = document.getElementById('detailOverlay');
     if (overlay) overlay.classList.remove('open');
   }
 
-  /* ── 썸네일 북마크 토글 (카드 리스트/버스 페이지 공용) ── */
+  /* ── 썸네일 북마크 토글 ── */
   function toggleBookmark(cardId, btn) {
-    if (btn._pending) return;  // 중복 요청 방지
+    if (btn._pending) return; 
     var token = localStorage.getItem('access_token');
     var userId = token ? getUserIdFromToken(token) : null;
     if (!userId) return;
@@ -410,6 +454,94 @@
         .finally(function () { btn._pending = false; });
     }
   }
+
+  /* ── 패널 드래그 리사이즈 ── */
+  (function initResizable() {
+    var MIN_WIDTH = 500;
+    var MAX_WIDTH = Math.min(1200, window.innerWidth - 80);
+
+    var handle = document.createElement('div');
+    handle.id = 'panelResizeHandle';
+    handle.style.cssText = [
+      'position:fixed',
+      'top:0',
+      'bottom:0',
+      'width:6px',
+      'cursor:ew-resize',
+      'z-index:1051',
+      'background:transparent',
+      'transition:background .15s',
+    ].join(';');
+    handle.addEventListener('mouseenter', function () {
+      handle.style.background = 'rgba(0,0,0,.08)';
+    });
+    handle.addEventListener('mouseleave', function () {
+      if (!isDragging) handle.style.background = 'transparent';
+    });
+    document.body.appendChild(handle);
+
+    var isDragging = false;
+    var startX     = 0;
+    var startWidth = 0;
+
+    function getCol() { return document.getElementById('detailCol'); }
+
+    function positionHandle() {
+      var col = getCol();
+      if (!col || !col.classList.contains('panel-open')) {
+        handle.style.display = 'none';
+        return;
+      }
+      var rect = col.getBoundingClientRect();
+      handle.style.display = 'block';
+      handle.style.left    = rect.left + 'px';
+    }
+
+    handle.addEventListener('mousedown', function (e) {
+      var col = getCol();
+      if (!col) return;
+      isDragging = true;
+      startX     = e.clientX;
+      startWidth = col.offsetWidth;
+      handle.style.background = 'rgba(0,0,0,.15)';
+      document.body.style.userSelect  = 'none';
+      document.body.style.cursor      = 'ew-resize';
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', function (e) {
+      if (!isDragging) return;
+      var col = getCol();
+      if (!col) return;
+      MAX_WIDTH = Math.min(1200, window.innerWidth - 80);
+      var newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidth - (e.clientX - startX)));
+      col.style.width = newWidth + 'px';
+      positionHandle();
+    });
+
+    document.addEventListener('mouseup', function () {
+      if (!isDragging) return;
+      isDragging = false;
+      handle.style.background    = 'transparent';
+      document.body.style.userSelect = '';
+      document.body.style.cursor     = '';
+      var col = getCol();
+      if (col) localStorage.setItem('cardPanelWidth', col.offsetWidth);
+    });
+
+    var savedWidth = parseInt(localStorage.getItem('cardPanelWidth'), 10);
+    if (savedWidth && savedWidth >= MIN_WIDTH) {
+      var col = getCol();
+      if (col) col.style.width = savedWidth + 'px';
+    }
+
+    var col0 = document.getElementById('detailCol');
+    if (col0) {
+      col0.addEventListener('transitionend', positionHandle);
+    }
+
+    window.addEventListener('resize', positionHandle);
+  })();
 
   /* ── 전역 공개 ── */
   window.CardPanel = {

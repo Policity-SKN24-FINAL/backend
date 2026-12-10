@@ -129,9 +129,10 @@
 
 /* ── detailCol fixed 패널 ── */
 #detailCol {
+    display: block !important;  /* Bootstrap d-none 무력화 */
     position: fixed;
     top: 0; right: 0; bottom: 0;
-    width: 420px;
+    width: 800px;
     max-width: 100vw;
     z-index: 1050;
     transform: translateX(100%);
@@ -186,9 +187,9 @@
 
   .sum-category {
     display:inline-flex; align-items:center; gap:5px;
-    background:var(--bg-tag); color:var(--color-primary);
+    background:var(--color-primary); color:var(--text-white);
     font-size:var(--font-size-xs); font-weight:700;
-    padding:4px 10px; border-radius:var(--border-radius-full); margin-bottom:14px;
+    padding:5px 12px; border-radius:var(--border-radius-full); margin-bottom:0;
   }
   .sum-points { display:flex; flex-direction:column; gap:7px; margin-bottom:16px; }
   .sum-point { display:flex; align-items:flex-start; gap:8px; font-size:var(--font-size-sm); color:var(--text-primary); line-height:1.55; }
@@ -242,4 +243,4 @@
   .detail-title  { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-weight:900; font-size:var(--font-size-3xl); color:var(--text-primary); letter-spacing:-.5px; margin-bottom:10px; }
   .detail-sub    { font-size:var(--font-size-md); line-height:1.7; color:var(--text-muted); margin-bottom:18px; }
   .detail-bookmark { margin-left:auto; flex:0 0 auto; width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--border-radius-sm); border:1.5px solid var(--border-color); background:#fff; color:var(--color-primary); font-size:18px; cursor:pointer; transition:background .15s,border-color .15s; }
-  .panel-title   { font-size:var(--font-size-md); font-weight:800; color:var(--text-primary); padding:18px 22px 14px; display:flex; align-items:center; gap:6px; }
+  .panel-title   { font-size:var(--font-size-2xl); font-weight:800; color:var(--text-primary); padding:20px 16px 14px; letter-spacing:-.3px; text-align:center; }
